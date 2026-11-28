@@ -83,6 +83,14 @@ export function RootLayout() {
       >
         <Outlet />
       </main>
+
+      <footer className="border-t">
+        <div className="mx-auto max-w-6xl px-4 py-3 text-sm">
+          <a href="/AREA.apk" download className="underline hover:no-underline">
+            {t('layout.downloadApk')}
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

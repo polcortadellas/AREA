@@ -8,7 +8,8 @@
   "layout": {
     "skipToContent": "Saltar al contenido principal",
     "mainNav": "Principal",
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "downloadApk": "Descargar la app de Android (APK)"
   },
   "nav": {
     "dashboard": "Panel",
