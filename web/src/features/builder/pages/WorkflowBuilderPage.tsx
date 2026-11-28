@@ -29,7 +29,16 @@ import {
   type DraftReaction,
   type WorkflowDraft,
 } from '@/features/builder/lib/workflowGraph';
-import type { About, Workflow } from '@/shared/api/generated/model';
+import {
+  findUnlinkedWorkflowServices,
+  UnlinkedServicesWarning,
+} from '@/features/services';
+import type {
+  About,
+  LinkedService,
+  Workflow,
+} from '@/shared/api/generated/model';
+import { useListServices } from '@/shared/api/generated/services/services';
 import { useGetAbout } from '@/shared/api/generated/system/system';
 import {
   getGetWorkflowQueryKey,
@@ -53,6 +62,7 @@ export function WorkflowBuilderPage() {
   const location = useLocation();
   const initialSaved = Boolean((location.state as BuilderLocationState)?.saved);
   const aboutQuery = useGetAbout();
+  const linkedServicesQuery = useListServices();
   const workflowQuery = useGetWorkflow(workflowId ?? '', {
     query: { enabled: Boolean(workflowId) },
   });
@@ -108,6 +118,7 @@ export function WorkflowBuilderPage() {
     <WorkflowBuilderForm
       key={workflowId ? `edit-${workflowId}` : 'create'}
       about={about}
+      linkedServices={linkedServicesQuery.data}
       workflowId={workflowId}
       existingWorkflow={workflowQuery.data}
       initialSaved={initialSaved}
@@ -117,11 +128,13 @@ export function WorkflowBuilderPage() {
 
 function WorkflowBuilderForm({
   about,
+  linkedServices,
   workflowId,
   existingWorkflow,
   initialSaved = false,
 }: {
   about: About;
+  linkedServices?: ReadonlyArray<LinkedService>;
   workflowId?: string;
   existingWorkflow?: Workflow;
   initialSaved?: boolean;
@@ -414,6 +427,19 @@ function WorkflowBuilderForm({
     );
   };
 
+  const activeNodes = [
+    { kind: 'trigger' as const, type: draft.trigger.type },
+    ...(draft.condition
+      ? [...draft.trueBranchReactions, ...draft.falseBranchReactions]
+      : draft.reactions
+    ).map(reaction => ({ kind: 'reaction' as const, type: reaction.type })),
+  ];
+  const unlinkedServices = findUnlinkedWorkflowServices(
+    about,
+    linkedServices,
+    activeNodes,
+  );
+
   const showTopErrorBanner =
     serverErrors.global.length > 0 ||
     (serverErrors.bannerKey !== null &&
@@ -429,6 +455,8 @@ function WorkflowBuilderForm({
           {t('builder.subtitle')}
         </p>
       </div>
+
+      <UnlinkedServicesWarning services={unlinkedServices} />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <div className="space-y-4 rounded-lg border p-5 shadow-xs">

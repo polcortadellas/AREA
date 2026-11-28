@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockScopes, setMockLinks } from '@/mocks/handlers/services';
 import {
   getMockWorkflows,
   resetMockWorkflows,
@@ -302,5 +303,98 @@ describe('DashboardPage', () => {
         name: 'Renamed GitHub issue alert',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('shows an unlinked-service warning with a /services link in EN and ES on every workflow using an unlinked OAuth2 service', async () => {
+    const { user, container, router } = renderRoute('/');
+
+    const githubCard1 = (
+      await screen.findByRole('heading', {
+        name: 'Notify Discord on new GitHub issue',
+      })
+    ).closest('article')!;
+    const dummyCard = screen
+      .getByRole('heading', { name: 'Echo counter updates' })
+      .closest('article')!;
+    const githubCard2 = screen
+      .getByRole('heading', {
+        name: 'Create Discord forum thread for releases',
+      })
+      .closest('article')!;
+
+    const warning1 = await within(githubCard1).findByTestId(
+      'unlinked-services-warning',
+    );
+    const warning2 = await within(githubCard2).findByTestId(
+      'unlinked-services-warning',
+    );
+
+    expect(warning1).toHaveTextContent(
+      'This workflow uses github, which is not linked to your account yet.',
+    );
+    expect(
+      within(warning1).getByRole('link', { name: 'Link services' }),
+    ).toHaveAttribute('href', '/services');
+    expect(warning2).toHaveTextContent(
+      'This workflow uses github, which is not linked to your account yet.',
+    );
+    expect(
+      within(warning2).getByRole('link', { name: 'Link services' }),
+    ).toHaveAttribute('href', '/services');
+    expect(
+      within(dummyCard).queryByTestId('unlinked-services-warning'),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Language'), 'es');
+    expect(warning1).toHaveTextContent(
+      'Este flujo usa github, que aún no está vinculado a tu cuenta.',
+    );
+    expect(
+      within(warning1).getByRole('link', { name: 'Vincular servicios' }),
+    ).toHaveAttribute('href', '/services');
+
+    await expectNoA11yViolations(container);
+
+    await user.click(
+      within(warning1).getByRole('link', { name: 'Vincular servicios' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Servicios vinculados' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/services');
+  });
+
+  it('hides the unlinked-service warning on the dashboard when the OAuth2 service is linked', async () => {
+    setMockLinks([
+      {
+        service: 'github',
+        scopes: mockScopes,
+        linked_at: '2026-11-24T10:00:00Z',
+      },
+    ]);
+
+    let servicesFetched = false;
+    let aboutFetched = false;
+    server.use(
+      http.get('*/services', () => {
+        servicesFetched = true;
+      }),
+      http.get('*/about.json', () => {
+        aboutFetched = true;
+      }),
+    );
+
+    renderRoute('/');
+    await screen.findByRole('heading', {
+      name: 'Notify Discord on new GitHub issue',
+    });
+    await vi.waitFor(() => {
+      expect(servicesFetched).toBe(true);
+      expect(aboutFetched).toBe(true);
+    });
+
+    expect(
+      screen.queryByTestId('unlinked-services-warning'),
+    ).not.toBeInTheDocument();
   });
 });
