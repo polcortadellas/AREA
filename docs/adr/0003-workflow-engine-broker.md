@@ -9,7 +9,7 @@ It is the core of ENG-ASYNC and the hardest part to change: it decides how runs 
 
 ## Context
 
-Hooks (polling and webhooks) must detect external events and run multi-step workflows without blocking HTTP traffic and without losing queued runs when a worker stops (ENG-ASYNC). Three architectures were compared in [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
+Hooks (polling and webhooks) must detect external events and run multi-step workflows without blocking HTTP traffic and without losing queued runs when a worker stops (ENG-ASYNC). Three architectures were compared in [`docs/ARCHITECTURE-v1.md`](../ARCHITECTURE-v1.md).
 
 ## Decision
 
