@@ -97,6 +97,8 @@ services:
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8081}:8080"
+    volumes:
+      - ./dist:/usr/share/nginx/apk:ro
 
   android-builder:
     build: ./mobile
