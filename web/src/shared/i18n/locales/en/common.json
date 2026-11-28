@@ -8,7 +8,8 @@
   "layout": {
     "skipToContent": "Skip to main content",
     "mainNav": "Main",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "downloadApk": "Download the Android app (APK)"
   },
   "nav": {
     "dashboard": "Dashboard",
