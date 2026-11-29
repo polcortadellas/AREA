@@ -99,6 +99,15 @@ jobs:
       - run: npm run format:check
       - run: npm test -- --ci
 
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all history, not just the last commit
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
+
   images:
     name: Docker image (${{ matrix.app }})
     runs-on: ubuntu-latest

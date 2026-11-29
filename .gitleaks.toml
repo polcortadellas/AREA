@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Go test fixtures: keys made up for tests, never used outside them"
+paths = ['''^server/.*_test\.go$''']
+
+[[allowlists]]
+description = "NestJS scaffold README badge (example token), file deleted from the tree"
+commits = ["d3529f9e75c09db788f6615f5faa86f6108bcbab"]
