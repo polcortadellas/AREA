@@ -96,7 +96,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 
 `registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
 
-- A node of a service without `OAuth2` (Discord, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
+- A node of a service without `OAuth2` (Discord, timer, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
 - A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
@@ -138,6 +138,7 @@ Adding a node is one file in its connector package and one line in [`connectors.
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` | `create_comment` |
+| `timer` | no | `every_interval` | — |
 
 Outbound calls are guarded:
 
