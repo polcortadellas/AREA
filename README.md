@@ -51,7 +51,7 @@ Requirements: Docker with Docker Compose v2.
 
 ```bash
 make env                  # creates .env from .env.example with random secrets
-docker compose up --build #or with -d for the detatch
+docker compose up --build # add -d to run it in the background
 ```
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
@@ -89,7 +89,3 @@ make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
 
 The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.
-
-## License
-
-Add the license here.
