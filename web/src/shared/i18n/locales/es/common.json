@@ -289,6 +289,12 @@
       "notLinked": "Este servicio ya estaba desvinculado.",
       "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "unknown": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "unlinkedWarning": {
+      "message_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta. No se ejecutará hasta que lo vincules.",
+      "message_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta. No se ejecutará hasta que los vincules.",
+      "conjunction": "y",
+      "link": "Vincular servicios"
     }
   },
   "notFound": {

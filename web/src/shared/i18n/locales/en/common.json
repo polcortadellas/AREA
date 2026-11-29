@@ -289,6 +289,12 @@
       "notLinked": "This service was already unlinked.",
       "network": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again."
+    },
+    "unlinkedWarning": {
+      "message_one": "This workflow uses {{services}}, which is not linked to your account yet. It will not run until you link it.",
+      "message_other": "This workflow uses {{services}}, which are not linked to your account yet. It will not run until you link them.",
+      "conjunction": "and",
+      "link": "Link services"
     }
   },
   "notFound": {

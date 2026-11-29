@@ -3,6 +3,7 @@ import { History, Pencil, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { UnlinkedServicesWarning } from '@/features/services';
 import type { WorkflowSummary } from '@/shared/api/generated/model';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -11,6 +12,7 @@ import { WorkflowStatusBadge } from './StatusBadge';
 
 interface WorkflowCardProps {
   workflow: WorkflowSummary;
+  unlinkedServices?: ReadonlyArray<string>;
   isToggling: boolean;
   isDeleting: boolean;
   isTriggering: boolean;
@@ -21,6 +23,7 @@ interface WorkflowCardProps {
 
 export function WorkflowCard({
   workflow,
+  unlinkedServices = [],
   isToggling,
   isDeleting,
   isTriggering,
@@ -104,6 +107,11 @@ export function WorkflowCard({
           {t('dashboard.card.pausedNotice')}
         </p>
       )}
+
+      <UnlinkedServicesWarning
+        services={unlinkedServices}
+        className="mt-3 text-xs"
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5">
         <div className="flex flex-wrap items-center gap-2">
