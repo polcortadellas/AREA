@@ -2,12 +2,12 @@
 
 React Native 0.88 + TypeScript app for Android. The server address is chosen at runtime, in the app, so a single APK works against any AREA server.
 
-| Concern      | Library                                                |
-| ------------ | ------------------------------------------------------ |
-| Navigation   | React Navigation (native stack)                        |
-| Translations | i18next + react-i18next (EN/ES), react-native-localize |
-| Storage      | AsyncStorage (server address, chosen language)         |
-| Tests        | Jest + React Native Testing Library                    |
+| Concern      | Library                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| Navigation   | React Navigation (native stack)                                                             |
+| Translations | i18next + react-i18next (EN/ES), react-native-localize                                      |
+| Storage      | AsyncStorage (server URL, language), Android Keystore (`react-native-keychain`) for the JWT |
+| Tests        | Jest + React Native Testing Library                                                         |
 
 ## Getting started
 
@@ -62,13 +62,15 @@ Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/netw
 ```
 index.js              registers the app; loads i18n first
 src/
-  App.tsx             providers (safe area, server config) and navigator
+  App.tsx             providers (safe area, server config, auth) and navigator
+  api/                HTTP client with Bearer auth and 401 session cleanup
   navigation/         stack navigator and route param types
   features/<name>/    one folder per feature
+    auth/             local login screen, auth context, login API
     server/           server address: parsing, persistence, connection check, settings screen
     home/             home screen (workflow list comes with F-01)
   components/         accessible building blocks: Button, TextField, Heading/Body, StatusMessage, Screen, LanguageSwitcher
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens
-  storage/            AsyncStorage keys and safe read/write helpers
+  storage/            AsyncStorage helpers and Android Keystore token storage
 ```

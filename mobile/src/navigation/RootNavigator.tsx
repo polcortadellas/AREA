@@ -6,6 +6,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 
+import { LoginScreen, useAuth } from '../features/auth';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
 import { useTheme } from '../theme/theme';
@@ -15,11 +16,12 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator() {
   const { t } = useTranslation();
-  const { serverUrl, loaded } = useServerConfig();
+  const { serverUrl, loaded: serverLoaded } = useServerConfig();
+  const { token, loaded: authLoaded } = useAuth();
   const { colors, dark } = useTheme();
 
-  // Wait for the saved address so the first screen is the right one.
-  if (!loaded) {
+  // Wait for both saved config and Keystore token so the first screen is right.
+  if (!serverLoaded || !authLoaded) {
     return null;
   }
 
@@ -38,21 +40,40 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
-      <Stack.Navigator initialRouteName={serverUrl ? 'Home' : 'Settings'}>
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ title: t('home.title') }}
-        />
-        <Stack.Screen
-          name="Settings"
-          component={ServerSettingsScreen}
-          initialParams={serverUrl ? undefined : { firstRun: true }}
-          options={({ route }) => ({
-            title: t('settings.title'),
-            headerBackVisible: !route.params?.firstRun,
-          })}
-        />
+      <Stack.Navigator>
+        {!serverUrl ? (
+          <Stack.Screen
+            name="ServerSetup"
+            component={ServerSettingsScreen}
+            options={{ title: t('settings.title'), headerBackVisible: false }}
+          />
+        ) : !token ? (
+          <>
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+              options={{ title: t('auth.login.title') }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={ServerSettingsScreen}
+              options={{ title: t('settings.title') }}
+            />
+          </>
+        ) : (
+          <>
+            <Stack.Screen
+              name="Home"
+              component={HomeScreen}
+              options={{ title: t('home.title') }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={ServerSettingsScreen}
+              options={{ title: t('settings.title') }}
+            />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
