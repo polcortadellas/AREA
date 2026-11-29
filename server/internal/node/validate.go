@@ -78,7 +78,6 @@ func (r *Registry) ValidateWorkflow(w Workflow) error {
 
 	nodes := make(map[string]WorkflowNode, len(w.Nodes))
 	var triggerID string
-	conditions := 0
 	for _, n := range w.Nodes {
 		if n.ID == "" || n.ID == "trigger" {
 			bad("", "node id %q is not allowed", n.ID)
@@ -108,7 +107,6 @@ func (r *Registry) ValidateWorkflow(w Workflow) error {
 				bad(n.ID, "%v", err)
 			}
 		case KindCondition:
-			conditions++
 			if err := conditionSchema.Validate(n.Config); err != nil {
 				bad(n.ID, "%v", err)
 			} else if op, _ := n.Config["op"].(string); !slices.Contains(ConditionOps, op) {
@@ -120,9 +118,6 @@ func (r *Registry) ValidateWorkflow(w Workflow) error {
 	}
 	if triggerID == "" {
 		bad("", "a workflow needs a trigger")
-	}
-	if conditions > 1 {
-		bad("", "a workflow has at most one condition, found %d", conditions)
 	}
 
 	parent := make(map[string]string, len(w.Nodes))

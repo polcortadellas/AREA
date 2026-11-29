@@ -79,29 +79,9 @@ func demoWorkflow(t *testing.T, pool *pgxpool.Pool) demo {
 		t.Fatal(err)
 	}
 	add := func(kind, typ string, config node.Values) string {
-		var id string
-		if err := pool.QueryRow(ctx,
-			// key = id, so the test can use one string for edges, references and run_steps.
-			`WITH n AS (SELECT gen_random_uuid() AS id)
-			 INSERT INTO nodes (id, workflow_id, key, kind, type, config)
-			 SELECT id, $1, id::text, $2, $3, $4 FROM n RETURNING id::text`,
-			d.workflow, kind, typ, config,
-		).Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		return id
+		return addNode(t, pool, d.workflow, kind, typ, config)
 	}
-	link := func(from, to, branch string) {
-		var b *string
-		if branch != "" {
-			b = &branch
-		}
-		if _, err := pool.Exec(ctx,
-			`INSERT INTO edges (workflow_id, from_node_id, to_node_id, branch) VALUES ($1, $2, $3, $4)`,
-			d.workflow, from, to, b); err != nil {
-			t.Fatal(err)
-		}
-	}
+	link := func(from, to, branch string) { addEdge(t, pool, d.workflow, from, to, branch) }
 	d.trigger = add(node.KindTrigger, "dummy.counter", node.Values{})
 	d.cond = add(node.KindCondition, "compare", node.Values{"left": "{{ trigger.count }}", "op": "greater_than", "right": "3"})
 	d.big = add(node.KindReaction, "dummy.echo", node.Values{"message": "big {{ trigger.count }}"})
@@ -112,6 +92,34 @@ func demoWorkflow(t *testing.T, pool *pgxpool.Pool) demo {
 	link(d.big, d.after, "")
 	link(d.cond, d.small, "false")
 	return d
+}
+
+// addNode stores key = id, so the test can use one string for edges, references and run_steps.
+func addNode(t *testing.T, pool *pgxpool.Pool, workflow uuid.UUID, kind, typ string, config node.Values) string {
+	t.Helper()
+	var id string
+	if err := pool.QueryRow(t.Context(),
+		`WITH n AS (SELECT gen_random_uuid() AS id)
+		 INSERT INTO nodes (id, workflow_id, key, kind, type, config)
+		 SELECT id, $1, id::text, $2, $3, $4 FROM n RETURNING id::text`,
+		workflow, kind, typ, config,
+	).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func addEdge(t *testing.T, pool *pgxpool.Pool, workflow uuid.UUID, from, to, branch string) {
+	t.Helper()
+	var b *string
+	if branch != "" {
+		b = &branch
+	}
+	if _, err := pool.Exec(t.Context(),
+		`INSERT INTO edges (workflow_id, from_node_id, to_node_id, branch) VALUES ($1, $2, $3, $4)`,
+		workflow, from, to, b); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func newRun(t *testing.T, pool *pgxpool.Pool, workflow uuid.UUID, payload node.Values) uuid.UUID {
@@ -189,6 +197,45 @@ func TestEngineRoutesBothBranches(t *testing.T) {
 			for id, want := range tc.want {
 				if got[id] != want {
 					t.Errorf("node %s = %+v, want %+v", id, got[id], want)
+				}
+			}
+		})
+	}
+}
+
+// demo, plus a second condition at the end of the true branch: after -> count > 10 ? huge : medium
+func TestEngineRoutesNestedConditions(t *testing.T) {
+	pool := database(t)
+	reg := node.NewRegistry()
+	connectors.Register(reg)
+	e := engine.New(pool, reg)
+	d := demoWorkflow(t, pool)
+	inner := addNode(t, pool, d.workflow, node.KindCondition, "compare", node.Values{"left": "{{ trigger.count }}", "op": "greater_than", "right": "10"})
+	huge := addNode(t, pool, d.workflow, node.KindReaction, "dummy.echo", node.Values{"message": "huge"})
+	medium := addNode(t, pool, d.workflow, node.KindReaction, "dummy.echo", node.Values{"message": "medium"})
+	addEdge(t, pool, d.workflow, d.after, inner, "")
+	addEdge(t, pool, d.workflow, inner, huge, "true")
+	addEdge(t, pool, d.workflow, inner, medium, "false")
+
+	cases := map[string]struct {
+		count                      int
+		inner, huge, medium, small string
+	}{
+		"outer true, inner true":  {20, "SUCCEEDED", "SUCCEEDED", "SKIPPED", "SKIPPED"},
+		"outer true, inner false": {5, "SUCCEEDED", "SKIPPED", "SUCCEEDED", "SKIPPED"},
+		"outer false":             {1, "SKIPPED", "SKIPPED", "SKIPPED", "SUCCEEDED"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			run := newRun(t, pool, d.workflow, node.Values{"count": tc.count})
+			if err := e.Execute(t.Context(), run); err != nil {
+				t.Fatal(err)
+			}
+			got := steps(t, pool, run)
+			want := map[string]string{inner: tc.inner, huge: tc.huge, medium: tc.medium, d.small: tc.small}
+			for id, status := range want {
+				if got[id].status != status {
+					t.Errorf("node %s = %s, want %s (steps %v)", id, got[id].status, status, got)
 				}
 			}
 		})
