@@ -32,7 +32,7 @@ tags:
   - name: services
     description: Linking third-party accounts with OAuth2 (M-14).
   - name: workflows
-    description: Workflows are graphs of one trigger, at most one condition and reactions (M-10).
+    description: Workflows are trees of one trigger, reactions and conditions, which may nest (M-10, F-23).
   - name: runs
     description: Execution history of a workflow (M-12, M-21).
 
