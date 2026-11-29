@@ -14,7 +14,13 @@ import type {
 } from '@/shared/api/generated/model';
 import { mockAbout } from './about';
 
-const CONDITION_OPS = ['equal', 'not_equal', 'greater_than', 'less_than'];
+const CONDITION_OPS = [
+  'equal',
+  'not_equal',
+  'greater_than',
+  'less_than',
+  'contains',
+];
 const CONDITION_SCHEMA: Field[] = [
   {
     key: 'left',
