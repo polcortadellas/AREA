@@ -163,9 +163,11 @@
       "actionLabel": "Action"
     },
     "condition": {
-      "heading": "2. Condition (If / Else)",
+      "heading": "Condition (If / Else)",
+      "nestedHeading": "Condition (If / Else) in {{branch}}",
       "description": "Route execution into one of two non-merging branches based on an upstream output.",
       "add": "Add condition (If / Else)",
+      "addInBranch": "Add condition to {{branch}}",
       "remove": "Remove condition",
       "leftLabel": "Left operand",
       "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
@@ -185,8 +187,7 @@
       "trueBranchDescription": "Runs when the condition evaluates to true.",
       "falseBranch": "False branch",
       "falseBranchDescription": "Runs when the condition evaluates to false.",
-      "addTrueReaction": "Add reaction to True branch",
-      "addFalseReaction": "Add reaction to False branch",
+      "addBranchReaction": "Add reaction to {{branch}}",
       "emptyBranch": "No reactions in this branch yet."
     },
     "reactions": {

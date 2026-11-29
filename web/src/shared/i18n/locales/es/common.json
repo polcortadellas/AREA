@@ -163,9 +163,11 @@
       "actionLabel": "Acción"
     },
     "condition": {
-      "heading": "2. Condición (Si / Si no)",
+      "heading": "Condición (Si / Si no)",
+      "nestedHeading": "Condición (Si / Si no) en {{branch}}",
       "description": "Dirige la ejecución hacia una de dos ramas sin reconvergencia según una salida anterior.",
       "add": "Añadir condición (Si / Si no)",
+      "addInBranch": "Añadir condición en {{branch}}",
       "remove": "Eliminar condición",
       "leftLabel": "Operando izquierdo",
       "leftDescription": "Valor a comparar, normalmente una referencia {{ trigger.key }} o {{ node.key }}.",
@@ -185,8 +187,7 @@
       "trueBranchDescription": "Se ejecuta cuando la condición se evalúa como verdadera.",
       "falseBranch": "Rama falsa",
       "falseBranchDescription": "Se ejecuta cuando la condición se evalúa como falsa.",
-      "addTrueReaction": "Añadir reacción a la rama verdadera",
-      "addFalseReaction": "Añadir reacción a la rama falsa",
+      "addBranchReaction": "Añadir reacción en {{branch}}",
       "emptyBranch": "Aún no hay reacciones en esta rama."
     },
     "reactions": {

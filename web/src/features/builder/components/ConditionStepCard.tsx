@@ -17,6 +17,7 @@ import { StepErrorAlert } from './StepErrorAlert';
 
 export function ConditionStepCard({
   condition,
+  heading,
   upstreamOutputs,
   problems,
   fieldErrors,
@@ -24,6 +25,7 @@ export function ConditionStepCard({
   onRemove,
 }: {
   condition: DraftCondition;
+  heading: string;
   upstreamOutputs: ReadonlyArray<UpstreamOutputOption>;
   problems?: ReadonlyArray<string>;
   fieldErrors?: Record<string, string[]>;
@@ -35,10 +37,12 @@ export function ConditionStepCard({
   const leftHasError = Boolean(fieldErrors?.left?.length);
   const rightHasError = Boolean(fieldErrors?.right?.length);
   const stepErrorId = `step-error-${condition.id}`;
+  // Ids carry the node id, since a workflow may hold several conditions.
+  const fieldId = (name: string) => `${condition.id}-${name}`;
 
   return (
     <section
-      aria-labelledby="condition-step-heading"
+      aria-labelledby={fieldId('heading')}
       data-testid={`step-${condition.id}`}
       data-node-id={condition.id}
       className={cn(
@@ -48,8 +52,8 @@ export function ConditionStepCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="condition-step-heading" className="text-lg font-semibold">
-            {t('builder.condition.heading')}
+          <h2 id={fieldId('heading')} className="text-lg font-semibold">
+            {heading}
           </h2>
           <p className="text-muted-foreground text-sm">
             {t('builder.condition.description')}
@@ -68,14 +72,14 @@ export function ConditionStepCard({
 
       <StepErrorAlert
         nodeId={condition.id}
-        stepLabel={t('builder.condition.heading')}
+        stepLabel={heading}
         problems={problems}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="condition-left">
+            <Label htmlFor={fieldId('left')}>
               {t('builder.condition.leftLabel')}
             </Label>
             {upstreamOutputs.length > 0 && (
@@ -101,26 +105,31 @@ export function ConditionStepCard({
             )}
           </div>
           <Input
-            id="condition-left"
+            id={fieldId('left')}
             type="text"
             value={condition.left}
             onChange={e => onChange({ ...condition, left: e.target.value })}
             aria-describedby={
               leftHasError
-                ? `condition-left-desc ${stepErrorId}`
-                : 'condition-left-desc'
+                ? `${fieldId('left-desc')} ${stepErrorId}`
+                : fieldId('left-desc')
             }
             aria-invalid={leftHasError}
           />
-          <p id="condition-left-desc" className="text-muted-foreground text-xs">
+          <p
+            id={fieldId('left-desc')}
+            className="text-muted-foreground text-xs"
+          >
             {t('builder.condition.leftDescription')}
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="condition-op">{t('builder.condition.opLabel')}</Label>
+          <Label htmlFor={fieldId('op')}>
+            {t('builder.condition.opLabel')}
+          </Label>
           <select
-            id="condition-op"
+            id={fieldId('op')}
             value={condition.op}
             onChange={e =>
               onChange({
@@ -140,7 +149,7 @@ export function ConditionStepCard({
 
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="condition-right">
+            <Label htmlFor={fieldId('right')}>
               {t('builder.condition.rightLabel')}
             </Label>
             {upstreamOutputs.length > 0 && (
@@ -166,19 +175,19 @@ export function ConditionStepCard({
             )}
           </div>
           <Input
-            id="condition-right"
+            id={fieldId('right')}
             type="text"
             value={condition.right}
             onChange={e => onChange({ ...condition, right: e.target.value })}
             aria-describedby={
               rightHasError
-                ? `condition-right-desc ${stepErrorId}`
-                : 'condition-right-desc'
+                ? `${fieldId('right-desc')} ${stepErrorId}`
+                : fieldId('right-desc')
             }
             aria-invalid={rightHasError}
           />
           <p
-            id="condition-right-desc"
+            id={fieldId('right-desc')}
             className="text-muted-foreground text-xs"
           >
             {t('builder.condition.rightDescription')}

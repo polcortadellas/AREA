@@ -173,6 +173,10 @@ describe('WorkflowBuilderPage', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add condition (If / Else)' }),
     );
+    // Reactions before the condition are optional: this workflow has none.
+    await user.click(
+      screen.getByRole('button', { name: 'Remove reaction Reaction 1' }),
+    );
     const conditionStep = screen.getByTestId('step-condition');
     await user.selectOptions(
       within(conditionStep).getByLabelText('Insert output key into left'),
@@ -290,6 +294,91 @@ describe('WorkflowBuilderPage', () => {
         { from: 'condition', to: 'false_1', branch: 'false' },
       ],
     });
+  });
+
+  it('places a condition after a reaction and nests a second condition in a branch', async () => {
+    let submitted: WorkflowInput | undefined;
+    server.use(
+      http.post('*/workflows', async ({ request }) => {
+        submitted = (await request.json()) as WorkflowInput;
+        const now = '2026-11-29T00:00:00Z';
+        return HttpResponse.json(
+          {
+            ...submitted,
+            id: 'wf-nested',
+            enabled: true,
+            created_at: now,
+            updated_at: now,
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const { user, container } = renderRoute('/workflows/new');
+    await user.type(await screen.findByLabelText('Workflow name'), 'Nested');
+    await user.type(
+      within(screen.getByTestId('step-reaction_1')).getByLabelText('message'),
+      'hi',
+    );
+
+    // The condition comes after reaction_1, so its picker offers reaction_1's output.
+    await user.click(
+      screen.getByRole('button', { name: 'Add condition (If / Else)' }),
+    );
+    const outer = screen.getByTestId('step-condition');
+    await user.selectOptions(
+      within(outer).getByLabelText('Insert output key into left'),
+      '{{ reaction_1.message }}',
+    );
+    await user.selectOptions(
+      within(outer).getByLabelText('Operator'),
+      'contains_any',
+    );
+    await user.type(within(outer).getByLabelText('Right operand'), 'hi,hello');
+    await user.type(
+      within(screen.getByTestId('step-true_1')).getByLabelText('message'),
+      'yes',
+    );
+    await user.type(
+      within(screen.getByTestId('step-false_1')).getByLabelText('message'),
+      'no',
+    );
+
+    // A second condition at the end of the True branch.
+    await user.click(
+      within(screen.getByTestId('branch-true')).getByRole('button', {
+        name: 'Add condition to True branch',
+      }),
+    );
+    const inner = screen.getByTestId('step-condition_1');
+    expect(
+      within(inner).getByRole('heading', {
+        name: 'Condition (If / Else) in True branch',
+      }),
+    ).toBeInTheDocument();
+    await user.type(within(inner).getByLabelText('Left operand'), 'a');
+    await user.type(within(inner).getByLabelText('Right operand'), 'a');
+    const innerTrue = screen.getByTestId('branch-true-true');
+    const innerFalse = screen.getByTestId('branch-true-false');
+    await user.type(within(innerTrue).getByLabelText('message'), 'inner yes');
+    await user.type(within(innerFalse).getByLabelText('message'), 'inner no');
+
+    await expectNoA11yViolations(container);
+    await user.click(screen.getByRole('button', { name: 'Save workflow' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Workflow validated and saved.',
+    );
+    expect(submitted?.edges).toEqual([
+      { from: 'start', to: 'reaction_1' },
+      { from: 'reaction_1', to: 'condition' },
+      { from: 'condition', to: 'true_1', branch: 'true' },
+      { from: 'true_1', to: 'condition_1' },
+      { from: 'condition_1', to: 'true_2', branch: 'true' },
+      { from: 'condition_1', to: 'false_2', branch: 'false' },
+      { from: 'condition', to: 'false_1', branch: 'false' },
+    ]);
   });
 
   it('displays HTTP 422 validation errors inline at the offending step and marks the offending field invalid', async () => {
