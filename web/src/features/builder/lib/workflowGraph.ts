@@ -176,6 +176,39 @@ export function updateChainAt(
   };
 }
 
+/** Every chain of the tree, the top one first. */
+export function chainPaths(
+  chain: DraftChain,
+  path: ChainPath = [],
+): ChainPath[] {
+  const { condition } = chain;
+  if (!condition) return [path];
+  return [
+    path,
+    ...chainPaths(condition.whenTrue, [...path, 'true']),
+    ...chainPaths(condition.whenFalse, [...path, 'false']),
+  ];
+}
+
+/** Takes a reaction out of its chain and appends it to the chain at `to`; its id is kept. */
+export function moveReaction(
+  chain: DraftChain,
+  from: ChainPath,
+  index: number,
+  to: ChainPath,
+): DraftChain {
+  const reaction = chainAt(chain, from).reactions[index];
+  if (!reaction) return chain;
+  const without = updateChainAt(chain, from, c => ({
+    ...c,
+    reactions: c.reactions.filter((_, i) => i !== index),
+  }));
+  return updateChainAt(without, to, c => ({
+    ...c,
+    reactions: [...c.reactions, reaction],
+  }));
+}
+
 /** Reactions that run before the chain at `path`: every reaction of its ancestor chains. */
 export function reactionsBefore(
   chain: DraftChain,

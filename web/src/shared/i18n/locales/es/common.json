@@ -200,6 +200,8 @@
       "remove": "Eliminar reacción",
       "moveUp": "Subir",
       "moveDown": "Bajar",
+      "moveTo": "Mover a…",
+      "moveToLabel": "Mover {{step}} a otra cadena",
       "noInputs": "Este nodo no tiene parámetros configurables."
     },
     "outputs": {

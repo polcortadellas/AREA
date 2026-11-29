@@ -14,6 +14,8 @@ import {
   createDefaultReaction,
   createInitialDraft,
   fromWorkflow,
+  chainPaths,
+  moveReaction,
   nextNodeId,
   reactionsBefore,
   toWorkflowInput,
@@ -201,6 +203,20 @@ describe('workflow builder catalogue & graph model', () => {
       mockAbout,
     );
     expect(restored.chain).toEqual(draft.chain);
+
+    expect(chainPaths(draft.chain)).toEqual([
+      [],
+      ['true'],
+      ['true', 'true'],
+      ['true', 'false'],
+      ['false'],
+    ]);
+    // reaction_1 goes to the end of the inner False branch and keeps its id.
+    const moved = moveReaction(draft.chain, [], 0, ['true', 'false']);
+    expect(moved.reactions).toEqual([]);
+    expect(
+      moved.condition?.whenTrue.condition?.whenFalse.reactions.map(r => r.id),
+    ).toEqual(['false_2', 'reaction_1']);
   });
 
   it('maps HTTP 422 problems to the offending step and field', () => {

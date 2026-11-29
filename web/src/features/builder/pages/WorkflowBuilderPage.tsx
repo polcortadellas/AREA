@@ -21,14 +21,17 @@ import {
 } from '@/features/builder/lib/errors';
 import {
   activeNodeIds,
+  chainPaths,
   chainReactions,
   createDefaultReaction,
   createInitialDraft,
   fromWorkflow,
+  moveReaction,
   nextNodeId,
   reactionsBefore,
   toWorkflowInput,
   updateChainAt,
+  type Branch,
   type ChainPath,
   type DraftChain,
   type DraftCondition,
@@ -324,6 +327,17 @@ function WorkflowBuilderForm({
     });
   };
 
+  const handleMoveReactionTo = (
+    path: ChainPath,
+    index: number,
+    to: ChainPath,
+  ) => {
+    updateDraft(prev => ({
+      ...prev,
+      chain: moveReaction(prev.chain, path, index, to),
+    }));
+  };
+
   const handleReactionServiceChange = (
     path: ChainPath,
     index: number,
@@ -403,6 +417,21 @@ function WorkflowBuilderForm({
     }
   };
 
+  const pathLabel = (path: ChainPath) =>
+    path
+      .map(branch =>
+        t(
+          branch === 'true'
+            ? 'builder.condition.trueBranch'
+            : 'builder.condition.falseBranch',
+        ),
+      )
+      .join(' › ');
+
+  // A chain is identified in a <select> by its branches joined with '-', the top chain by 'top'.
+  const pathKey = (path: ChainPath) => path.join('-') || 'top';
+  const allPaths = chainPaths(draft.chain);
+
   const renderChain = (
     chain: DraftChain,
     path: ChainPath,
@@ -411,6 +440,16 @@ function WorkflowBuilderForm({
     const { reactions, condition } = chain;
     const before = reactionsBefore(draft.chain, path);
     const isTop = path.length === 0;
+    // A branch may end up empty (the server then says so); the top chain may not.
+    const canTakeOut = !isTop || reactions.length > 1 || condition !== null;
+    const moveTargets = canTakeOut
+      ? allPaths
+          .filter(p => pathKey(p) !== pathKey(path))
+          .map(p => ({
+            value: pathKey(p),
+            label: p.length > 0 ? pathLabel(p) : t('builder.reactions.heading'),
+          }))
+      : [];
 
     return (
       <div className="space-y-4">
@@ -442,8 +481,15 @@ function WorkflowBuilderForm({
               fieldErrors={serverErrors.byField[reaction.id]}
               canMoveUp={index > 0}
               canMoveDown={index < reactions.length - 1}
-              // A branch may end up empty (the server then says so); the top chain may not.
-              canRemove={!isTop || reactions.length > 1 || condition !== null}
+              canRemove={canTakeOut}
+              moveTargets={moveTargets}
+              onMoveTo={value =>
+                handleMoveReactionTo(
+                  path,
+                  index,
+                  value === 'top' ? [] : (value.split('-') as Branch[]),
+                )
+              }
               onServiceChange={serviceName =>
                 handleReactionServiceChange(path, index, serviceName)
               }
@@ -510,15 +556,8 @@ function WorkflowBuilderForm({
 
             <div className="grid gap-6 lg:grid-cols-2">
               {(['true', 'false'] as const).map(branch => {
-                const label = t(
-                  branch === 'true'
-                    ? 'builder.condition.trueBranch'
-                    : 'builder.condition.falseBranch',
-                );
-                const fullLabel = branchLabel
-                  ? `${branchLabel} › ${label}`
-                  : label;
                 const branchPath = [...path, branch];
+                const fullLabel = pathLabel(branchPath);
                 return (
                   <div
                     key={branch}

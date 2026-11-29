@@ -381,6 +381,47 @@ describe('WorkflowBuilderPage', () => {
     ]);
   });
 
+  it('moves a reaction to another chain with the Move to menu', async () => {
+    const { user, container } = renderRoute('/workflows/new');
+    await screen.findByLabelText('Workflow name');
+    await user.click(
+      screen.getByRole('button', { name: 'Add condition (If / Else)' }),
+    );
+
+    // The only top reaction can leave, since the condition keeps the top chain non-empty.
+    await user.selectOptions(
+      screen.getByLabelText('Move Reaction 1 to another chain'),
+      'False branch',
+    );
+    const falseBranch = screen.getByTestId('branch-false');
+    expect(
+      within(falseBranch).getByTestId('step-reaction_1'),
+    ).toBeInTheDocument();
+    expect(
+      within(falseBranch).getByRole('heading', {
+        name: 'False branch · Reaction 2',
+      }),
+    ).toBeInTheDocument();
+
+    // Back to the top chain.
+    await user.selectOptions(
+      screen.getByLabelText('Move False branch · Reaction 2 to another chain'),
+      'Reactions',
+    );
+    expect(
+      within(screen.getByTestId('branch-false')).queryByTestId(
+        'step-reaction_1',
+      ),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId('step-reaction_1')).getByRole('heading', {
+        name: 'Reaction 1',
+      }),
+    ).toBeInTheDocument();
+
+    await expectNoA11yViolations(container);
+  });
+
   it('displays HTTP 422 validation errors inline at the offending step and marks the offending field invalid', async () => {
     const { user, container } = renderRoute('/workflows/new');
     const nameInput = await screen.findByLabelText('Workflow name');
