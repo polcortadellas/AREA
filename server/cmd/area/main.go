@@ -26,7 +26,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/polcortadellas/AREA/server/internal/api"
 	"github.com/polcortadellas/AREA/server/internal/auth"
 	"github.com/polcortadellas/AREA/server/internal/connectors"
 	"github.com/polcortadellas/AREA/server/internal/db"
@@ -201,29 +200,18 @@ func runAPI(ctx context.Context, addr string) error {
 	registry := node.NewRegistry()
 	connectors.Register(registry)
 
-	mux := http.NewServeMux()
-	authSvc.Routes(mux)
-	linker.Routes(mux, tokens)
-	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("pong\n"))
+	handler, _ := newAPIHandler(apiDeps{
+		pool:        pool,
+		tokens:      tokens,
+		auth:        authSvc,
+		linker:      linker,
+		registry:    registry,
+		runQueue:    runQueue,
+		corsOrigins: strings.Split(envOr("CORS_ORIGINS", webBaseURL), ","),
 	})
-	mux.Handle("GET /workflows", tokens.RequireAuth(api.ListWorkflows(pool)))
-	mux.Handle("POST /workflows", tokens.RequireAuth(api.CreateWorkflow(pool, registry)))
-	mux.Handle("GET /workflows/{workflowId}", tokens.RequireAuth(api.GetWorkflow(pool)))
-	mux.Handle("PUT /workflows/{workflowId}", tokens.RequireAuth(api.ReplaceWorkflow(pool, registry)))
-	mux.Handle("PATCH /workflows/{workflowId}", tokens.RequireAuth(api.UpdateWorkflow(pool)))
-	mux.Handle("DELETE /workflows/{workflowId}", tokens.RequireAuth(api.DeleteWorkflow(pool)))
-	mux.Handle("POST /workflows/{workflowId}/trigger", tokens.RequireAuth(api.TriggerWorkflow(pool, runQueue)))
-	mux.Handle("GET /workflows/{workflowId}/runs", tokens.RequireAuth(api.ListRuns(pool)))
-	mux.Handle("GET /runs/{runId}", tokens.RequireAuth(api.GetRun(pool)))
-	mux.Handle("GET /about.json", api.About(registry))
-	mux.Handle("GET /openapi.yaml", api.OpenAPISpec())
-	mux.Handle("GET /docs", api.Docs())
-
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.CORS(strings.Split(envOr("CORS_ORIGINS", webBaseURL), ","), mux),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

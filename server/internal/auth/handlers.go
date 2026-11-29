@@ -13,7 +13,14 @@ import (
 
 const maxBodyBytes = 1 << 16
 
-func (s *Service) Routes(mux *http.ServeMux) {
+// Router is the part of http.ServeMux that Routes needs, so the contract test
+// can record every pattern.
+type Router interface {
+	Handle(pattern string, handler http.Handler)
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
+func (s *Service) Routes(mux Router) {
 	mux.HandleFunc("POST /auth/register", s.handleRegister)
 	mux.HandleFunc("POST /auth/verify-email", s.handleVerifyEmail)
 	mux.HandleFunc("POST /auth/login", s.handleLogin)
