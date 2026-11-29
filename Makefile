@@ -38,8 +38,8 @@ generate:
 
 install:
 	cd server && go mod download
-	cd web && npm install
-	cd mobile && npm install
+	cd web && npm ci
+	cd mobile && npm ci
 
 lint: lint-server lint-web lint-mobile lint-api
 
