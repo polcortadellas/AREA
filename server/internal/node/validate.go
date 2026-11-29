@@ -39,7 +39,7 @@ var conditionSchema = Schema{
 	{Key: "right", Type: TypeString, Required: true, Description: "Value to compare against."},
 }
 
-var ConditionOps = []string{"equal", "not_equal", "greater_than", "less_than", "contains"}
+var ConditionOps = []string{"equal", "not_equal", "greater_than", "less_than", "contains", "contains_all", "contains_any"}
 
 var ErrInvalidWorkflow = errors.New("invalid workflow")
 

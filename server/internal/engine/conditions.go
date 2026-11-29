@@ -20,6 +20,27 @@ func evaluate(config node.Values) (bool, error) {
 	case "contains":
 		// Ignores case, so "Bug" matches a "bug" label; "debug" matches too.
 		return strings.Contains(strings.ToLower(left), strings.ToLower(right)), nil
+	case "contains_all", "contains_any":
+		// right is a list such as "bug,urgent"; each item is matched like contains.
+		var items []string
+		for _, item := range strings.Split(strings.ToLower(right), ",") {
+			if item = strings.TrimSpace(item); item != "" {
+				items = append(items, item)
+			}
+		}
+		if len(items) == 0 {
+			return false, fmt.Errorf("%s needs a comma-separated list, got %q", op, right)
+		}
+		found := 0
+		for _, item := range items {
+			if strings.Contains(strings.ToLower(left), item) {
+				found++
+			}
+		}
+		if op == "contains_any" {
+			return found > 0, nil
+		}
+		return found == len(items), nil
 	case "greater_than", "less_than":
 		l, errL := strconv.ParseFloat(left, 64)
 		r, errR := strconv.ParseFloat(right, 64)
