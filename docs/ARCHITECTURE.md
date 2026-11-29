@@ -131,13 +131,15 @@ Adding a node is one file in its connector package and one line in [`connectors.
 - an edge points to a missing node;
 - a reference names a key that is not declared, or a node that is not an ancestor.
 
+**Conditions** compare `left` and `right` with `equal`, `not_equal`, `greater_than`, `less_than` or `contains`. `contains` ignores case and matches any part of the text, so `{{ trigger.labels }}` contains `bug` is true for `ui,bug` (and also for a `debug` label).
+
 **What is registered on `dev`:**
 
 | Service | OAuth2 | Triggers | Reactions |
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
-| `github` | yes | `new_issue` | `create_comment` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated) | `create_comment` |
 | `timer` | no | `every_interval` | — |
 
 Outbound calls are guarded:

@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
@@ -16,6 +17,9 @@ func evaluate(config node.Values) (bool, error) {
 		return left == right, nil
 	case "not_equal":
 		return left != right, nil
+	case "contains":
+		// Ignores case, so "Bug" matches a "bug" label; "debug" matches too.
+		return strings.Contains(strings.ToLower(left), strings.ToLower(right)), nil
 	case "greater_than", "less_than":
 		l, errL := strconv.ParseFloat(left, 64)
 		r, errR := strconv.ParseFloat(right, 64)

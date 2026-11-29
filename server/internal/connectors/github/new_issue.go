@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
@@ -40,6 +41,7 @@ func (NewIssue) OutputSchema() node.Schema {
 		{Key: "body", Type: node.TypeString, Description: "Issue text, empty if there is none."},
 		{Key: "author", Type: node.TypeString, Required: true, Description: "Username of the issue author."},
 		{Key: "url", Type: node.TypeString, Required: true, Description: "Link to the issue."},
+		{Key: "labels", Type: node.TypeString, Required: true, Description: "Label names, comma-separated (e.g. bug,ui), empty if none."},
 	}
 }
 
@@ -60,6 +62,9 @@ type issue struct {
 	User    struct {
 		Login string `json:"login"`
 	} `json:"user"`
+	Labels []struct {
+		Name string `json:"name"`
+	} `json:"labels"`
 	// GitHub lists pull requests as issues too; they carry this field.
 	PullRequest *struct{} `json:"pull_request"`
 }
@@ -99,6 +104,10 @@ func (n NewIssue) Poll(ctx context.Context, config node.Values, cursor string, c
 		if is.Body != nil {
 			body = *is.Body
 		}
+		labels := make([]string, 0, len(is.Labels))
+		for _, l := range is.Labels {
+			labels = append(labels, l.Name)
+		}
 		events = append(events, node.Event{
 			ID: strconv.FormatInt(is.ID, 10),
 			Outputs: node.Values{
@@ -108,6 +117,7 @@ func (n NewIssue) Poll(ctx context.Context, config node.Values, cursor string, c
 				"body":   body,
 				"author": is.User.Login,
 				"url":    is.HTMLURL,
+				"labels": strings.Join(labels, ","),
 			},
 		})
 	}
