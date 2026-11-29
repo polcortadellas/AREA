@@ -83,20 +83,29 @@ func TestAbout(t *testing.T) {
 		t.Errorf("current_time = %d, want between %d and %d", doc.Server.CurrentTime, before, now)
 	}
 
+	// Looked up by type, not position, so adding a dummy node does not break this test.
 	dummy := findService(t, doc, "dummy")
-	if len(dummy.Actions) != 1 || len(dummy.Reactions) != 1 {
-		t.Fatalf("dummy: got %d actions and %d reactions", len(dummy.Actions), len(dummy.Reactions))
-	}
-	counter := dummy.Actions[0]
-	if counter.Type != "dummy.counter" || counter.Inputs == nil || len(counter.Inputs) != 0 {
-		t.Errorf("counter = %+v, want type dummy.counter and inputs []", counter)
+	counter := findNode(t, dummy.Actions, "dummy.counter")
+	if counter.Inputs == nil || len(counter.Inputs) != 0 {
+		t.Errorf("counter inputs = %+v, want []", counter.Inputs)
 	}
 	if len(counter.Outputs) != 1 || counter.Outputs[0].Key != "count" || counter.Outputs[0].Type != node.TypeNumber {
 		t.Errorf("counter outputs = %+v", counter.Outputs)
 	}
-	if echo := dummy.Reactions[0]; echo.Type != "dummy.echo" || len(echo.Inputs) != 1 || echo.Inputs[0].Key != "message" {
+	if echo := findNode(t, dummy.Reactions, "dummy.echo"); len(echo.Inputs) != 1 || echo.Inputs[0].Key != "message" {
 		t.Errorf("echo = %+v", echo)
 	}
+}
+
+func findNode(t *testing.T, nodes []aboutNode, typ string) aboutNode {
+	t.Helper()
+	for _, n := range nodes {
+		if n.Type == typ {
+			return n
+		}
+	}
+	t.Fatalf("node %q missing from %+v", typ, nodes)
+	return aboutNode{}
 }
 
 func TestAboutEmptyRegistry(t *testing.T) {
