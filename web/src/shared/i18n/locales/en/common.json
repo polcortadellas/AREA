@@ -177,7 +177,9 @@
         "not_equal": "Does not equal (not_equal)",
         "greater_than": "Greater than (greater_than)",
         "less_than": "Less than (less_than)",
-        "contains": "Contains (contains)"
+        "contains": "Contains (contains)",
+        "contains_all": "Contains all of, comma-separated (contains_all)",
+        "contains_any": "Contains any of, comma-separated (contains_any)"
       },
       "trueBranch": "True branch",
       "trueBranchDescription": "Runs when the condition evaluates to true.",

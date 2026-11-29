@@ -177,7 +177,9 @@
         "not_equal": "Distinto de (not_equal)",
         "greater_than": "Mayor que (greater_than)",
         "less_than": "Menor que (less_than)",
-        "contains": "Contiene (contains)"
+        "contains": "Contiene (contains)",
+        "contains_all": "Contiene todos, separados por comas (contains_all)",
+        "contains_any": "Contiene alguno, separados por comas (contains_any)"
       },
       "trueBranch": "Rama verdadera",
       "trueBranchDescription": "Se ejecuta cuando la condición se evalúa como verdadera.",

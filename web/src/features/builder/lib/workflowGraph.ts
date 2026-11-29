@@ -21,6 +21,8 @@ export const CONDITION_OPERATORS = [
   'greater_than',
   'less_than',
   'contains',
+  'contains_all',
+  'contains_any',
 ] as const;
 
 export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];

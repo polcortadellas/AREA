@@ -20,6 +20,8 @@ const CONDITION_OPS = [
   'greater_than',
   'less_than',
   'contains',
+  'contains_all',
+  'contains_any',
 ];
 const CONDITION_SCHEMA: Field[] = [
   {
