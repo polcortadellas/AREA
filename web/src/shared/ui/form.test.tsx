@@ -18,7 +18,6 @@ import {
 } from './form';
 import { Input } from './input';
 
-// Messages are i18n keys; FormMessage translates them.
 const schema = z.object({
   email: z.email('validation.email'),
 });

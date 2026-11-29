@@ -106,7 +106,6 @@ func TestAboutEmptyRegistry(t *testing.T) {
 	}
 }
 
-// A node defined only here shows up without any change to the handler.
 func TestAboutListsNewNode(t *testing.T) {
 	reg := node.NewRegistry()
 	reg.RegisterService(node.Service{Name: "mail", Description: "Test service.", OAuth2: true})

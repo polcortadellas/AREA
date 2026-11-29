@@ -34,7 +34,6 @@ type Credentials struct {
 	AccessToken string
 }
 
-// CredentialSource gives out a user's token for a linked service (internal/oauth).
 type CredentialSource interface {
 	Credentials(ctx context.Context, userID uuid.UUID, service string) (Credentials, error)
 }
@@ -73,7 +72,6 @@ var ErrInvalidConfig = errors.New("invalid config")
 
 var ErrWebhookNotSupported = errors.New("trigger does not support webhooks")
 
-// NoWebhook is embedded by triggers that only poll.
 type NoWebhook struct{}
 
 func (NoWebhook) HandleWebhook(context.Context, Values, *http.Request) ([]Event, error) {

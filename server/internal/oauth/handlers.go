@@ -52,7 +52,6 @@ func (s *Service) Routes(mux *http.ServeMux, tokens *auth.Tokens) {
 	mux.Handle("DELETE /services/{service}", tokens.RequireAuth(http.HandlerFunc(s.handleUnlink)))
 }
 
-// Configured lists the providers that have credentials, for the startup log.
 func (s *Service) Configured() []string {
 	names := make([]string, 0, len(s.providers))
 	for name := range s.providers {

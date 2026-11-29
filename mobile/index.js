@@ -1,7 +1,3 @@
-/**
- * @format
- */
-
 // i18next must be initialised before the first component renders.
 import './src/i18n';
 

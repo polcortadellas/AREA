@@ -207,7 +207,7 @@ func (s *Scheduler) pollOne(ctx context.Context, w watched) {
 				ON CONFLICT (workflow_id, external_event_id) DO NOTHING
 				RETURNING id`, w.workflowID, e.ID, e.Outputs).Scan(&runID)
 			if errors.Is(err, pgx.ErrNoRows) {
-				continue // already seen
+				continue
 			}
 			if err != nil {
 				return err

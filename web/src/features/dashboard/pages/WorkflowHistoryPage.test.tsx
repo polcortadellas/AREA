@@ -24,20 +24,17 @@ describe('WorkflowHistoryPage', () => {
       await screen.findByRole('heading', { name: 'Run details' }),
     ).toBeInTheDocument();
 
-    // Auto-selects the newest run (SUCCEEDED) and renders every step with its output and status.
     expect(await screen.findByText('issue_trigger')).toBeInTheDocument();
     expect(screen.getByText('is_bug')).toBeInTheDocument();
     expect(screen.getByText('discord_bug_alert')).toBeInTheDocument();
     expect(screen.getByText('echo_other')).toBeInTheDocument();
 
-    // Output JSON from trigger, condition, and reaction steps.
     expect(
       screen.getAllByText(/Fix OAuth callback redirect/).length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/1309823412990/)).toBeInTheDocument();
     expect(screen.getByText(/#bug-alerts/)).toBeInTheDocument();
 
-    // Skipped branch explanation.
     expect(screen.getByText('Skipped')).toBeInTheDocument();
     expect(
       screen.getByText(

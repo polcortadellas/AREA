@@ -1,6 +1,5 @@
 import { ApiError } from '@/shared/api/http';
 
-/** Maps an auth request failure to the i18n key of the message to show. */
 export function authErrorKey(error: unknown) {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError

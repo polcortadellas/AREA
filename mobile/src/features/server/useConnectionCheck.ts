@@ -38,7 +38,6 @@ export function useConnectionCheck() {
   return { status, check, reset };
 }
 
-/** Translated message and tone for a connection status, or null when idle. */
 export function useConnectionMessage(status: ConnectionStatus) {
   const { t } = useTranslation();
   if (status.state === 'idle') {

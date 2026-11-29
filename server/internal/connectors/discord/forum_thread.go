@@ -8,7 +8,6 @@ import (
 )
 
 type CreateForumThread struct {
-	// Nil uses http.DefaultTransport; tests point it at a local server.
 	Transport http.RoundTripper
 }
 

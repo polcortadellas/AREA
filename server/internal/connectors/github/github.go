@@ -43,7 +43,6 @@ func checkRepo(repo string) error {
 	return nil
 }
 
-// call sends one request to the GitHub REST API and decodes the answer into out.
 func call(ctx context.Context, transport http.RoundTripper, token, method, path string, body, out any) error {
 	if token == "" {
 		return errNotLinked

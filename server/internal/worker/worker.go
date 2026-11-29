@@ -1,4 +1,3 @@
-// Package worker executes queued runs (ADR 0003).
 package worker
 
 import (

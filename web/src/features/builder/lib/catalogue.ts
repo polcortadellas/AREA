@@ -13,14 +13,12 @@ export type UpstreamOutputOption = {
   field: Field;
 };
 
-/** Services from /about.json that expose at least one trigger action. */
 export function triggerServices(about: About): AboutService[] {
   return (about?.server?.services ?? []).filter(
     service => (service.actions?.length ?? 0) > 0,
   );
 }
 
-/** Services from /about.json that expose at least one reaction. */
 export function reactionServices(about: About): AboutService[] {
   return (about?.server?.services ?? []).filter(
     service => (service.reactions?.length ?? 0) > 0,
@@ -119,7 +117,6 @@ export function buildUpstreamOutputs(
   return options;
 }
 
-/** Appends a `{{ node.key }}` token to an input value with clean spacing. */
 export function appendKeyToken(current: string, token: string): string {
   const trimmed = current.trim();
   if (!trimmed) return token;

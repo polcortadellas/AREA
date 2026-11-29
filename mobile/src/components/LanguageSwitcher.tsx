@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { setLanguage, supportedLanguages, type Language } from '../i18n';
 import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
 
-/** Radio group listing every supported language, each named in its own language. */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();

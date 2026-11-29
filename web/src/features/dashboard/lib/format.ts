@@ -4,7 +4,6 @@ import type {
   WorkflowNode,
 } from '@/shared/api/generated/model';
 
-/** Formats an ISO timestamp for the active UI language, returning null for missing/invalid values. */
 export function formatDateTime(
   iso: string | null | undefined,
   locale: string,
@@ -43,14 +42,12 @@ export function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id;
 }
 
-/** Returns true when a nullable JSON object has at least one own property. */
 export function hasRecordEntries(
   value: Record<string, unknown> | null | undefined,
 ): value is Record<string, unknown> {
   return value !== null && value !== undefined && Object.keys(value).length > 0;
 }
 
-/** Formats a JSON payload or step output with stable indentation. */
 export function formatJson(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }

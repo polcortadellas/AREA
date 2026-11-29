@@ -1,4 +1,3 @@
-// Package dbtest gives tests their own migrated PostgreSQL database.
 package dbtest
 
 import (

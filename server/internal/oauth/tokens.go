@@ -132,7 +132,6 @@ func (s *Service) RefreshDue(ctx context.Context, before time.Time) (int, error)
 	}
 }
 
-// RunRefresher renews tokens shortly before they expire until ctx is done.
 func (s *Service) RunRefresher(ctx context.Context) {
 	ticker := time.NewTicker(refreshEvery)
 	defer ticker.Stop()

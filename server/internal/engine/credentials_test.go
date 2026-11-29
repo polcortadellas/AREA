@@ -12,7 +12,6 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
-// whoami is a reaction of an OAuth2 service that returns the token it was given.
 type whoami struct{}
 
 func (whoami) Metadata() node.Metadata {
@@ -59,7 +58,6 @@ func TestReactionGetsTheOwnersToken(t *testing.T) {
 	add := func(kind, typ string) string {
 		var id string
 		if err := pool.QueryRow(ctx,
-			// key = id, as in engine_test.go
 			`WITH n AS (SELECT gen_random_uuid() AS id)
 			 INSERT INTO nodes (id, workflow_id, key, kind, type) SELECT id, $1, id::text, $2, $3 FROM n RETURNING id::text`,
 			workflow, kind, typ,

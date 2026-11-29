@@ -1,6 +1,5 @@
 import { ApiError } from '@/shared/api/http';
 
-/** Maps a failed link or unlink request to the i18n key of the message to show. */
 export function serviceErrorKey(error: unknown, action: 'link' | 'unlink') {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError
@@ -16,7 +15,6 @@ export function serviceErrorKey(error: unknown, action: 'link' | 'unlink') {
   return 'services.errors.unknown' as const;
 }
 
-/** Message for the `?error=` code the OAuth callback redirects with. */
 export function callbackErrorKey(code: string) {
   switch (code) {
     case 'access_denied':

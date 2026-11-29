@@ -5,10 +5,6 @@ export type ConnectionResult =
 
 export const CONNECTION_TIMEOUT_MS = 5000;
 
-/**
- * Checks that `baseUrl` is reachable and is an AREA server, using the API's
- * `GET /ping` health route (it answers "pong").
- */
 export async function checkConnection(
   baseUrl: string,
   { timeoutMs = CONNECTION_TIMEOUT_MS, fetchImpl = fetch } = {},

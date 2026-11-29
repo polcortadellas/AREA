@@ -1,4 +1,3 @@
-// Package engine executes the workflow of a claimed run and records each step in run_steps (M-12).
 package engine
 
 import (

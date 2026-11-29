@@ -1,5 +1,3 @@
-// Package auth handles local accounts: registration with e-mail confirmation,
-// Argon2id password hashing and JWT access tokens.
 package auth
 
 import (
