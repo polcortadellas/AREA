@@ -10,7 +10,7 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
 	Register(r)
 
-	for _, id := range []string{"dummy.counter", "github.new_issue"} {
+	for _, id := range []string{"dummy.counter", "github.new_issue", "timer.every_interval"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
@@ -34,7 +34,7 @@ func TestOAuthServicesAreMarked(t *testing.T) {
 	if !oauth["github"] {
 		t.Error("github is not registered as an OAuth2 service")
 	}
-	if oauth["discord"] || oauth["dummy"] {
+	if oauth["discord"] || oauth["dummy"] || oauth["timer"] {
 		t.Error("only services that need a linked account should be marked OAuth2")
 	}
 }

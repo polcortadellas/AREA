@@ -4,6 +4,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/connectors/discord"
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
+	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
@@ -20,4 +21,7 @@ func Register(r *node.Registry) {
 	r.RegisterService(github.Service)
 	r.RegisterTrigger(github.NewIssue{})
 	r.RegisterReaction(github.CreateComment{})
+
+	r.RegisterService(timer.Service)
+	r.RegisterTrigger(timer.EveryInterval{})
 }
