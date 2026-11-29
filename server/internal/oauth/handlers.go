@@ -45,7 +45,7 @@ func New(pool *pgxpool.Pool, states *redis.Client, providers map[string]Provider
 	}
 }
 
-func (s *Service) Routes(mux *http.ServeMux, tokens *auth.Tokens) {
+func (s *Service) Routes(mux auth.Router, tokens *auth.Tokens) {
 	mux.Handle("GET /services", tokens.RequireAuth(http.HandlerFunc(s.handleList)))
 	mux.Handle("POST /services/{service}/authorize", tokens.RequireAuth(http.HandlerFunc(s.handleAuthorize)))
 	mux.HandleFunc("GET /services/{service}/callback", s.handleCallback)

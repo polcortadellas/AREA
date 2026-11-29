@@ -20,6 +20,7 @@
     "react": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-keychain": "^11.0.0",
     "react-native-localize": "^3.7.2",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.30.1"

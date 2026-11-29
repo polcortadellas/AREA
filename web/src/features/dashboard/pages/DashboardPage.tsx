@@ -12,6 +12,7 @@ import {
   useDeleteWorkflowAction,
   useToggleWorkflowStatus,
   useTriggerWorkflowAction,
+  useUnlinkedServicesByWorkflow,
   useWorkflowsList,
 } from '../hooks/useWorkflowDashboard';
 import { dashboardErrorKey } from '../lib/errors';
@@ -37,6 +38,8 @@ export function DashboardPage() {
     () => workflowsQuery.data ?? [],
     [workflowsQuery.data],
   );
+  const { unlinkedByWorkflowId, refetch: refetchUnlinked } =
+    useUnlinkedServicesByWorkflow(workflows);
 
   const stats = useMemo(() => {
     const active = workflows.filter(wf => wf.enabled).length;
@@ -151,7 +154,10 @@ export function DashboardPage() {
             variant="outline"
             size="sm"
             disabled={workflowsQuery.isFetching}
-            onClick={() => void workflowsQuery.refetch()}
+            onClick={() => {
+              void workflowsQuery.refetch();
+              refetchUnlinked();
+            }}
           >
             <RefreshCw
               aria-hidden="true"
@@ -325,6 +331,7 @@ export function DashboardPage() {
             <li key={workflow.id}>
               <WorkflowCard
                 workflow={workflow}
+                unlinkedServices={unlinkedByWorkflowId.get(workflow.id)}
                 isToggling={togglingId === workflow.id}
                 isDeleting={deletingId === workflow.id}
                 isTriggering={triggeringId === workflow.id}

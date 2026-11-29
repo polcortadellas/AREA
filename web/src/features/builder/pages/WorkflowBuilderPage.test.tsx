@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockScopes, setMockLinks } from '@/mocks/handlers/services';
 import {
   getMockWorkflows,
   resetMockWorkflows,
@@ -462,5 +463,89 @@ describe('WorkflowBuilderPage', () => {
       id: createdId,
       name: 'Updated draft',
     });
+  });
+
+  it('warns with a link to /services in EN and ES when the workflow uses an unlinked OAuth2 service', async () => {
+    const { user, container } = renderRoute('/workflows/new');
+    await screen.findByLabelText('Workflow name');
+
+    // Default draft uses dummy (oauth2: false), so no warning is shown.
+    expect(
+      screen.queryByTestId('unlinked-services-warning'),
+    ).not.toBeInTheDocument();
+
+    const triggerStep = screen.getByTestId('step-start');
+    await user.selectOptions(
+      within(triggerStep).getByLabelText('Service'),
+      'github',
+    );
+
+    const warning = await screen.findByTestId('unlinked-services-warning');
+    expect(warning).toHaveTextContent(
+      'This workflow uses github, which is not linked to your account yet.',
+    );
+    expect(
+      within(warning).getByRole('link', { name: 'Link services' }),
+    ).toHaveAttribute('href', '/services');
+
+    await user.selectOptions(screen.getByLabelText('Language'), 'es');
+    expect(warning).toHaveTextContent(
+      'Este flujo usa github, que aún no está vinculado a tu cuenta.',
+    );
+    expect(
+      within(warning).getByRole('link', { name: 'Vincular servicios' }),
+    ).toHaveAttribute('href', '/services');
+
+    await expectNoA11yViolations(container);
+
+    // Switching back to a non-OAuth2 service clears the warning.
+    await user.selectOptions(
+      within(triggerStep).getByLabelText('Servicio'),
+      'dummy',
+    );
+    expect(
+      screen.queryByTestId('unlinked-services-warning'),
+    ).not.toBeInTheDocument();
+
+    // Selecting an unlinked OAuth2 service inside a condition branch shows it again.
+    await user.click(
+      screen.getByRole('button', { name: 'Añadir condición (Si / Si no)' }),
+    );
+    const falseStep = screen.getByTestId('step-false_1');
+    await user.selectOptions(
+      within(falseStep).getByLabelText('Servicio'),
+      'github',
+    );
+    expect(
+      await screen.findByTestId('unlinked-services-warning'),
+    ).toHaveTextContent('Este flujo usa github');
+  });
+
+  it('hides the unlinked-service warning in the builder when the OAuth2 service is linked', async () => {
+    setMockLinks([
+      {
+        service: 'github',
+        scopes: mockScopes,
+        linked_at: '2026-11-24T10:00:00Z',
+      },
+    ]);
+
+    let servicesFetched = false;
+    server.use(
+      http.get('*/services', () => {
+        servicesFetched = true;
+      }),
+    );
+
+    renderRoute('/workflows/11111111-1111-4111-8111-111111111111/edit');
+    expect(await screen.findByLabelText('Workflow name')).toHaveValue(
+      'Notify Discord on new GitHub issue',
+    );
+    await vi.waitFor(() => {
+      expect(servicesFetched).toBe(true);
+    });
+    expect(
+      screen.queryByTestId('unlinked-services-warning'),
+    ).not.toBeInTheDocument();
   });
 });

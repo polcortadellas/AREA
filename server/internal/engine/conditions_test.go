@@ -23,6 +23,10 @@ func TestEvaluate(t *testing.T) {
 		{"abc", "greater_than", "1", false, true},
 		{"1", "less_than", "", false, true},
 		{"a", "equals", "a", false, true},
+		{"bug,ui", "contains", "bug", true, false},
+		{"Bug", "contains", "bug", true, false},
+		{"ui,docs", "contains", "bug", false, false},
+		{"", "contains", "bug", false, false},
 	}
 	for _, c := range cases {
 		got, err := evaluate(node.Values{"left": c.left, "op": c.op, "right": c.right})

@@ -1,7 +1,7 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api format format-server format-web format-mobile env up up-back up-front down logs generate
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets format format-server format-web format-mobile env up up-back up-front down logs generate
 
 # Docker Compose
 env:
@@ -38,8 +38,8 @@ generate:
 
 install:
 	cd server && go mod download
-	cd web && npm install
-	cd mobile && npm install
+	cd web && npm ci
+	cd mobile && npm ci
 
 lint: lint-server lint-web lint-mobile lint-api
 
@@ -57,6 +57,10 @@ lint-mobile:
 # OpenAPI contract; rules in server/api/redocly.yaml.
 lint-api:
 	cd server/api && REDOCLY_TELEMETRY=off npx --yes @redocly/cli@2.73.0 lint openapi.yaml
+
+# Same scan as CI: full git history, rules and allowlists in .gitleaks.toml
+secrets:
+	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
 
 format: format-server format-web format-mobile
 

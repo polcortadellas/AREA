@@ -5,6 +5,31 @@
     "en": "Inglés",
     "es": "Español"
   },
+  "auth": {
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "logout": "Cerrar sesión",
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión…",
+      "serverNotice": "Iniciando sesión en {{url}}"
+    },
+    "validation": {
+      "email": "Introduce un correo electrónico válido.",
+      "passwordRequired": "Introduce tu contraseña."
+    },
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailNotVerified": "Primero confirma tu correo con el enlace que te enviamos.",
+      "sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+      "storageFailed": "No se pudo guardar tu sesión de forma segura en este dispositivo.",
+      "timeout": "El servidor no respondió a tiempo. Comprueba la dirección y que el teléfono esté en la misma red.",
+      "network": "No se pudo contactar con el servidor. Comprueba la dirección y que el servidor esté en marcha.",
+      "unknown": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
   "home": {
     "title": "AREA",
     "serverLabel": "Servidor",

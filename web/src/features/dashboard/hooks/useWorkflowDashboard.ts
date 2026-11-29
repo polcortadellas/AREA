@@ -1,7 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 
 import {
+  findUnlinkedWorkflowServices,
+  unlinkedOAuth2Services,
+} from '@/features/services';
+import {
   getGetWorkflowQueryKey,
+  getGetWorkflowQueryOptions,
   getListWorkflowsQueryKey,
   useDeleteWorkflow,
   useListWorkflows,
@@ -11,10 +17,61 @@ import {
   getListRunsQueryKey,
   useTriggerWorkflow,
 } from '@/shared/api/generated/runs/runs';
+import { useListServices } from '@/shared/api/generated/services/services';
+import { useGetAbout } from '@/shared/api/generated/system/system';
 import type { Workflow, WorkflowSummary } from '@/shared/api/generated/model';
 
 export function useWorkflowsList() {
   return useListWorkflows();
+}
+
+export function useUnlinkedServicesByWorkflow(
+  workflows: ReadonlyArray<WorkflowSummary>,
+) {
+  const aboutQuery = useGetAbout();
+  const linkedServicesQuery = useListServices();
+
+  const hasUnlinkedOAuth2 = useMemo(
+    () =>
+      unlinkedOAuth2Services(aboutQuery.data, linkedServicesQuery.data).size >
+      0,
+    [aboutQuery.data, linkedServicesQuery.data],
+  );
+
+  const workflowQueries = useQueries({
+    queries: workflows.map(wf => ({
+      ...getGetWorkflowQueryOptions(wf.id),
+      enabled: hasUnlinkedOAuth2,
+    })),
+  });
+
+  const unlinkedByWorkflowId = new Map<string, string[]>();
+  if (hasUnlinkedOAuth2) {
+    workflows.forEach((wf, index) => {
+      const detail = workflowQueries[index]?.data;
+      if (!detail) return;
+      const unlinked = findUnlinkedWorkflowServices(
+        aboutQuery.data,
+        linkedServicesQuery.data,
+        detail.nodes,
+      );
+      if (unlinked.length > 0) {
+        unlinkedByWorkflowId.set(wf.id, unlinked);
+      }
+    });
+  }
+
+  const refetch = () => {
+    void aboutQuery.refetch();
+    void linkedServicesQuery.refetch();
+    if (hasUnlinkedOAuth2) {
+      for (const q of workflowQueries) {
+        void q.refetch();
+      }
+    }
+  };
+
+  return { unlinkedByWorkflowId, refetch };
 }
 
 export function useToggleWorkflowStatus() {

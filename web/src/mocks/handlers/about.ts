@@ -94,6 +94,13 @@ export const mockAbout: About = {
                 required: true,
                 description: 'Username of the issue author.',
               },
+              {
+                key: 'labels',
+                type: 'string',
+                required: true,
+                description:
+                  'Label names, comma-separated (e.g. bug,ui), empty if none.',
+              },
             ],
           },
         ],

@@ -5,6 +5,31 @@
     "en": "English",
     "es": "Spanish"
   },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "signedInAs": "Signed in as {{email}}",
+    "logout": "Log out",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "serverNotice": "Signing in to {{url}}"
+    },
+    "validation": {
+      "email": "Enter a valid email address.",
+      "passwordRequired": "Enter your password."
+    },
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotVerified": "Confirm your email first with the link we sent you.",
+      "sessionExpired": "Your session expired. Log in again.",
+      "storageFailed": "Could not store your session securely on this device.",
+      "timeout": "The server did not answer in time. Check the address and that your phone is on the same network.",
+      "network": "Could not reach the server. Check the address and that the server is running.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
   "home": {
     "title": "AREA",
     "serverLabel": "Server",

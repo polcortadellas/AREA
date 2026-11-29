@@ -176,7 +176,8 @@
         "equal": "Equals (equal)",
         "not_equal": "Does not equal (not_equal)",
         "greater_than": "Greater than (greater_than)",
-        "less_than": "Less than (less_than)"
+        "less_than": "Less than (less_than)",
+        "contains": "Contains (contains)"
       },
       "trueBranch": "True branch",
       "trueBranchDescription": "Runs when the condition evaluates to true.",
@@ -289,6 +290,12 @@
       "notLinked": "This service was already unlinked.",
       "network": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again."
+    },
+    "unlinkedWarning": {
+      "message_one": "This workflow uses {{services}}, which is not linked to your account yet. It will not run until you link it.",
+      "message_other": "This workflow uses {{services}}, which are not linked to your account yet. It will not run until you link them.",
+      "conjunction": "and",
+      "link": "Link services"
     }
   },
   "notFound": {

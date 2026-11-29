@@ -39,9 +39,11 @@ make lint      # every linter and type-check; must exit 0 before opening a PR
 make format    # auto-fix formatting in all three modules
 ```
 
-Each module can also be checked on its own: `make lint-server`, `make lint-web`, `make lint-mobile`, and `make lint-api` for the OpenAPI contract ([`server/api/openapi.yaml`](server/api/openapi.yaml)).
+Each module can also be checked on its own: `make lint-server`, `make lint-web`, `make lint-mobile`, and `make lint-api` for the OpenAPI contract ([`server/api/openapi.yaml`](server/api/openapi.yaml)). `make secrets` runs the same Gitleaks scan of the full Git history as CI. It needs Docker, and the allowlists are in [`.gitleaks.toml`](.gitleaks.toml).
 
 Every pull request runs [`ci.yml`](.github/workflows/ci.yml): the same linters, type-checks and tests (the server tests use a PostgreSQL service), plus the server and web Docker builds. Changes under `mobile/` also build the APK ([`android.yml`](.github/workflows/android.yml)).
+
+To add a service, an Action or a REAction, follow [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md).
 
 ## Installation Process
 
@@ -49,7 +51,7 @@ Requirements: Docker with Docker Compose v2.
 
 ```bash
 make env                  # creates .env from .env.example with random secrets
-docker compose up --build
+docker compose up --build #or with -d for the detatch
 ```
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
@@ -85,6 +87,8 @@ cd server && DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=d
   REDIS_URL=redis://localhost:6379/0 go test -race ./...
 make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
+
+The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.
 
 ## License
 

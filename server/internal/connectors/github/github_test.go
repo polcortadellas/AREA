@@ -97,7 +97,7 @@ func TestCreateCommentConfig(t *testing.T) {
 }
 
 const issues = `[
-	{"id": 104, "number": 4, "title": "Fourth", "body": null, "html_url": "https://github.com/o/r/issues/4", "user": {"login": "bob"}},
+	{"id": 104, "number": 4, "title": "Fourth", "body": null, "html_url": "https://github.com/o/r/issues/4", "user": {"login": "bob"}, "labels": [{"name": "bug"}, {"name": "ui"}]},
 	{"id": 103, "number": 3, "title": "A pull request", "html_url": "https://github.com/o/r/pull/3", "user": {"login": "bob"}, "pull_request": {}},
 	{"id": 102, "number": 2, "title": "Second", "body": "Details", "html_url": "https://github.com/o/r/issues/2", "user": {"login": "alice"}},
 	{"id": 101, "number": 1, "title": "First", "body": "Old", "html_url": "https://github.com/o/r/issues/1", "user": {"login": "alice"}}
@@ -137,6 +137,9 @@ func TestNewIssue(t *testing.T) {
 	}
 	if fourth.Outputs["body"] != "" || fourth.Outputs["url"] != "https://github.com/o/r/issues/4" {
 		t.Errorf("issue without body: %+v", fourth)
+	}
+	if fourth.Outputs["labels"] != "bug,ui" || second.Outputs["labels"] != "" {
+		t.Errorf("labels = %q and %q, want \"bug,ui\" and \"\"", fourth.Outputs["labels"], second.Outputs["labels"])
 	}
 
 	if events, next, _ := trigger.Poll(t.Context(), config, "4", creds); len(events) != 0 || next != "4" {

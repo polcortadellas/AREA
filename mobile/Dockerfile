@@ -20,8 +20,8 @@ RUN mkdir -p $ANDROID_HOME/cmdline-tools \
 WORKDIR /app
 
 # Dependencies
-COPY package.json package-lock.json* ./
-RUN npm install --no-audit --no-fund
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY android ./android
 RUN cd android && ./gradlew help --no-daemon -q
 

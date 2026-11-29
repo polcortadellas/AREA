@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '../../components/Button';
+import { Screen } from '../../components/Screen';
+import { StatusMessage } from '../../components/StatusMessage';
+import { TextField } from '../../components/TextField';
+import { Body, Heading } from '../../components/Typography';
+import type { RootScreenProps } from '../../navigation/types';
+import { spacing } from '../../theme/theme';
+import { useServerConfig } from '../server';
+import { useAuth } from './AuthContext';
+import { loginErrorKey, type AuthErrorKey } from './authApi';
+
+const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type EmailFieldError = 'auth.validation.email' | null;
+type PasswordFieldError = 'auth.validation.passwordRequired' | null;
+
+export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
+  const { t } = useTranslation();
+  const { serverUrl } = useServerConfig();
+  const { login, sessionExpired } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState<EmailFieldError>(null);
+  const [passwordError, setPasswordError] = useState<PasswordFieldError>(null);
+  const [apiError, setApiError] = useState<AuthErrorKey | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const onEmailChange = (value: string) => {
+    setEmail(value);
+    setEmailError(null);
+    setApiError(null);
+  };
+
+  const onPasswordChange = (value: string) => {
+    setPassword(value);
+    setPasswordError(null);
+    setApiError(null);
+  };
+
+  const onSubmit = async () => {
+    const trimmedEmail = email.trim();
+    const nextEmailError: EmailFieldError = SIMPLE_EMAIL.test(trimmedEmail)
+      ? null
+      : 'auth.validation.email';
+    const nextPasswordError: PasswordFieldError =
+      password.length > 0 ? null : 'auth.validation.passwordRequired';
+
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    setApiError(null);
+
+    if (nextEmailError || nextPasswordError) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login(trimmedEmail, password);
+    } catch (error) {
+      setApiError(loginErrorKey(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <View style={styles.section}>
+        <Heading>{t('auth.login.title')}</Heading>
+        {serverUrl ? (
+          <Body muted testID="login-server-url">
+            {t('auth.login.serverNotice', { url: serverUrl })}
+          </Body>
+        ) : null}
+
+        {sessionExpired && !apiError ? (
+          <StatusMessage
+            testID="login-session-expired"
+            tone="info"
+            message={t('auth.errors.sessionExpired')}
+          />
+        ) : null}
+
+        <TextField
+          testID="login-email"
+          label={t('auth.email')}
+          error={emailError ? t(emailError) : null}
+          value={email}
+          onChangeText={onEmailChange}
+          editable={!submitting}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          inputMode="email"
+          textContentType="emailAddress"
+          returnKeyType="next"
+        />
+
+        <TextField
+          testID="login-password"
+          label={t('auth.password')}
+          error={passwordError ? t(passwordError) : null}
+          value={password}
+          onChangeText={onPasswordChange}
+          editable={!submitting}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="done"
+          onSubmitEditing={() => onSubmit()}
+        />
+
+        {apiError ? (
+          <StatusMessage
+            testID="login-error"
+            tone="error"
+            message={t(apiError)}
+          />
+        ) : null}
+
+        <View style={styles.actions}>
+          <Button
+            testID="login-submit"
+            label={
+              submitting ? t('auth.login.submitting') : t('auth.login.submit')
+            }
+            busy={submitting}
+            onPress={() => onSubmit()}
+          />
+          <Button
+            testID="login-open-settings"
+            variant="secondary"
+            label={t('home.openSettings')}
+            onPress={() => navigation.navigate('Settings')}
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: spacing.md },
+  actions: { gap: spacing.sm },
+});
