@@ -80,6 +80,8 @@ cd server && DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=d
 make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
 
+The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.
+
 ## License
 
 Add the license here.
