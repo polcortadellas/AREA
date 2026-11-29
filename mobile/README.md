@@ -14,7 +14,7 @@ React Native 0.88 + TypeScript app for Android. The server address is chosen at 
 Requirements: Node.js 22.11+, JDK 17, Android SDK (Android Studio) with an emulator or a device with USB debugging.
 
 ```bash
-npm install
+npm ci
 npm start          # Metro bundler
 npm run android    # build a debug APK and install it on the running emulator/device
 ```

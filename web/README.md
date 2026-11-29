@@ -17,7 +17,7 @@ React 19 + TypeScript single-page app built with Vite.
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:5173, API calls answered by MSW mocks
 ```
 

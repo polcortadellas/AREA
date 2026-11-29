@@ -1,8 +1,8 @@
 # glibc, not alpine: rollup's native musl parser fails on react-dom ("Code is nested too deeply").
 FROM node:22-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install --no-audit --no-fund
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_API_URL=http://localhost:8080
 ENV VITE_API_URL=$VITE_API_URL
