@@ -8,7 +8,6 @@ import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { TextField } from '../../components/TextField';
 import { Body, Heading } from '../../components/Typography';
-import type { RootScreenProps } from '../../navigation/types';
 import { spacing } from '../../theme/theme';
 import { useServerConfig } from './ServerConfigContext';
 import {
@@ -18,10 +17,7 @@ import {
 } from './serverUrl';
 import { useConnectionCheck, useConnectionMessage } from './useConnectionCheck';
 
-export function ServerSettingsScreen({
-  navigation,
-  route,
-}: RootScreenProps<'Settings'>) {
+export function ServerSettingsScreen() {
   const { t } = useTranslation();
   const { serverUrl, saveServerUrl } = useServerConfig();
   const [input, setInput] = useState(serverUrl ?? '');
@@ -31,7 +27,6 @@ export function ServerSettingsScreen({
   );
   const { status, check, reset } = useConnectionCheck();
   const connection = useConnectionMessage(status);
-  const firstRun = route.params?.firstRun ?? false;
 
   const validate = () => {
     const parsed = parseServerUrl(input);
@@ -62,9 +57,6 @@ export function ServerSettingsScreen({
     setInput(url);
     const ok = await saveServerUrl(url);
     setSaveState(ok ? 'saved' : 'failed');
-    if (ok && firstRun) {
-      navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
-    }
   };
 
   return (
