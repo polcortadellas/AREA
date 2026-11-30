@@ -1,25 +1,8 @@
+import { ApiError, parseJsonOrText } from '@area/shared';
+
+export { ApiError };
+
 export const API_TIMEOUT_MS = 10_000;
-
-/** Error thrown for any non-2xx HTTP response from the AREA API. */
-export class ApiError extends Error {
-  readonly status: number;
-  /** Machine-readable code from `{ "error": "<code>" }`, when present. */
-  readonly code: string | null;
-  readonly body: unknown;
-
-  constructor(status: number, body: unknown) {
-    const code = extractErrorCode(body);
-    super(
-      code
-        ? `API request failed (${status}: ${code})`
-        : `API request failed (${status})`,
-    );
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.body = body;
-  }
-}
 
 /** Error thrown when the server cannot be reached or times out. */
 export class NetworkError extends Error {
@@ -96,7 +79,7 @@ export async function apiFetch<T>(
   }
 
   const text = await response.text();
-  const parsed = parseBody(text);
+  const parsed = parseJsonOrText(text);
 
   if (!response.ok) {
     if (response.status === 401 && onUnauthorized) {
@@ -106,27 +89,4 @@ export async function apiFetch<T>(
   }
 
   return parsed as T;
-}
-
-function parseBody(text: string): unknown {
-  if (!text) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-function extractErrorCode(body: unknown): string | null {
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    'error' in body &&
-    typeof (body as { error: unknown }).error === 'string'
-  ) {
-    return (body as { error: string }).error;
-  }
-  return null;
 }

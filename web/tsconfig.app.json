@@ -27,7 +27,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@area/shared": ["../shared/src/index.ts"],
-      "@area/shared/*": ["../shared/src/*"]
+      "@area/shared/*": ["../shared/src/*"],
+      "vitest": ["./node_modules/vitest"]
     }
   },
   "include": ["src", "../shared/src"]
