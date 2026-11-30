@@ -1,12 +1,15 @@
+import {
+  ACTIVE_RUN_POLL_INTERVAL_MS,
+  WORKFLOWS_POLL_INTERVAL_MS,
+  isActiveRunStatus,
+  type WorkflowSummary,
+} from '@area/shared';
+
 import { useGetRun, useListRuns } from '@/shared/api/generated/runs/runs';
 import {
   useGetWorkflow,
   useListWorkflows,
 } from '@/shared/api/generated/workflows/workflows';
-import type { RunStatus, WorkflowSummary } from '@area/shared';
-
-const ACTIVE_RUN_STATUSES = new Set<RunStatus>(['PENDING', 'RUNNING']);
-const POLL_INTERVAL_MS = 3000;
 
 export function useWorkflowRuns(workflowId: string, limit: number) {
   return useListRuns(
@@ -18,8 +21,8 @@ export function useWorkflowRuns(workflowId: string, limit: number) {
         refetchInterval: query => {
           const runs = query.state.data;
           if (!runs) return false;
-          return runs.some(r => ACTIVE_RUN_STATUSES.has(r.status))
-            ? POLL_INTERVAL_MS
+          return runs.some(r => isActiveRunStatus(r.status))
+            ? ACTIVE_RUN_POLL_INTERVAL_MS
             : false;
         },
       },
@@ -34,7 +37,9 @@ export function useRunDetail(runId: string | undefined) {
       refetchInterval: query => {
         const run = query.state.data;
         if (!run) return false;
-        return ACTIVE_RUN_STATUSES.has(run.status) ? POLL_INTERVAL_MS : false;
+        return isActiveRunStatus(run.status)
+          ? ACTIVE_RUN_POLL_INTERVAL_MS
+          : false;
       },
     },
   });
@@ -49,9 +54,16 @@ export function useWorkflowContext(workflowId: string) {
     query: {
       enabled: Boolean(workflowId),
       retry: false,
+      refetchInterval: WORKFLOWS_POLL_INTERVAL_MS,
+      refetchOnWindowFocus: 'always',
     },
   });
-  const listQuery = useListWorkflows();
+  const listQuery = useListWorkflows({
+    query: {
+      refetchInterval: WORKFLOWS_POLL_INTERVAL_MS,
+      refetchOnWindowFocus: 'always',
+    },
+  });
 
   const summary: WorkflowSummary | undefined =
     detailQuery.data ?? listQuery.data?.find(w => w.id === workflowId);

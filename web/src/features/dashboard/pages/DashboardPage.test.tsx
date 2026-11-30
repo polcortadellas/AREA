@@ -397,4 +397,29 @@ describe('DashboardPage', () => {
       screen.queryByTestId('unlinked-services-warning'),
     ).not.toBeInTheDocument();
   });
+
+  it('refetches workflows on window focus so toggles from another client appear immediately', async () => {
+    renderRoute('/');
+
+    const toggle = await screen.findByRole('switch', {
+      name: 'Active state for Notify Discord on new GitHub issue',
+    });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    // Simulate the workflow being paused from the Android client.
+    const current = getMockWorkflows();
+    resetMockWorkflows(
+      current.map(wf =>
+        wf.name === 'Notify Discord on new GitHub issue'
+          ? { ...wf, enabled: false }
+          : wf,
+      ),
+    );
+
+    window.dispatchEvent(new Event('visibilitychange'));
+
+    await vi.waitFor(() => {
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+    });
+  });
 });
