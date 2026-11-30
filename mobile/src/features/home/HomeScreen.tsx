@@ -122,6 +122,12 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
         state={workflows}
         onRetry={() => reloadWorkflows()}
         onToggle={toggleWorkflow}
+        onSelectWorkflow={workflow =>
+          navigation.navigate('WorkflowDetail', {
+            workflowId: workflow.id,
+            workflowName: workflow.name,
+          })
+        }
         onOpenServices={() => navigation.navigate('Services')}
         unlinkedByWorkflowId={unlinkedByWorkflowId}
       />

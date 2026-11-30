@@ -7,6 +7,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 
 import { LoginScreen, useAuth } from '../features/auth';
+import { RunDetailScreen, WorkflowDetailScreen } from '../features/history';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
 import { ServicesScreen } from '../features/services';
@@ -72,6 +73,18 @@ export function RootNavigator() {
               name="Services"
               component={ServicesScreen}
               options={{ title: t('nav.services') }}
+            />
+            <Stack.Screen
+              name="WorkflowDetail"
+              component={WorkflowDetailScreen}
+              options={({ route }) => ({
+                title: route.params.workflowName || t('nav.workflowDetail'),
+              })}
+            />
+            <Stack.Screen
+              name="RunDetail"
+              component={RunDetailScreen}
+              options={{ title: t('nav.runDetail') }}
             />
             <Stack.Screen
               name="Settings"

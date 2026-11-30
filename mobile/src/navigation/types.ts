@@ -5,6 +5,8 @@ export type RootStackParamList = {
   Login: undefined;
   Home: undefined;
   Services: undefined;
+  WorkflowDetail: { workflowId: string; workflowName: string };
+  RunDetail: { workflowId: string; runId: string; workflowName: string };
   Settings: undefined;
 };
 
