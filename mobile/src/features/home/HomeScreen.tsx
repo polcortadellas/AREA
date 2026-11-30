@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage, useApiQuery } from '../../api';
+import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
-import { Body, Heading } from '../../components/Typography';
+import { Body } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
-import { spacing } from '../../theme/theme';
+import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { useAuth, type CurrentUser } from '../auth';
 import { useServerConfig } from '../server';
 import { useServicesCatalog } from '../services';
@@ -20,6 +21,7 @@ import {
 
 export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { serverUrl } = useServerConfig();
   const { logout } = useAuth();
   const { state: account, reload: reloadAccount } =
@@ -60,64 +62,87 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
     }
   }, [reloadAccount, reloadWorkflows, reloadServices, reloadUnlinked]);
 
-  const statusMessage =
-    account.status === 'loading'
-      ? { tone: 'info' as const, message: t('connection.checking') }
-      : account.status === 'loaded'
-        ? { tone: 'success' as const, message: t('connection.ok') }
-        : {
-            tone: 'error' as const,
-            message: requestFailureMessage(t, account.failure),
-          };
-
   return (
     <Screen
       testID="home-screen"
       refreshing={refreshing}
       onRefresh={handleRefresh}
     >
-      <View style={styles.section}>
-        <Heading>{t('home.serverLabel')}</Heading>
-        <Body testID="home-server-url" selectable>
-          {serverUrl}
-        </Body>
-        {account.status === 'loaded' ? (
-          <Body testID="home-user-email">
-            {t('auth.signedInAs', { email: account.data.email })}
-          </Body>
-        ) : null}
-        <StatusMessage
-          testID="home-status"
-          tone={statusMessage.tone}
-          message={statusMessage.message}
-        />
+      <View
+        style={[
+          styles.headerCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.identityRow}>
+          <View style={styles.identityText}>
+            {account.status === 'loaded' ? (
+              <Body testID="home-user-email" style={styles.email}>
+                {t('auth.signedInAs', { email: account.data.email })}
+              </Body>
+            ) : null}
+            <Text
+              testID="home-server-url"
+              selectable
+              style={[styles.serverUrl, { color: colors.textMuted }]}
+            >
+              {serverUrl}
+            </Text>
+          </View>
+          {account.status !== 'error' ? (
+            <Badge
+              testID="home-status"
+              tone={account.status === 'loaded' ? 'success' : 'muted'}
+              label={
+                account.status === 'loaded'
+                  ? t('connection.ok')
+                  : t('connection.checking')
+              }
+            />
+          ) : null}
+        </View>
+
         {account.status === 'error' ? (
-          <Button
-            variant="secondary"
-            label={t('home.retry')}
-            onPress={() => reloadAccount()}
-          />
+          <View style={styles.errorBlock}>
+            <StatusMessage
+              testID="home-status"
+              tone="error"
+              message={requestFailureMessage(t, account.failure)}
+            />
+            <Button
+              compact
+              variant="secondary"
+              label={t('home.retry')}
+              onPress={() => reloadAccount()}
+            />
+          </View>
         ) : null}
-        <View style={styles.actions}>
+
+        <View style={[styles.actions, { borderTopColor: colors.border }]}>
           <Button
+            compact
             testID="home-open-services"
             label={t('home.openServices')}
             onPress={() => navigation.navigate('Services')}
           />
           <Button
+            compact
             testID="home-open-settings"
             variant="secondary"
             label={t('home.openSettings')}
             onPress={() => navigation.navigate('Settings')}
           />
           <Button
+            compact
             testID="home-logout"
             variant="secondary"
+            tone="danger"
             label={t('auth.logout')}
             onPress={() => logout()}
           />
         </View>
       </View>
+
       <WorkflowList
         state={workflows}
         onRetry={() => reloadWorkflows()}
@@ -136,6 +161,28 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
-  actions: { gap: spacing.sm },
+  headerCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  identityRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  identityText: { flexShrink: 1, gap: 2 },
+  email: { fontWeight: '600' },
+  serverUrl: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  errorBlock: { gap: spacing.sm },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
 });
