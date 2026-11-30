@@ -31,13 +31,13 @@ down:
 
 # Backend + Android emulator + debug app with Metro (hot reload) in the foreground.
 # Metro runs on 8082 (see mobile/package.json) because the web app uses 8081.
-# Defaults use software GL (swiftshader_indirect), XWayland (xcb), capped RAM/CPU,
-# and --active-arch-only with capped Gradle workers to avoid Wayland/hybrid-GPU
-# freezes and OOM during NDK builds on Linux laptops.
+# Defaults cap llvmpipe software-renderer threads, emulator RAM/CPU, scheduling
+# priority (nice -n 10), and Gradle workers (--active-arch-only, --max-workers=2)
+# so the desktop compositor never freezes during emulator boot or NDK builds.
 ANDROID_HOME ?= $(HOME)/Android/Sdk
 AVD ?= area
-EMU_GPU ?= swiftshader_indirect
-EMU_MEM ?= 2048
+EMU_GPU ?= auto
+EMU_MEM ?= 2560
 EMU_CORES ?= 2
 EMU_FLAGS ?= -gpu $(EMU_GPU) -memory $(EMU_MEM) -cores $(EMU_CORES) -no-boot-anim -no-audio -no-snapshot
 EMULATOR_LOG = /tmp/area-emulator.log
@@ -46,13 +46,13 @@ android: export PATH := $(ANDROID_HOME)/platform-tools:$(ANDROID_HOME)/emulator:
 android: up-back
 	@if ! adb get-state >/dev/null 2>&1; then \
 		echo "Booting emulator $(AVD) (log: $(EMULATOR_LOG))"; \
-		QT_QPA_PLATFORM=xcb setsid emulator -avd $(AVD) $(EMU_FLAGS) >$(EMULATOR_LOG) 2>&1 & pid=$$!; \
+		LP_NUM_THREADS=2 nice -n 10 setsid emulator -avd $(AVD) $(EMU_FLAGS) >$(EMULATOR_LOG) 2>&1 & pid=$$!; \
 		until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do \
 			kill -0 $$pid 2>/dev/null || { echo "Emulator failed to start:"; tail -n 5 $(EMULATOR_LOG); exit 1; }; \
 			sleep 2; \
 		done; \
 	fi
-	cd mobile && { npm start & npm run android -- --no-packager --active-arch-only --extra-params "--max-workers=4"; wait; }
+	cd mobile && { npm start & nice -n 10 npm run android -- --no-packager --active-arch-only --extra-params "--max-workers=2"; wait; }
 
 logs:
 	docker compose logs -f

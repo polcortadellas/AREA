@@ -19,7 +19,7 @@ From the repo root, one command starts the backend, boots the `area` emulator, i
 make android                 # other emulator: make android AVD=<name>; SDK elsewhere: ANDROID_HOME=<path>
 ```
 
-By default `make android` starts the emulator with software rendering (`EMU_GPU=swiftshader_indirect`), XWayland (`QT_QPA_PLATFORM=xcb`), capped memory/CPU (`EMU_MEM=2048`, `EMU_CORES=2`), and builds only the active device ABI (`--active-arch-only`) with `--max-workers=4` to prevent GPU/OOM freezes on Linux laptops. Override any of `EMU_GPU`, `EMU_MEM`, or `EMU_CORES` on the command line if needed (e.g. `make android EMU_GPU=host`).
+By default `make android` starts the emulator with `-gpu auto` (lavapipe/swangle), capped software-renderer and CPU/RAM usage (`LP_NUM_THREADS=2`, `EMU_MEM=2560`, `EMU_CORES=2`, `nice -n 10`), and builds only the active device ABI (`--active-arch-only`) with `--max-workers=2` so the desktop stays responsive on Linux laptops. Override any of `EMU_GPU`, `EMU_MEM`, or `EMU_CORES` on the command line if needed (e.g. `make android EMU_GPU=host`).
 
 Or step by step, from `mobile/` (needs `ANDROID_HOME` set and `adb` on the `PATH`):
 
