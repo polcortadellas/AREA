@@ -44,7 +44,7 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                   styles.card,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
+                    borderColor: colors.cardBorder,
                   },
                 ]}
               >
@@ -95,8 +95,8 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                     style={[
                       styles.configBox,
                       {
-                        backgroundColor: colors.background,
-                        borderColor: colors.border,
+                        backgroundColor: colors.surfaceMuted,
+                        borderColor: colors.cardBorder,
                       },
                     ]}
                   >

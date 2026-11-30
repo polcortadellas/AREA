@@ -122,7 +122,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
       <View
         style={[
           styles.summaryCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surface, borderColor: colors.cardBorder },
         ]}
       >
         <View style={styles.rowBetween}>
@@ -161,8 +161,8 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
               style={[
                 styles.codeBox,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.cardBorder,
                 },
               ]}
             >
@@ -228,7 +228,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                     styles.stepCard,
                     {
                       backgroundColor: colors.surface,
-                      borderColor: colors.border,
+                      borderColor: colors.cardBorder,
                     },
                   ]}
                 >
@@ -314,8 +314,8 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                         style={[
                           styles.codeBox,
                           {
-                            backgroundColor: colors.background,
-                            borderColor: colors.border,
+                            backgroundColor: colors.surfaceMuted,
+                            borderColor: colors.cardBorder,
                           },
                         ]}
                       >

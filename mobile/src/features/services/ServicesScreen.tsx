@@ -114,7 +114,7 @@ function ServiceCard({
       testID={`service-${service.name}`}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
       ]}
     >
       <View style={styles.cardHeader}>
@@ -217,8 +217,8 @@ function NodeGroup({
               style={[
                 styles.nodeRow,
                 {
-                  backgroundColor: colors.background,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.cardBorder,
                 },
               ]}
             >

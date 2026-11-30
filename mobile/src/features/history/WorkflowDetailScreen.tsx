@@ -324,7 +324,7 @@ function RunRow({
       accessibilityHint={t('history.openRunHint')}
       style={({ pressed }) => [
         styles.runCard,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
         pressed && styles.pressed,
       ]}
     >
