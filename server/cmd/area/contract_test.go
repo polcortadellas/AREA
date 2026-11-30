@@ -154,7 +154,7 @@ func newContract(t *testing.T) *contract {
 		t.Fatal(err)
 	}
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, nil)
 	handler, patterns := newAPIHandler(apiDeps{
 		pool:     pool,
 		tokens:   tokens,

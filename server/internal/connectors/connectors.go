@@ -3,13 +3,16 @@ package connectors
 import (
 	"github.com/polcortadellas/AREA/server/internal/connectors/discord"
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
+	"github.com/polcortadellas/AREA/server/internal/connectors/email"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
 	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
+	"github.com/polcortadellas/AREA/server/internal/mail"
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
-// Adding a node only needs its own file and one line here.
-func Register(r *node.Registry) {
+// Adding a node only needs its own file and one line here. mailer is used by
+// email.send; a nil mailer is fine where reactions are never executed.
+func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterService(dummy.Service)
 	r.RegisterTrigger(dummy.Counter{})
 	r.RegisterReaction(dummy.Echo{})
@@ -24,4 +27,7 @@ func Register(r *node.Registry) {
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})
+
+	r.RegisterService(email.Service)
+	r.RegisterReaction(email.Send{Sender: mailer})
 }
