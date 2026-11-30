@@ -141,7 +141,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
-| `github` | yes | `new_issue` (outputs include `labels`, comma-separated) | `create_comment` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr` | `create_comment` |
 | `timer` | no | `every_interval` | — |
 
 Outbound calls are guarded:
