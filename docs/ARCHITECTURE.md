@@ -108,7 +108,7 @@ Linking uses the authorization code flow with PKCE. The state lives in Redis for
 `engine.Execute` ([`engine.go`](../server/internal/engine/engine.go)) loads the workflow, puts the trigger payload under `trigger`, and walks the tree from the trigger:
 
 - A reaction gets its config with every `{{ node.key }}` resolved ([`resolve.go`](../server/internal/engine/resolve.go)). A value that is exactly one reference keeps its type. A missing optional key becomes `""`, and a missing required key fails the step.
-- A condition compares two values with `equal`, `not_equal`, `greater_than` or `less_than` and follows one branch.
+- A condition compares two values (operators below) and follows one branch. A branch may hold another condition.
 - Each step is written to `run_steps` with its status, output and error, keyed `UNIQUE (run_id, node_id)`.
 - When a step fails, the walk stops. Every node not reached, the branch not taken or what came after the failure, is recorded as `SKIPPED`, and the run becomes `FAILED`.
 
@@ -126,12 +126,14 @@ Adding a node is one file in its connector package and one line in [`connectors.
 
 **Save-time validation** ([`validate.go`](../server/internal/node/validate.go)) answers `422` with an error per node when:
 
-- the workflow has zero or several triggers, more than one condition, or an empty branch;
+- the workflow has zero or several triggers, or an empty branch;
 - a node has an unknown type, invalid config or no path to the trigger;
 - an edge points to a missing node;
 - a reference names a key that is not declared, or a node that is not an ancestor.
 
-**Conditions** compare `left` and `right` with `equal`, `not_equal`, `greater_than`, `less_than` or `contains`. `contains` ignores case and matches any part of the text, so `{{ trigger.labels }}` contains `bug` is true for `ui,bug` (and also for a `debug` label).
+**Conditions** compare `left` and `right` with `equal`, `not_equal`, `greater_than`, `less_than` or `contains`. `contains` ignores case and matches any part of the text, so `{{ trigger.labels }}` contains `bug` is true for `ui,bug` (and also for a `debug` label). `contains_all` and `contains_any` take a comma-separated `right` (`bug,urgent`) and match each item like `contains`: all of them, or at least one.
+
+A condition can come after reactions, and a branch can hold another condition, so `bug and urgent` can also be written as two nested conditions.
 
 **What is registered on `dev`:**
 
@@ -220,7 +222,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
 | Bounded retries with backoff, then a DLQ, then replay | The first failure is final: run `FAILED`, the rest `SKIPPED`. `run_steps.attempt` and `idempotency_key` are stored, and the `DEAD` status exists in the schema | Retries need the DLQ and replay to be safe. All three are planned together | F-04, F-05, F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
-| Each run walks a DAG | A tree: one trigger, at most one condition, no empty branch, no node with two parents | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
+| Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
 | Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |
 | Web run status | Polling every 3 s while a run is active | Simpler than server-sent events, and live enough for a run that takes seconds | — |
 

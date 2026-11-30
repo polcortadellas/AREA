@@ -100,7 +100,7 @@ Errors: `apiFetch` throws `ApiError` with `status` and the parsed `body` (e.g. t
 Routes: `/workflows/new` (`POST /workflows`) and `/workflows/:workflowId/edit` (`GET` + `PUT /workflows/:workflowId`).
 
 - **Zero hardcoded services:** `lib/catalogue.ts` derives trigger-capable services (`actions.length > 0`), reaction-capable services (`reactions.length > 0`), `oauth2` badges, parameter inputs (`string`, `number`, `boolean`) and declared outputs directly from `GET /about.json`.
-- **DAG structure (`lib/workflowGraph.ts`):** serializes 1 trigger (`id: "start"`), an optional condition (`id: "condition"`, `type: "compare"` with `equal`, `not_equal`, `greater_than`, `less_than`) splitting into two non-merging branches (`branch: "true"` and `branch: "false"`), and 1 or more chained reactions per path.
+- **DAG structure (`lib/workflowGraph.ts`):** serializes 1 trigger (`id: "start"`) and a tree of chains: each chain runs its reactions in order and may end in a condition (`type: "compare"` with `equal`, `not_equal`, `greater_than`, `less_than`, `contains`, `contains_all`, `contains_any`), whose two non-merging branches (`branch: "true"` and `branch: "false"`) are chains again, so conditions can follow reactions and nest.
 - **Key mapping (`{{ trigger.key }}`, `{{ node.key }}`):** each condition and reaction step computes the declared outputs of all ancestor nodes on its execution path and exposes an accessible `Insert {{ node.key }}…` picker alongside direct template input.
 - **Inline HTTP 422 validation (`lib/errors.ts`, `components/StepErrorAlert.tsx`):** `WorkflowValidationError.problems` returned by the server are matched by `problem.node` to the offending step card (`role="alert"`) and mark referenced input fields with `aria-invalid="true"`.
 

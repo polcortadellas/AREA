@@ -24,6 +24,8 @@ export function ReactionStepCard({
   canMoveUp,
   canMoveDown,
   canRemove,
+  moveTargets = [],
+  onMoveTo,
   onServiceChange,
   onReactionChange,
   onConfigChange,
@@ -40,6 +42,8 @@ export function ReactionStepCard({
   canMoveUp: boolean;
   canMoveDown: boolean;
   canRemove: boolean;
+  moveTargets?: ReadonlyArray<{ value: string; label: string }>;
+  onMoveTo?: (value: string) => void;
   onServiceChange: (serviceName: string) => void;
   onReactionChange: (reactionType: string) => void;
   onConfigChange: (key: string, value: string | boolean) => void;
@@ -101,6 +105,25 @@ export function ReactionStepCard({
             >
               {t('builder.reactions.moveDown')}
             </Button>
+          )}
+          {moveTargets.length > 0 && onMoveTo && (
+            <select
+              aria-label={t('builder.reactions.moveToLabel', {
+                step: stepTitle,
+              })}
+              value=""
+              onChange={e => {
+                if (e.target.value) onMoveTo(e.target.value);
+              }}
+              className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-md border px-2 text-xs outline-none focus-visible:ring-[3px]"
+            >
+              <option value="">{t('builder.reactions.moveTo')}</option>
+              {moveTargets.map(target => (
+                <option key={target.value} value={target.value}>
+                  {target.label}
+                </option>
+              ))}
+            </select>
           )}
           {canRemove && (
             <Button

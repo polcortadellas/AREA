@@ -21,11 +21,20 @@ import {
 } from '@/features/builder/lib/errors';
 import {
   activeNodeIds,
+  chainPaths,
+  chainReactions,
   createDefaultReaction,
   createInitialDraft,
   fromWorkflow,
-  nextReactionId,
+  moveReaction,
+  nextNodeId,
+  reactionsBefore,
   toWorkflowInput,
+  updateChainAt,
+  type Branch,
+  type ChainPath,
+  type DraftChain,
+  type DraftCondition,
   type DraftReaction,
   type WorkflowDraft,
 } from '@/features/builder/lib/workflowGraph';
@@ -50,9 +59,6 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-
-type ReactionListKey =
-  'reactions' | 'trueBranchReactions' | 'falseBranchReactions';
 
 type BuilderLocationState = { saved?: boolean } | null;
 
@@ -197,70 +203,121 @@ function WorkflowBuilderForm({
     }));
   };
 
-  const handleAddCondition = () => {
-    updateDraft(prev => ({
-      ...prev,
-      condition: {
-        id: 'condition',
-        left: '',
-        op: 'equal',
-        right: '',
-      },
-      trueBranchReactions:
-        prev.trueBranchReactions.length > 0
-          ? prev.trueBranchReactions
-          : [createDefaultReaction(about, 'true_1')],
-      falseBranchReactions:
-        prev.falseBranchReactions.length > 0
-          ? prev.falseBranchReactions
-          : [createDefaultReaction(about, 'false_1')],
-    }));
-  };
-
-  const handleRemoveCondition = () => {
-    updateDraft(prev => ({
-      ...prev,
-      condition: null,
-    }));
-  };
-
-  const updateReactionList = (
-    listKey: ReactionListKey,
-    updater: (list: DraftReaction[]) => DraftReaction[],
+  const updateChain = (
+    path: ChainPath,
+    update: (chain: DraftChain) => DraftChain,
   ) => {
     updateDraft(prev => ({
       ...prev,
-      [listKey]: updater([...prev[listKey]]),
+      chain: updateChainAt(prev.chain, path, update),
     }));
   };
 
-  const prefixForList = (listKey: ReactionListKey) =>
-    listKey === 'trueBranchReactions'
-      ? 'true'
-      : listKey === 'falseBranchReactions'
-        ? 'false'
-        : 'reaction';
-
-  const handleAddReaction = (listKey: ReactionListKey) => {
-    updateReactionList(listKey, list => [
-      ...list,
-      createDefaultReaction(
-        about,
-        nextReactionId(prefixForList(listKey), list),
-      ),
-    ]);
+  const updateReactions = (
+    path: ChainPath,
+    update: (list: DraftReaction[]) => DraftReaction[],
+  ) => {
+    updateChain(path, chain => ({
+      ...chain,
+      reactions: update([...chain.reactions]),
+    }));
   };
 
-  const handleRemoveReaction = (listKey: ReactionListKey, index: number) => {
-    updateReactionList(listKey, list => list.filter((_, i) => i !== index));
+  const updateReactionAt = (
+    path: ChainPath,
+    index: number,
+    update: (reaction: DraftReaction) => DraftReaction,
+  ) => {
+    updateReactions(path, list =>
+      list.map((item, i) => (i === index ? update(item) : item)),
+    );
+  };
+
+  // Reactions are named after the branch they start in, e.g. true_2.
+  const reactionPrefix = (path: ChainPath) => path.at(-1) ?? 'reaction';
+
+  const handleAddCondition = (path: ChainPath) => {
+    updateDraft(prev => {
+      const used = activeNodeIds(prev);
+      const id = nextNodeId('condition', used, true);
+      used.add(id);
+      const trueId = nextNodeId('true', used);
+      used.add(trueId);
+      const falseId = nextNodeId('false', used);
+      return {
+        ...prev,
+        chain: updateChainAt(prev.chain, path, chain => ({
+          ...chain,
+          condition: {
+            id,
+            left: '',
+            op: 'equal',
+            right: '',
+            whenTrue: {
+              reactions: [createDefaultReaction(about, trueId)],
+              condition: null,
+            },
+            whenFalse: {
+              reactions: [createDefaultReaction(about, falseId)],
+              condition: null,
+            },
+          },
+        })),
+      };
+    });
+  };
+
+  const handleRemoveCondition = (path: ChainPath) => {
+    updateDraft(prev => ({
+      ...prev,
+      chain: updateChainAt(prev.chain, path, chain =>
+        // The top chain must keep one step for the trigger to lead to.
+        path.length === 0 && chain.reactions.length === 0
+          ? {
+              reactions: [
+                createDefaultReaction(
+                  about,
+                  nextNodeId('reaction', activeNodeIds(prev)),
+                ),
+              ],
+              condition: null,
+            }
+          : { ...chain, condition: null },
+      ),
+    }));
+  };
+
+  const handleConditionChange = (path: ChainPath, next: DraftCondition) => {
+    updateChain(path, chain =>
+      chain.condition
+        ? { ...chain, condition: { ...chain.condition, ...next } }
+        : chain,
+    );
+  };
+
+  const handleAddReaction = (path: ChainPath) => {
+    updateDraft(prev => {
+      const id = nextNodeId(reactionPrefix(path), activeNodeIds(prev));
+      return {
+        ...prev,
+        chain: updateChainAt(prev.chain, path, chain => ({
+          ...chain,
+          reactions: [...chain.reactions, createDefaultReaction(about, id)],
+        })),
+      };
+    });
+  };
+
+  const handleRemoveReaction = (path: ChainPath, index: number) => {
+    updateReactions(path, list => list.filter((_, i) => i !== index));
   };
 
   const handleMoveReaction = (
-    listKey: ReactionListKey,
+    path: ChainPath,
     index: number,
     direction: -1 | 1,
   ) => {
-    updateReactionList(listKey, list => {
+    updateReactions(path, list => {
       const target = index + direction;
       if (target < 0 || target >= list.length) return list;
       const copy = [...list];
@@ -270,62 +327,55 @@ function WorkflowBuilderForm({
     });
   };
 
+  const handleMoveReactionTo = (
+    path: ChainPath,
+    index: number,
+    to: ChainPath,
+  ) => {
+    updateDraft(prev => ({
+      ...prev,
+      chain: moveReaction(prev.chain, path, index, to),
+    }));
+  };
+
   const handleReactionServiceChange = (
-    listKey: ReactionListKey,
+    path: ChainPath,
     index: number,
     serviceName: string,
   ) => {
     const service = findServiceByName(about, serviceName);
     const firstReaction = service?.reactions[0];
-    updateReactionList(listKey, list =>
-      list.map((item, i) =>
-        i === index
-          ? {
-              ...item,
-              service: serviceName,
-              type: firstReaction?.type ?? '',
-              config: defaultInputValues(firstReaction?.inputs ?? []),
-            }
-          : item,
-      ),
-    );
+    updateReactionAt(path, index, item => ({
+      ...item,
+      service: serviceName,
+      type: firstReaction?.type ?? '',
+      config: defaultInputValues(firstReaction?.inputs ?? []),
+    }));
   };
 
   const handleReactionTypeChange = (
-    listKey: ReactionListKey,
+    path: ChainPath,
     index: number,
     reactionType: string,
   ) => {
     const reactionDef = findNodeByType(about, 'reaction', reactionType);
-    updateReactionList(listKey, list =>
-      list.map((item, i) =>
-        i === index
-          ? {
-              ...item,
-              type: reactionType,
-              config: defaultInputValues(reactionDef?.inputs ?? []),
-            }
-          : item,
-      ),
-    );
+    updateReactionAt(path, index, item => ({
+      ...item,
+      type: reactionType,
+      config: defaultInputValues(reactionDef?.inputs ?? []),
+    }));
   };
 
   const handleReactionConfigChange = (
-    listKey: ReactionListKey,
+    path: ChainPath,
     index: number,
     key: string,
     value: string | boolean,
   ) => {
-    updateReactionList(listKey, list =>
-      list.map((item, i) =>
-        i === index
-          ? {
-              ...item,
-              config: { ...item.config, [key]: value },
-            }
-          : item,
-      ),
-    );
+    updateReactionAt(path, index, item => ({
+      ...item,
+      config: { ...item.config, [key]: value },
+    }));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -367,34 +417,55 @@ function WorkflowBuilderForm({
     }
   };
 
-  const renderReactionChain = (
-    listKey: ReactionListKey,
+  const pathLabel = (path: ChainPath) =>
+    path
+      .map(branch =>
+        t(
+          branch === 'true'
+            ? 'builder.condition.trueBranch'
+            : 'builder.condition.falseBranch',
+        ),
+      )
+      .join(' › ');
+
+  // A chain is identified in a <select> by its branches joined with '-', the top chain by 'top'.
+  const pathKey = (path: ChainPath) => path.join('-') || 'top';
+  const allPaths = chainPaths(draft.chain);
+
+  const renderChain = (
+    chain: DraftChain,
+    path: ChainPath,
     branchLabel?: string,
-    allowEmpty = false,
   ) => {
-    const list = draft[listKey];
-    if (list.length === 0) {
-      return (
-        <p className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
-          {t('builder.condition.emptyBranch')}
-        </p>
-      );
-    }
+    const { reactions, condition } = chain;
+    const before = reactionsBefore(draft.chain, path);
+    const isTop = path.length === 0;
+    // A branch may end up empty (the server then says so); the top chain may not.
+    const canTakeOut = !isTop || reactions.length > 1 || condition !== null;
+    const moveTargets = canTakeOut
+      ? allPaths
+          .filter(p => pathKey(p) !== pathKey(path))
+          .map(p => ({
+            value: pathKey(p),
+            label: p.length > 0 ? pathLabel(p) : t('builder.reactions.heading'),
+          }))
+      : [];
 
     return (
       <div className="space-y-4">
-        {list.map((reaction, index) => {
+        {reactions.length === 0 && !condition && (
+          <p className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
+            {t('builder.condition.emptyBranch')}
+          </p>
+        )}
+
+        {reactions.map((reaction, index) => {
           const stepTitle = branchLabel
             ? t('builder.reactions.branchStepHeading', {
                 branch: branchLabel,
                 index: index + 1,
               })
             : t('builder.reactions.stepHeading', { index: index + 1 });
-          const upstreamOutputs = buildUpstreamOutputs(
-            about,
-            draft.trigger.type,
-            list.slice(0, index),
-          );
 
           return (
             <ReactionStepCard
@@ -402,37 +473,130 @@ function WorkflowBuilderForm({
               about={about}
               reaction={reaction}
               stepTitle={stepTitle}
-              upstreamOutputs={upstreamOutputs}
+              upstreamOutputs={buildUpstreamOutputs(about, draft.trigger.type, [
+                ...before,
+                ...reactions.slice(0, index),
+              ])}
               problems={serverErrors.byNode[reaction.id]}
               fieldErrors={serverErrors.byField[reaction.id]}
               canMoveUp={index > 0}
-              canMoveDown={index < list.length - 1}
-              canRemove={allowEmpty || list.length > 1}
+              canMoveDown={index < reactions.length - 1}
+              canRemove={canTakeOut}
+              moveTargets={moveTargets}
+              onMoveTo={value =>
+                handleMoveReactionTo(
+                  path,
+                  index,
+                  value === 'top' ? [] : (value.split('-') as Branch[]),
+                )
+              }
               onServiceChange={serviceName =>
-                handleReactionServiceChange(listKey, index, serviceName)
+                handleReactionServiceChange(path, index, serviceName)
               }
               onReactionChange={reactionType =>
-                handleReactionTypeChange(listKey, index, reactionType)
+                handleReactionTypeChange(path, index, reactionType)
               }
               onConfigChange={(key, value) =>
-                handleReactionConfigChange(listKey, index, key, value)
+                handleReactionConfigChange(path, index, key, value)
               }
-              onMoveUp={() => handleMoveReaction(listKey, index, -1)}
-              onMoveDown={() => handleMoveReaction(listKey, index, 1)}
-              onRemove={() => handleRemoveReaction(listKey, index)}
+              onMoveUp={() => handleMoveReaction(path, index, -1)}
+              onMoveDown={() => handleMoveReaction(path, index, 1)}
+              onRemove={() => handleRemoveReaction(path, index)}
             />
           );
         })}
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size={isTop ? 'default' : 'sm'}
+            onClick={() => handleAddReaction(path)}
+          >
+            {branchLabel
+              ? t('builder.condition.addBranchReaction', {
+                  branch: branchLabel,
+                })
+              : t('builder.reactions.add')}
+          </Button>
+          {!condition && (
+            <Button
+              type="button"
+              variant="outline"
+              size={isTop ? 'default' : 'sm'}
+              onClick={() => handleAddCondition(path)}
+            >
+              {branchLabel
+                ? t('builder.condition.addInBranch', { branch: branchLabel })
+                : t('builder.condition.add')}
+            </Button>
+          )}
+        </div>
+
+        {condition && (
+          <div className="space-y-6">
+            <ConditionStepCard
+              condition={condition}
+              heading={
+                branchLabel
+                  ? t('builder.condition.nestedHeading', {
+                      branch: branchLabel,
+                    })
+                  : t('builder.condition.heading')
+              }
+              upstreamOutputs={buildUpstreamOutputs(about, draft.trigger.type, [
+                ...before,
+                ...reactions,
+              ])}
+              problems={serverErrors.byNode[condition.id]}
+              fieldErrors={serverErrors.byField[condition.id]}
+              onChange={next => handleConditionChange(path, next)}
+              onRemove={() => handleRemoveCondition(path)}
+            />
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {(['true', 'false'] as const).map(branch => {
+                const branchPath = [...path, branch];
+                const fullLabel = pathLabel(branchPath);
+                return (
+                  <div
+                    key={branch}
+                    data-testid={`branch-${branchPath.join('-')}`}
+                    className="space-y-4 rounded-lg border p-4"
+                  >
+                    <div>
+                      <h2 className="text-lg font-semibold">{fullLabel}</h2>
+                      <p className="text-muted-foreground text-sm">
+                        {t(
+                          branch === 'true'
+                            ? 'builder.condition.trueBranchDescription'
+                            : 'builder.condition.falseBranchDescription',
+                        )}
+                      </p>
+                    </div>
+                    {renderChain(
+                      branch === 'true'
+                        ? condition.whenTrue
+                        : condition.whenFalse,
+                      branchPath,
+                      fullLabel,
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     );
   };
 
   const activeNodes = [
     { kind: 'trigger' as const, type: draft.trigger.type },
-    ...(draft.condition
-      ? [...draft.trueBranchReactions, ...draft.falseBranchReactions]
-      : draft.reactions
-    ).map(reaction => ({ kind: 'reaction' as const, type: reaction.type })),
+    ...chainReactions(draft.chain).map(reaction => ({
+      kind: 'reaction' as const,
+      type: reaction.type,
+    })),
   ];
   const unlinkedServices = findUnlinkedWorkflowServices(
     about,
@@ -511,117 +675,18 @@ function WorkflowBuilderForm({
           onConfigChange={handleTriggerConfigChange}
         />
 
-        {!draft.condition ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-semibold">
-                  {t('builder.reactions.heading')}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {t('builder.reactions.description')}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddCondition}
-              >
-                {t('builder.condition.add')}
-              </Button>
-            </div>
-
-            {renderReactionChain('reactions')}
-
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleAddReaction('reactions')}
-              >
-                {t('builder.reactions.add')}
-              </Button>
-            </div>
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">
+              {t('builder.reactions.heading')}
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {t('builder.reactions.description')}
+            </p>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <ConditionStepCard
-              condition={draft.condition}
-              upstreamOutputs={buildUpstreamOutputs(
-                about,
-                draft.trigger.type,
-                [],
-              )}
-              problems={serverErrors.byNode[draft.condition.id]}
-              fieldErrors={serverErrors.byField[draft.condition.id]}
-              onChange={nextCondition =>
-                updateDraft(prev => ({ ...prev, condition: nextCondition }))
-              }
-              onRemove={handleRemoveCondition}
-            />
 
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div
-                data-testid="branch-true"
-                className="space-y-4 rounded-lg border p-4"
-              >
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    {t('builder.condition.trueBranch')}
-                  </h2>
-                  <p className="text-muted-foreground text-sm">
-                    {t('builder.condition.trueBranchDescription')}
-                  </p>
-                </div>
-
-                {renderReactionChain(
-                  'trueBranchReactions',
-                  t('builder.condition.trueBranch'),
-                  true,
-                )}
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleAddReaction('trueBranchReactions')}
-                >
-                  {t('builder.condition.addTrueReaction')}
-                </Button>
-              </div>
-
-              <div
-                data-testid="branch-false"
-                className="space-y-4 rounded-lg border p-4"
-              >
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    {t('builder.condition.falseBranch')}
-                  </h2>
-                  <p className="text-muted-foreground text-sm">
-                    {t('builder.condition.falseBranchDescription')}
-                  </p>
-                </div>
-
-                {renderReactionChain(
-                  'falseBranchReactions',
-                  t('builder.condition.falseBranch'),
-                  true,
-                )}
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleAddReaction('falseBranchReactions')}
-                >
-                  {t('builder.condition.addFalseReaction')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+          {renderChain(draft.chain, [])}
+        </div>
 
         {showTopErrorBanner && (
           <div

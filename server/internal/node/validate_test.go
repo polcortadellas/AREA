@@ -47,6 +47,29 @@ func TestValidateWorkflowAccepts(t *testing.T) {
 		t.Fatalf("branched workflow: %v", err)
 	}
 
+	// A second condition at the end of the true branch, and the condition after a reaction.
+	nested := branched()
+	nested.Nodes = append(nested.Nodes, cond("c2"), echo("x", "{{ b.message }}"), echo("y", "hi"))
+	nested.Edges = append(nested.Edges,
+		node.Edge{From: "b", To: "c2"},
+		node.Edge{From: "c2", To: "x", Branch: "true"},
+		node.Edge{From: "c2", To: "y", Branch: "false"})
+	if err := r.ValidateWorkflow(nested); err != nil {
+		t.Fatalf("nested conditions: %v", err)
+	}
+	afterReaction := node.Workflow{
+		Nodes: []node.WorkflowNode{trig(), echo("a", "hi"), cond("c1"), echo("b", "{{ a.message }}"), echo("c", "no")},
+		Edges: []node.Edge{
+			{From: "t", To: "a"},
+			{From: "a", To: "c1"},
+			{From: "c1", To: "b", Branch: "true"},
+			{From: "c1", To: "c", Branch: "false"},
+		},
+	}
+	if err := r.ValidateWorkflow(afterReaction); err != nil {
+		t.Fatalf("condition after a reaction: %v", err)
+	}
+
 	chain := node.Workflow{Nodes: []node.WorkflowNode{trig()}}
 	prev := "t"
 	for _, id := range []string{"r1", "r2", "r3", "r4", "r5"} {
@@ -67,13 +90,6 @@ func TestValidateWorkflowRejects(t *testing.T) {
 		edit func(w *node.Workflow)
 		want string
 	}{
-		"two conditions": {func(w *node.Workflow) {
-			w.Nodes = append(w.Nodes, cond("c2"), echo("x", "hi"), echo("y", "hi"))
-			w.Edges = append(w.Edges,
-				node.Edge{From: "b", To: "c2"},
-				node.Edge{From: "c2", To: "x", Branch: "true"},
-				node.Edge{From: "c2", To: "y", Branch: "false"})
-		}, "at most one condition"},
 		"empty branch": {func(w *node.Workflow) {
 			w.Edges = w.Edges[:3]
 			w.Nodes = w.Nodes[:4]

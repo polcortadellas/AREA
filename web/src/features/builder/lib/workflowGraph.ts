@@ -21,6 +21,8 @@ export const CONDITION_OPERATORS = [
   'greater_than',
   'less_than',
   'contains',
+  'contains_all',
+  'contains_any',
 ] as const;
 
 export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];
@@ -48,14 +50,28 @@ export type DraftReaction = {
   config: DraftConfig;
 };
 
+// A chain runs its reactions in order and may end in a condition, whose two
+// branches are chains again. Branches never merge, so the draft is a tree.
+export type DraftChain = {
+  reactions: DraftReaction[];
+  condition: DraftBranching | null;
+};
+
+export type DraftBranching = DraftCondition & {
+  whenTrue: DraftChain;
+  whenFalse: DraftChain;
+};
+
+export type Branch = 'true' | 'false';
+
+/** The branches taken from the top chain to reach a chain; [] is the top. */
+export type ChainPath = ReadonlyArray<Branch>;
+
 export type WorkflowDraft = {
   name: string;
   enabled: boolean;
   trigger: DraftTrigger;
-  condition: DraftCondition | null;
-  reactions: DraftReaction[];
-  trueBranchReactions: DraftReaction[];
-  falseBranchReactions: DraftReaction[];
+  chain: DraftChain;
 };
 
 export function createDefaultReaction(about: About, id: string): DraftReaction {
@@ -82,35 +98,133 @@ export function createInitialDraft(about: About): WorkflowDraft {
       type: firstAction?.type ?? '',
       config: defaultInputValues(firstAction?.inputs ?? []),
     },
-    condition: null,
-    reactions: [createDefaultReaction(about, 'reaction_1')],
-    trueBranchReactions: [createDefaultReaction(about, 'true_1')],
-    falseBranchReactions: [createDefaultReaction(about, 'false_1')],
+    chain: {
+      reactions: [createDefaultReaction(about, 'reaction_1')],
+      condition: null,
+    },
   };
 }
 
-export function nextReactionId(
-  prefix: 'reaction' | 'true' | 'false',
-  existing: ReadonlyArray<DraftReaction>,
+/** First `${prefix}_N` not in use; with `bare`, the prefix alone if it is free. */
+export function nextNodeId(
+  prefix: string,
+  used: ReadonlySet<string>,
+  bare = false,
 ): string {
-  const used = new Set(existing.map(r => r.id));
-  let index = existing.length + 1;
-  while (used.has(`${prefix}_${index}`)) {
-    index++;
-  }
+  if (bare && !used.has(prefix)) return prefix;
+  let index = 1;
+  while (used.has(`${prefix}_${index}`)) index++;
   return `${prefix}_${index}`;
 }
 
+export function chainReactions(chain: DraftChain): DraftReaction[] {
+  const { condition } = chain;
+  if (!condition) return [...chain.reactions];
+  return [
+    ...chain.reactions,
+    ...chainReactions(condition.whenTrue),
+    ...chainReactions(condition.whenFalse),
+  ];
+}
+
+function chainConditions(chain: DraftChain): DraftBranching[] {
+  const { condition } = chain;
+  if (!condition) return [];
+  return [
+    condition,
+    ...chainConditions(condition.whenTrue),
+    ...chainConditions(condition.whenFalse),
+  ];
+}
+
 export function activeNodeIds(draft: WorkflowDraft): Set<string> {
-  const ids = new Set<string>([draft.trigger.id]);
-  if (draft.condition) {
-    ids.add(draft.condition.id);
-    for (const r of draft.trueBranchReactions) ids.add(r.id);
-    for (const r of draft.falseBranchReactions) ids.add(r.id);
-  } else {
-    for (const r of draft.reactions) ids.add(r.id);
+  return new Set([
+    draft.trigger.id,
+    ...chainReactions(draft.chain).map(r => r.id),
+    ...chainConditions(draft.chain).map(c => c.id),
+  ]);
+}
+
+export function chainAt(chain: DraftChain, path: ChainPath): DraftChain {
+  let current = chain;
+  for (const branch of path) {
+    if (!current.condition) break;
+    current =
+      branch === 'true'
+        ? current.condition.whenTrue
+        : current.condition.whenFalse;
   }
-  return ids;
+  return current;
+}
+
+export function updateChainAt(
+  chain: DraftChain,
+  path: ChainPath,
+  update: (chain: DraftChain) => DraftChain,
+): DraftChain {
+  if (path.length === 0) return update(chain);
+  const { condition } = chain;
+  if (!condition) return chain;
+  const [branch, ...rest] = path;
+  const key = branch === 'true' ? 'whenTrue' : 'whenFalse';
+  return {
+    ...chain,
+    condition: {
+      ...condition,
+      [key]: updateChainAt(condition[key], rest, update),
+    },
+  };
+}
+
+/** Every chain of the tree, the top one first. */
+export function chainPaths(
+  chain: DraftChain,
+  path: ChainPath = [],
+): ChainPath[] {
+  const { condition } = chain;
+  if (!condition) return [path];
+  return [
+    path,
+    ...chainPaths(condition.whenTrue, [...path, 'true']),
+    ...chainPaths(condition.whenFalse, [...path, 'false']),
+  ];
+}
+
+/** Takes a reaction out of its chain and appends it to the chain at `to`; its id is kept. */
+export function moveReaction(
+  chain: DraftChain,
+  from: ChainPath,
+  index: number,
+  to: ChainPath,
+): DraftChain {
+  const reaction = chainAt(chain, from).reactions[index];
+  if (!reaction) return chain;
+  const without = updateChainAt(chain, from, c => ({
+    ...c,
+    reactions: c.reactions.filter((_, i) => i !== index),
+  }));
+  return updateChainAt(without, to, c => ({
+    ...c,
+    reactions: [...c.reactions, reaction],
+  }));
+}
+
+/** Reactions that run before the chain at `path`: every reaction of its ancestor chains. */
+export function reactionsBefore(
+  chain: DraftChain,
+  path: ChainPath,
+): DraftReaction[] {
+  const before: DraftReaction[] = [];
+  let current = chain;
+  for (const branch of path) {
+    if (!current.condition) break;
+    before.push(...current.reactions);
+    current =
+      branch === 'true'
+        ? current.condition.whenTrue
+        : current.condition.whenFalse;
+  }
+  return before;
 }
 
 export function serializeConfig(
@@ -153,9 +267,20 @@ export function toWorkflowInput(
     config: serializeConfig(triggerDef?.inputs, draft.trigger.config),
   });
 
-  if (!draft.condition) {
-    let prevId = draft.trigger.id;
-    for (const reaction of draft.reactions) {
+  const emit = (chain: DraftChain, fromId: string, branch?: Branch) => {
+    let prevId = fromId;
+    let firstBranch = branch;
+    const link = (toId: string) => {
+      edges.push(
+        firstBranch
+          ? { from: prevId, to: toId, branch: firstBranch }
+          : { from: prevId, to: toId },
+      );
+      firstBranch = undefined;
+      prevId = toId;
+    };
+
+    for (const reaction of chain.reactions) {
       const def = findNodeByType(about, 'reaction', reaction.type);
       nodes.push({
         id: reaction.id,
@@ -163,55 +288,29 @@ export function toWorkflowInput(
         type: reaction.type,
         config: serializeConfig(def?.inputs, reaction.config),
       });
-      edges.push({ from: prevId, to: reaction.id });
-      prevId = reaction.id;
+      link(reaction.id);
     }
-  } else {
-    const condConfig: WorkflowNodeConfig = { op: draft.condition.op };
-    if (draft.condition.left.trim() !== '') {
-      condConfig.left = draft.condition.left;
+
+    const { condition } = chain;
+    if (!condition) return;
+    const condConfig: WorkflowNodeConfig = { op: condition.op };
+    if (condition.left.trim() !== '') {
+      condConfig.left = condition.left;
     }
-    if (draft.condition.right.trim() !== '') {
-      condConfig.right = draft.condition.right;
+    if (condition.right.trim() !== '') {
+      condConfig.right = condition.right;
     }
     nodes.push({
-      id: draft.condition.id,
+      id: condition.id,
       kind: 'condition',
       type: 'compare',
       config: condConfig,
     });
-    edges.push({ from: draft.trigger.id, to: draft.condition.id });
-
-    const appendBranch = (
-      branch: 'true' | 'false',
-      branchReactions: ReadonlyArray<DraftReaction>,
-    ) => {
-      branchReactions.forEach((reaction, idx) => {
-        const def = findNodeByType(about, 'reaction', reaction.type);
-        nodes.push({
-          id: reaction.id,
-          kind: 'reaction',
-          type: reaction.type,
-          config: serializeConfig(def?.inputs, reaction.config),
-        });
-        if (idx === 0) {
-          edges.push({
-            from: draft.condition!.id,
-            to: reaction.id,
-            branch,
-          });
-        } else {
-          edges.push({
-            from: branchReactions[idx - 1].id,
-            to: reaction.id,
-          });
-        }
-      });
-    };
-
-    appendBranch('true', draft.trueBranchReactions);
-    appendBranch('false', draft.falseBranchReactions);
-  }
+    link(condition.id);
+    emit(condition.whenTrue, condition.id, 'true');
+    emit(condition.whenFalse, condition.id, 'false');
+  };
+  emit(draft.chain, draft.trigger.id);
 
   return {
     name: draft.name.trim(),
@@ -244,11 +343,25 @@ function toDraftReaction(node: WorkflowNode, about: About): DraftReaction {
   };
 }
 
+function toDraftCondition(node: WorkflowNode): DraftCondition {
+  const rawOp = String(node.config?.op ?? 'equal');
+  const op: ConditionOperator = (
+    CONDITION_OPERATORS as readonly string[]
+  ).includes(rawOp)
+    ? (rawOp as ConditionOperator)
+    : 'equal';
+  return {
+    id: node.id,
+    left: String(node.config?.left ?? ''),
+    op,
+    right: String(node.config?.right ?? ''),
+  };
+}
+
 export function fromWorkflow(workflow: Workflow, about: About): WorkflowDraft {
   const base = createInitialDraft(about);
   const nodeById = new Map(workflow.nodes.map(n => [n.id, n]));
   const triggerNode = workflow.nodes.find(n => n.kind === 'trigger');
-  const conditionNode = workflow.nodes.find(n => n.kind === 'condition');
 
   const trigger: DraftTrigger = triggerNode
     ? {
@@ -265,60 +378,41 @@ export function fromWorkflow(workflow: Workflow, about: About): WorkflowDraft {
       }
     : base.trigger;
 
-  const followChain = (startId: string | undefined): DraftReaction[] => {
-    const chain: DraftReaction[] = [];
-    const visited = new Set<string>();
+  const visited = new Set<string>();
+  const parseChain = (startId: string | undefined): DraftChain => {
+    const reactions: DraftReaction[] = [];
     let currentId = startId;
     while (currentId && !visited.has(currentId)) {
       visited.add(currentId);
       const node = nodeById.get(currentId);
-      if (!node || node.kind !== 'reaction') break;
-      chain.push(toDraftReaction(node, about));
-      const nextEdge = workflow.edges.find(e => e.from === currentId);
-      currentId = nextEdge?.to;
+      if (!node) break;
+      if (node.kind === 'condition') {
+        const nodeId = node.id;
+        const start = (branch: Branch) =>
+          workflow.edges.find(e => e.from === nodeId && e.branch === branch)
+            ?.to;
+        return {
+          reactions,
+          condition: {
+            ...toDraftCondition(node),
+            whenTrue: parseChain(start('true')),
+            whenFalse: parseChain(start('false')),
+          },
+        };
+      }
+      if (node.kind !== 'reaction') break;
+      reactions.push(toDraftReaction(node, about));
+      currentId = workflow.edges.find(e => e.from === currentId)?.to;
     }
-    return chain;
+    return { reactions, condition: null };
   };
 
-  if (!conditionNode) {
-    const firstReactionEdge = workflow.edges.find(e => e.from === trigger.id);
-    const reactions = followChain(firstReactionEdge?.to);
-    return {
-      ...base,
-      name: workflow.name,
-      enabled: workflow.enabled,
-      trigger,
-      condition: null,
-      reactions: reactions.length > 0 ? reactions : base.reactions,
-    };
-  }
-
-  const rawOp = String(conditionNode.config?.op ?? 'equal');
-  const op: ConditionOperator = (
-    CONDITION_OPERATORS as readonly string[]
-  ).includes(rawOp)
-    ? (rawOp as ConditionOperator)
-    : 'equal';
-
-  const trueStart = workflow.edges.find(
-    e => e.from === conditionNode.id && e.branch === 'true',
-  )?.to;
-  const falseStart = workflow.edges.find(
-    e => e.from === conditionNode.id && e.branch === 'false',
-  )?.to;
-
+  const chain = parseChain(workflow.edges.find(e => e.from === trigger.id)?.to);
   return {
     ...base,
     name: workflow.name,
     enabled: workflow.enabled,
     trigger,
-    condition: {
-      id: conditionNode.id,
-      left: String(conditionNode.config?.left ?? ''),
-      op,
-      right: String(conditionNode.config?.right ?? ''),
-    },
-    trueBranchReactions: followChain(trueStart),
-    falseBranchReactions: followChain(falseStart),
+    chain: chain.reactions.length > 0 || chain.condition ? chain : base.chain,
   };
 }

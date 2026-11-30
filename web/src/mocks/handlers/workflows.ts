@@ -20,6 +20,8 @@ const CONDITION_OPS = [
   'greater_than',
   'less_than',
   'contains',
+  'contains_all',
+  'contains_any',
 ];
 const CONDITION_SCHEMA: Field[] = [
   {
@@ -406,7 +408,6 @@ export function validateMockWorkflow(input: WorkflowInput): WorkflowProblem[] {
 
   const nodes = new Map<string, WorkflowNode>();
   let triggerId = '';
-  let conditions = 0;
 
   for (const n of input.nodes ?? []) {
     if (!n.id || n.id === 'trigger') {
@@ -441,7 +442,6 @@ export function validateMockWorkflow(input: WorkflowInput): WorkflowProblem[] {
         if (err) bad(n.id, err);
       }
     } else if (n.kind === 'condition') {
-      conditions++;
       const err = validateSchema(CONDITION_SCHEMA, config);
       if (err) {
         bad(n.id, err);
@@ -461,9 +461,6 @@ export function validateMockWorkflow(input: WorkflowInput): WorkflowProblem[] {
 
   if (triggerId === '') {
     bad(undefined, 'a workflow needs a trigger');
-  }
-  if (conditions > 1) {
-    bad(undefined, `a workflow has at most one condition, found ${conditions}`);
   }
 
   const parent = new Map<string, string>();
