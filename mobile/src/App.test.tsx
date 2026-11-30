@@ -9,16 +9,9 @@ import {
 import App from './App';
 import { i18n } from './i18n';
 import { clearToken, readToken, writeToken } from './storage/tokenStorage';
+import { jsonResponse } from './testUtils';
 
 const SERVER_URL = 'http://10.0.2.2:8080';
-
-function jsonResponse(status: number, body: unknown): Promise<Response> {
-  return Promise.resolve({
-    ok: status >= 200 && status < 300,
-    status,
-    text: () => Promise.resolve(body === undefined ? '' : JSON.stringify(body)),
-  } as Response);
-}
 
 async function submitLogin(email: string, password: string) {
   await fireEvent.changeText(await screen.findByLabelText('Email'), email);
@@ -31,8 +24,10 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await clearToken();
   await i18n.changeLanguage('en');
-  globalThis.fetch = jest.fn(() =>
-    jsonResponse(200, { id: 'user-1', email: 'alice@example.com' }),
+  globalThis.fetch = jest.fn(async (url: string) =>
+    url.endsWith('/workflows')
+      ? jsonResponse(200, [])
+      : jsonResponse(200, { id: 'user-1', email: 'alice@example.com' }),
   ) as jest.Mock;
 });
 
@@ -127,10 +122,10 @@ describe('App', () => {
     globalThis.fetch = jest
       .fn()
       .mockResolvedValueOnce(
-        await jsonResponse(401, { error: 'invalid_credentials' }),
+        jsonResponse(401, { error: 'invalid_credentials' }),
       )
       .mockResolvedValueOnce(
-        await jsonResponse(403, { error: 'email_not_verified' }),
+        jsonResponse(403, { error: 'email_not_verified' }),
       ) as jest.Mock;
 
     await render(<App />);

@@ -1,12 +1,5 @@
+import { jsonResponse } from '../testUtils';
 import { ApiError, NetworkError, apiFetch } from './client';
-
-function jsonResponse(status: number, body: unknown): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    text: () => Promise.resolve(body === undefined ? '' : JSON.stringify(body)),
-  } as Response;
-}
 
 describe('apiFetch', () => {
   it('sends Authorization: Bearer <token> and Content-Type: application/json when provided', async () => {

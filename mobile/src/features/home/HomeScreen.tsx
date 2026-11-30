@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { ApiError, NetworkError, useApi } from '../../api';
+import { requestFailureMessage, useApiQuery } from '../../api';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
@@ -11,57 +11,28 @@ import type { RootScreenProps } from '../../navigation/types';
 import { spacing } from '../../theme/theme';
 import { useAuth, type CurrentUser } from '../auth';
 import { useServerConfig } from '../server';
-
-type AccountState =
-  | { status: 'loading' }
-  | { status: 'loaded'; user: CurrentUser }
-  | { status: 'error'; reason: 'timeout' | 'network' }
-  | { status: 'error'; reason: 'http'; httpStatus: number };
+import { useWorkflows, WorkflowList } from '../workflows';
 
 export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
   const { t } = useTranslation();
   const { serverUrl } = useServerConfig();
   const { logout } = useAuth();
-  const api = useApi();
-  const [account, setAccount] = useState<AccountState>({ status: 'loading' });
-  const latest = useRef(0);
+  const { state: account, reload: reloadAccount } =
+    useApiQuery<CurrentUser>('/auth/me');
+  const { state: workflows, reload: reloadWorkflows } = useWorkflows();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const loadAccount = useCallback(async () => {
-    const id = ++latest.current;
-    setAccount({ status: 'loading' });
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const user = await api<CurrentUser>('/auth/me');
-      if (id === latest.current) {
-        setAccount({ status: 'loaded', user });
-      }
-    } catch (error) {
-      if (id !== latest.current) {
-        return;
-      }
-      if (error instanceof NetworkError) {
-        setAccount({ status: 'error', reason: error.reason });
-      } else if (error instanceof ApiError) {
-        setAccount({
-          status: 'error',
-          reason: 'http',
-          httpStatus: error.status,
-        });
-      } else {
-        setAccount({ status: 'error', reason: 'network' });
-      }
+      await Promise.all([
+        reloadAccount({ silent: true }),
+        reloadWorkflows({ silent: true }),
+      ]);
+    } finally {
+      setRefreshing(false);
     }
-  }, [api]);
-
-  useEffect(() => {
-    loadAccount();
-  }, [loadAccount]);
-
-  useEffect(
-    () => () => {
-      latest.current = -1;
-    },
-    [],
-  );
+  }, [reloadAccount, reloadWorkflows]);
 
   const statusMessage =
     account.status === 'loading'
@@ -70,14 +41,15 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
         ? { tone: 'success' as const, message: t('connection.ok') }
         : {
             tone: 'error' as const,
-            message:
-              account.reason === 'http'
-                ? t('connection.http', { status: account.httpStatus })
-                : t(`connection.${account.reason}`),
+            message: requestFailureMessage(t, account.failure),
           };
 
   return (
-    <Screen>
+    <Screen
+      testID="home-screen"
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+    >
       <View style={styles.section}>
         <Heading>{t('home.serverLabel')}</Heading>
         <Body testID="home-server-url" selectable>
@@ -85,7 +57,7 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
         </Body>
         {account.status === 'loaded' ? (
           <Body testID="home-user-email">
-            {t('auth.signedInAs', { email: account.user.email })}
+            {t('auth.signedInAs', { email: account.data.email })}
           </Body>
         ) : null}
         <StatusMessage
@@ -97,7 +69,7 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
           <Button
             variant="secondary"
             label={t('home.retry')}
-            onPress={() => loadAccount()}
+            onPress={() => reloadAccount()}
           />
         ) : null}
         <View style={styles.actions}>
@@ -114,7 +86,7 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
           />
         </View>
       </View>
-      <Body muted>{t('home.workflowsPlaceholder')}</Body>
+      <WorkflowList state={workflows} onRetry={() => reloadWorkflows()} />
     </Screen>
   );
 }

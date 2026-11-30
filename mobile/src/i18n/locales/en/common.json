@@ -33,9 +33,18 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Server",
-    "workflowsPlaceholder": "Your workflows will appear here.",
     "openSettings": "Server settings",
     "retry": "Check again"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "loading": "Loading your workflows…",
+    "empty": "You have no workflows yet. Create one from the web app.",
+    "loadFailed": "Could not load your workflows.",
+    "retry": "Try again",
+    "active": "Active",
+    "paused": "Paused",
+    "itemLabel": "{{name}}, {{state}}"
   },
   "settings": {
     "title": "Settings",
