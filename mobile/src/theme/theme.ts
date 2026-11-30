@@ -7,9 +7,11 @@ import { useColorScheme } from 'react-native';
  * light  text #111827 on #FFFFFF 17.7:1 · muted #4B5563 on #FFFFFF 7.6:1
  *        primary #1D4ED8 on #FFFFFF 6.7:1 · onPrimary #FFFFFF on #1D4ED8 6.7:1
  *        danger #B91C1C on #FFFFFF 6.5:1  · success #15803D on #FFFFFF 5.0:1
+ *        warning #92400E on #FFFFFF 7.1:1
  * dark   text #F9FAFB on #0B1220 17.9:1 · muted #CBD5E1 on #0B1220 12.6:1
  *        primary #93C5FD on #0B1220 10.4:1 · onPrimary #0B1220 on #93C5FD 10.4:1
  *        danger #FCA5A5 on #0B1220 9.9:1  · success #86EFAC on #0B1220 13.3:1
+ *        warning #FCD34D on #0B1220 13.2:1
  */
 const light = {
   background: '#FFFFFF',
@@ -21,6 +23,7 @@ const light = {
   onPrimary: '#FFFFFF',
   danger: '#B91C1C',
   success: '#15803D',
+  warning: '#92400E',
 } as const;
 
 const dark: Record<keyof typeof light, string> = {
@@ -33,6 +36,7 @@ const dark: Record<keyof typeof light, string> = {
   onPrimary: '#0B1220',
   danger: '#FCA5A5',
   success: '#86EFAC',
+  warning: '#FCD34D',
 };
 
 export type Colors = Record<keyof typeof light, string>;

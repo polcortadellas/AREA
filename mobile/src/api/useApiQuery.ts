@@ -84,6 +84,14 @@ export function useApiQuery<T>(path: string) {
     [api, path],
   );
 
+  const setData = useCallback((updater: (prev: T) => T) => {
+    setState(prev =>
+      prev.status === 'loaded'
+        ? { status: 'loaded', data: updater(prev.data) }
+        : prev,
+    );
+  }, []);
+
   useEffect(() => {
     reload();
   }, [reload]);
@@ -96,5 +104,5 @@ export function useApiQuery<T>(path: string) {
     [],
   );
 
-  return { state, reload };
+  return { state, reload, setData };
 }
