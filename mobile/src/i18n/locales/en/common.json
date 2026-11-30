@@ -38,7 +38,12 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Server",
+    "connected": "Connected",
     "openServices": "Services",
+    "servicesSummary_one": "{{count}} service available",
+    "servicesSummary_other": "{{count}} services available",
+    "servicesLinked": "{{count}} linked",
+    "browseServices": "Browse",
     "openSettings": "Server settings",
     "retry": "Check again"
   },
@@ -65,7 +70,10 @@
       "label": "Filter workflows",
       "all": "All",
       "active": "Active",
-      "paused": "Paused"
+      "paused": "Paused",
+      "allCount": "All ({{count}})",
+      "activeCount": "Active ({{count}})",
+      "pausedCount": "Paused ({{count}})"
     },
     "unlinkedWarning": {
       "message_one": "Uses {{services}}, which is not linked yet. Link it from the web app so it can run.",

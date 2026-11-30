@@ -88,10 +88,8 @@ describe('App', () => {
 
     await submitLogin('alice@example.com', 'correct-password');
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Connected to the server.')).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
+    expect(screen.getByText('Connected')).toBeOnTheScreen();
 
     // Verify POST /auth/login used Content-Type: application/json.
     expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -194,9 +192,7 @@ describe('App', () => {
 
     await render(<App />);
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
 
     const callsBeforeLogout = (globalThis.fetch as jest.Mock).mock.calls.length;
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));

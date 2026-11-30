@@ -1,15 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage, useApiQuery } from '../../api';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
-import { Body } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontSize, minTouchTarget, spacing, useTheme } from '../../theme/theme';
 import { useAuth, type CurrentUser } from '../auth';
 import { useServerConfig } from '../server';
 import { useServicesCatalog } from '../services';
@@ -62,86 +60,152 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
     }
   }, [reloadAccount, reloadWorkflows, reloadServices, reloadUnlinked]);
 
+  const email = account.status === 'loaded' ? account.data.email : null;
+  const avatarInitial = email ? email.charAt(0).toUpperCase() : 'A';
+  const serviceCount =
+    about.status === 'loaded'
+      ? (about.data.server?.services?.length ?? 0)
+      : null;
+  const linkedCount =
+    linkedServices.status === 'loaded' ? linkedServices.data.length : null;
+
+  const servicesSubtitle = useMemo(() => {
+    if (serviceCount === null) {
+      return t('services.loading');
+    }
+    const base = t('home.servicesSummary', { count: serviceCount });
+    if (linkedCount !== null && linkedCount > 0) {
+      return `${base} · ${t('home.servicesLinked', { count: linkedCount })}`;
+    }
+    return base;
+  }, [linkedCount, serviceCount, t]);
+
   return (
     <Screen
       testID="home-screen"
       refreshing={refreshing}
       onRefresh={handleRefresh}
     >
-      <View
-        style={[
-          styles.headerCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.identityRow}>
-          <View style={styles.identityText}>
-            {account.status === 'loaded' ? (
-              <Body testID="home-user-email" style={styles.email}>
-                {t('auth.signedInAs', { email: account.data.email })}
-              </Body>
+      <View style={styles.accountStrip}>
+        <View
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.avatar, { backgroundColor: colors.primarySoft }]}
+        >
+          <Text style={[styles.avatarText, { color: colors.primary }]}>
+            {avatarInitial}
+          </Text>
+        </View>
+
+        <View style={styles.accountInfo}>
+          {email ? (
+            <Text
+              testID="home-user-email"
+              numberOfLines={1}
+              style={[styles.email, { color: colors.text }]}
+            >
+              {email}
+            </Text>
+          ) : null}
+          <View style={styles.statusRow}>
+            {account.status !== 'error' ? (
+              <View
+                testID="home-status-dot"
+                style={[
+                  styles.statusDot,
+                  {
+                    backgroundColor:
+                      account.status === 'loaded'
+                        ? colors.success
+                        : colors.textMuted,
+                  },
+                ]}
+              />
+            ) : null}
+            {account.status !== 'error' ? (
+              <Text
+                testID="home-status"
+                style={[styles.caption, { color: colors.textMuted }]}
+              >
+                {account.status === 'loaded'
+                  ? t('home.connected')
+                  : t('connection.checking')}
+              </Text>
+            ) : null}
+            {account.status !== 'error' && serverUrl ? (
+              <Text style={[styles.caption, { color: colors.textMuted }]}>
+                ·
+              </Text>
             ) : null}
             <Text
               testID="home-server-url"
               selectable
-              style={[styles.serverUrl, { color: colors.textMuted }]}
+              numberOfLines={1}
+              style={[
+                styles.caption,
+                styles.serverUrl,
+                { color: colors.textMuted },
+              ]}
             >
               {serverUrl}
             </Text>
           </View>
-          {account.status !== 'error' ? (
-            <Badge
-              testID="home-status"
-              tone={account.status === 'loaded' ? 'success' : 'muted'}
-              label={
-                account.status === 'loaded'
-                  ? t('connection.ok')
-                  : t('connection.checking')
-              }
-            />
-          ) : null}
         </View>
 
-        {account.status === 'error' ? (
-          <View style={styles.errorBlock}>
-            <StatusMessage
-              testID="home-status"
-              tone="error"
-              message={requestFailureMessage(t, account.failure)}
-            />
-            <Button
-              compact
-              variant="secondary"
-              label={t('home.retry')}
-              onPress={() => reloadAccount()}
-            />
-          </View>
-        ) : null}
-
-        <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          <Button
-            compact
-            testID="home-open-services"
-            label={t('home.openServices')}
-            onPress={() => navigation.navigate('Services')}
-          />
-          <Button
-            compact
-            testID="home-open-settings"
-            variant="secondary"
-            label={t('home.openSettings')}
-            onPress={() => navigation.navigate('Settings')}
-          />
-          <Button
-            compact
-            testID="home-logout"
-            variant="secondary"
-            tone="danger"
-            label={t('auth.logout')}
-            onPress={() => logout()}
-          />
-        </View>
+        <Pressable
+          testID="home-logout"
+          onPress={() => logout()}
+          accessibilityRole="button"
+          accessibilityLabel={t('auth.logout')}
+          style={({ pressed }) => [
+            styles.logoutButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={[styles.logoutText, { color: colors.danger }]}>
+            {t('auth.logout')}
+          </Text>
+        </Pressable>
       </View>
+
+      {account.status === 'error' ? (
+        <View style={styles.errorBlock}>
+          <StatusMessage
+            testID="home-status"
+            tone="error"
+            message={requestFailureMessage(t, account.failure)}
+          />
+          <Button
+            compact
+            variant="secondary"
+            label={t('home.retry')}
+            onPress={() => reloadAccount()}
+          />
+        </View>
+      ) : null}
+
+      <Pressable
+        testID="home-open-services"
+        onPress={() => navigation.navigate('Services')}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('home.openServices')}, ${servicesSubtitle}`}
+        style={({ pressed }) => [
+          styles.servicesCard,
+          { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.servicesText}>
+          <Text style={[styles.servicesTitle, { color: colors.text }]}>
+            {t('home.openServices')}
+          </Text>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {servicesSubtitle}
+          </Text>
+        </View>
+        <Text style={[styles.browseText, { color: colors.primary }]}>
+          {t('home.browseServices')}
+        </Text>
+      </Pressable>
 
       <WorkflowList
         state={workflows}
@@ -161,28 +225,51 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
 }
 
 const styles = StyleSheet.create({
-  headerCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  identityRow: {
+  accountStrip: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: fontSize.body, fontWeight: '700' },
+  accountInfo: { flex: 1, gap: 2 },
+  email: { fontSize: fontSize.body, fontWeight: '600' },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  caption: { fontSize: fontSize.small },
+  serverUrl: { flexShrink: 1 },
+  logoutButton: {
+    minHeight: minTouchTarget,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: { fontSize: fontSize.small, fontWeight: '600' },
+  errorBlock: { gap: spacing.sm },
+  servicesCard: {
+    minHeight: minTouchTarget,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+    elevation: 1,
   },
-  identityText: { flexShrink: 1, gap: 2 },
-  email: { fontWeight: '600' },
-  serverUrl: { fontSize: fontSize.small, fontFamily: 'monospace' },
-  errorBlock: { gap: spacing.sm },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  servicesText: { flex: 1, gap: 2 },
+  servicesTitle: { fontSize: fontSize.body, fontWeight: '600' },
+  browseText: { fontSize: fontSize.small, fontWeight: '600' },
+  pressed: { opacity: 0.7 },
 });

@@ -326,9 +326,9 @@ describe('WorkflowList', () => {
 
     await render(<App />);
 
-    expect(
-      await screen.findByText('2 total · 1 active · 1 paused'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('All (2)')).toBeOnTheScreen();
+    expect(screen.getByText('Active (1)')).toBeOnTheScreen();
+    expect(screen.getByText('Paused (1)')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('workflows-filter-active'));
     expect(screen.getByLabelText('Echo every count, Active')).toBeOnTheScreen();

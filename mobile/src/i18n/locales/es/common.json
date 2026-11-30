@@ -38,7 +38,12 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Servidor",
+    "connected": "Conectado",
     "openServices": "Servicios",
+    "servicesSummary_one": "{{count}} servicio disponible",
+    "servicesSummary_other": "{{count}} servicios disponibles",
+    "servicesLinked": "{{count}} vinculados",
+    "browseServices": "Explorar",
     "openSettings": "Ajustes del servidor",
     "retry": "Volver a comprobar"
   },
@@ -65,7 +70,10 @@
       "label": "Filtrar flujos de trabajo",
       "all": "Todos",
       "active": "Activos",
-      "paused": "En pausa"
+      "paused": "En pausa",
+      "allCount": "Todos ({{count}})",
+      "activeCount": "Activos ({{count}})",
+      "pausedCount": "En pausa ({{count}})"
     },
     "unlinkedWarning": {
       "message_one": "Usa {{services}}, que aún no está vinculado. Vincúlalo desde la aplicación web para que pueda ejecutarse.",

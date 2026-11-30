@@ -68,6 +68,17 @@ export function WorkflowList({
     [workflows, filter],
   );
 
+  const filterLabel = (option: WorkflowStatusFilter) => {
+    switch (option) {
+      case 'all':
+        return t('workflows.filters.allCount', { count: stats.total });
+      case 'active':
+        return t('workflows.filters.activeCount', { count: stats.active });
+      case 'paused':
+        return t('workflows.filters.pausedCount', { count: stats.paused });
+    }
+  };
+
   const handleToggle = async (workflow: WorkflowSummary) => {
     setFeedback(null);
     setTogglingIds(prev => new Set(prev).add(workflow.id));
@@ -133,10 +144,6 @@ export function WorkflowList({
         </Body>
       ) : (
         <>
-          <Body muted testID="workflows-stats">
-            {t('workflows.stats.summary', stats)}
-          </Body>
-
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel={t('workflows.filters.label')}
@@ -160,7 +167,7 @@ export function WorkflowList({
                         }
                       : {
                           backgroundColor: colors.surface,
-                          borderColor: colors.border,
+                          borderColor: colors.cardBorder,
                         },
                   ]}
                 >
@@ -170,7 +177,7 @@ export function WorkflowList({
                       { color: selected ? colors.onPrimary : colors.text },
                     ]}
                   >
-                    {t(`workflows.filters.${option}`)}
+                    {filterLabel(option)}
                   </Text>
                 </Pressable>
               );
@@ -243,7 +250,7 @@ function WorkflowRow({
       testID={`workflow-${workflow.id}`}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
       ]}
     >
       <View style={styles.rowHeader}>
@@ -277,7 +284,7 @@ function WorkflowRow({
             accessibilityLabel={t('workflows.toggleLabel', {
               name: workflow.name,
             })}
-            trackColor={{ false: colors.border, true: colors.primary }}
+            trackColor={{ false: colors.cardBorder, true: colors.primary }}
             thumbColor={colors.onPrimary}
           />
         </View>
@@ -295,7 +302,7 @@ function WorkflowRow({
           style={[
             styles.warningBox,
             {
-              backgroundColor: colors.background,
+              backgroundColor: colors.warningSoft,
               borderLeftColor: colors.warning,
             },
           ]}
@@ -324,7 +331,7 @@ function WorkflowRow({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
+  section: { gap: spacing.sm + 4 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   filterChip: {
     minHeight: minTouchTarget,
@@ -335,12 +342,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filterText: { fontSize: fontSize.small, fontWeight: '600' },
-  list: { gap: spacing.sm },
+  list: { gap: spacing.sm + 2 },
   card: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     padding: spacing.md,
     gap: spacing.sm,
+    elevation: 1,
   },
   rowHeader: {
     flexDirection: 'row',
@@ -351,7 +359,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: minTouchTarget,
     justifyContent: 'center',
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
   },
   name: { fontWeight: '600' },
   badgeRow: { flexDirection: 'row', alignItems: 'center' },
@@ -363,9 +371,9 @@ const styles = StyleSheet.create({
   },
   pausedNotice: { fontSize: fontSize.small },
   warningBox: {
-    borderLeftWidth: 4,
-    borderRadius: 6,
-    padding: spacing.sm,
+    borderLeftWidth: 3,
+    borderRadius: 8,
+    padding: spacing.sm + 2,
     gap: spacing.xs,
   },
   warningText: { fontSize: fontSize.small },
