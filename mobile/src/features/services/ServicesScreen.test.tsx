@@ -209,8 +209,9 @@ describe('ServicesScreen', () => {
     };
     mockServicesApi({
       aboutResponses: [
-        jsonResponse(200, sampleAbout),
-        jsonResponse(200, updatedAbout),
+        jsonResponse(200, sampleAbout), // HomeScreen initial load
+        jsonResponse(200, sampleAbout), // ServicesScreen initial load
+        jsonResponse(200, updatedAbout), // ServicesScreen pull-to-refresh
       ],
     });
 
@@ -245,8 +246,9 @@ describe('ServicesScreen', () => {
   it('shows an error alert when loading fails and recovers on retry', async () => {
     mockServicesApi({
       aboutResponses: [
-        jsonResponse(500, { error: 'internal_error' }),
-        jsonResponse(200, sampleAbout),
+        jsonResponse(200, sampleAbout), // HomeScreen initial load
+        jsonResponse(500, { error: 'internal_error' }), // ServicesScreen initial load
+        jsonResponse(200, sampleAbout), // ServicesScreen retry
       ],
     });
 

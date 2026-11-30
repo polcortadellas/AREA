@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,12 @@ import type { RootScreenProps } from '../../navigation/types';
 import { spacing } from '../../theme/theme';
 import { useAuth, type CurrentUser } from '../auth';
 import { useServerConfig } from '../server';
-import { useWorkflows, WorkflowList } from '../workflows';
+import { useServicesCatalog } from '../services';
+import {
+  useUnlinkedServicesByWorkflow,
+  useWorkflows,
+  WorkflowList,
+} from '../workflows';
 
 export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
   const { t } = useTranslation();
@@ -19,7 +24,26 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
   const { logout } = useAuth();
   const { state: account, reload: reloadAccount } =
     useApiQuery<CurrentUser>('/auth/me');
-  const { state: workflows, reload: reloadWorkflows } = useWorkflows();
+  const {
+    state: workflows,
+    reload: reloadWorkflows,
+    toggleWorkflow,
+  } = useWorkflows();
+  const {
+    about,
+    linkedServices,
+    reload: reloadServices,
+  } = useServicesCatalog();
+  const workflowItems = useMemo(
+    () => (workflows.status === 'loaded' ? workflows.data : []),
+    [workflows],
+  );
+  const { unlinkedByWorkflowId, reload: reloadUnlinked } =
+    useUnlinkedServicesByWorkflow(
+      workflowItems,
+      about.status === 'loaded' ? about.data : undefined,
+      linkedServices.status === 'loaded' ? linkedServices.data : undefined,
+    );
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(async () => {
@@ -28,11 +52,13 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
       await Promise.all([
         reloadAccount({ silent: true }),
         reloadWorkflows({ silent: true }),
+        reloadServices({ silent: true }),
+        reloadUnlinked(),
       ]);
     } finally {
       setRefreshing(false);
     }
-  }, [reloadAccount, reloadWorkflows]);
+  }, [reloadAccount, reloadWorkflows, reloadServices, reloadUnlinked]);
 
   const statusMessage =
     account.status === 'loading'
@@ -92,7 +118,13 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
           />
         </View>
       </View>
-      <WorkflowList state={workflows} onRetry={() => reloadWorkflows()} />
+      <WorkflowList
+        state={workflows}
+        onRetry={() => reloadWorkflows()}
+        onToggle={toggleWorkflow}
+        onOpenServices={() => navigation.navigate('Services')}
+        unlinkedByWorkflowId={unlinkedByWorkflowId}
+      />
     </Screen>
   );
 }

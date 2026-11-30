@@ -24,11 +24,21 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await clearToken();
   await i18n.changeLanguage('en');
-  globalThis.fetch = jest.fn(async (url: string) =>
-    url.endsWith('/workflows')
-      ? jsonResponse(200, [])
-      : jsonResponse(200, { id: 'user-1', email: 'alice@example.com' }),
-  ) as jest.Mock;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith('/workflows')) {
+      return jsonResponse(200, []);
+    }
+    if (url.endsWith('/about.json')) {
+      return jsonResponse(200, {
+        client: { host: '10.0.2.2' },
+        server: { schema_version: 1, current_time: 0, services: [] },
+      });
+    }
+    if (url.endsWith('/services')) {
+      return jsonResponse(200, []);
+    }
+    return jsonResponse(200, { id: 'user-1', email: 'alice@example.com' });
+  }) as jest.Mock;
 });
 
 describe('App', () => {
