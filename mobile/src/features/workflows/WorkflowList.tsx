@@ -264,7 +264,6 @@ function WorkflowRow({
             <Badge
               label={stateLabel}
               tone={workflow.enabled ? 'success' : 'muted'}
-              icon={workflow.enabled ? '✓' : '⏸'}
             />
           </View>
         </Pressable>

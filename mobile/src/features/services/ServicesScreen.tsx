@@ -129,14 +129,12 @@ function ServiceCard({
                 testID={`service-status-${service.name}`}
                 label={t('services.linked')}
                 tone="success"
-                icon="✓"
               />
             ) : (
               <Badge
                 testID={`service-status-${service.name}`}
                 label={t('services.notLinked')}
                 tone="warning"
-                icon="!"
               />
             )
           ) : (

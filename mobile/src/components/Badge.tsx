@@ -7,12 +7,10 @@ export type BadgeTone = 'success' | 'danger' | 'warning' | 'info' | 'muted';
 type BadgeProps = {
   label: string;
   tone?: BadgeTone;
-  /** Optional leading symbol so status never relies on colour alone. */
-  icon?: string;
   testID?: string;
 };
 
-export function Badge({ label, tone = 'muted', icon, testID }: BadgeProps) {
+export function Badge({ label, tone = 'muted', testID }: BadgeProps) {
   const { colors } = useTheme();
   const color =
     tone === 'success'
@@ -27,11 +25,6 @@ export function Badge({ label, tone = 'muted', icon, testID }: BadgeProps) {
 
   return (
     <View testID={testID} style={[styles.badge, { borderColor: color }]}>
-      {icon ? (
-        <Text importantForAccessibility="no" style={[styles.text, { color }]}>
-          {icon}
-        </Text>
-      ) : null}
       <Text style={[styles.text, { color }]}>{label}</Text>
     </View>
   );
@@ -41,7 +34,6 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: spacing.sm,

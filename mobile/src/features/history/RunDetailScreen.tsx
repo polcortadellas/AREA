@@ -23,22 +23,19 @@ import { fontSize, spacing, useTheme } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
 import { runStatusTone } from './WorkflowDetailScreen';
 
-function stepStatusTone(status: RunStepStatus): {
-  tone: BadgeTone;
-  icon: string;
-} {
+function stepStatusTone(status: RunStepStatus): BadgeTone {
   switch (status) {
     case 'SUCCEEDED':
-      return { tone: 'success', icon: '✓' };
+      return 'success';
     case 'FAILED':
-      return { tone: 'danger', icon: '✕' };
+      return 'danger';
     case 'RUNNING':
-      return { tone: 'info', icon: '▶' };
+      return 'info';
     case 'SKIPPED':
-      return { tone: 'muted', icon: '⏭' };
+      return 'muted';
     case 'PENDING':
     default:
-      return { tone: 'warning', icon: '…' };
+      return 'warning';
   }
 }
 
@@ -105,7 +102,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   }
 
   const detail = run.data;
-  const { tone, icon } = runStatusTone(detail.status);
+  const tone = runStatusTone(detail.status);
   const nodeIndex = new Map<string, WorkflowNode>(
     (wf?.nodes ?? []).map(node => [node.id, node]),
   );
@@ -134,7 +131,6 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
             testID="run-detail-status"
             label={t(`history.runStatus.${detail.status}`)}
             tone={tone}
-            icon={icon}
           />
         </View>
 
@@ -208,7 +204,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
               const nodeMatch = nodeMeta
                 ? findNodeDefinition(aboutData, nodeMeta)
                 : undefined;
-              const badge = stepStatusTone(step.status);
+              const stepTone = stepStatusTone(step.status);
               const stepStarted = formatDateTime(
                 step.started_at,
                 i18n.language,
@@ -252,8 +248,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                     <Badge
                       testID={`run-step-status-${step.node_id}`}
                       label={t(`history.stepStatus.${step.status}`)}
-                      tone={badge.tone}
-                      icon={badge.icon}
+                      tone={stepTone}
                     />
                   </View>
 

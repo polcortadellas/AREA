@@ -27,21 +27,18 @@ type FeedbackState = {
   message: string;
 } | null;
 
-export function runStatusTone(status: RunStatus): {
-  tone: BadgeTone;
-  icon: string;
-} {
+export function runStatusTone(status: RunStatus): BadgeTone {
   switch (status) {
     case 'SUCCEEDED':
-      return { tone: 'success', icon: '✓' };
+      return 'success';
     case 'FAILED':
     case 'DEAD':
-      return { tone: 'danger', icon: '✕' };
+      return 'danger';
     case 'RUNNING':
-      return { tone: 'info', icon: '▶' };
+      return 'info';
     case 'PENDING':
     default:
-      return { tone: 'warning', icon: '…' };
+      return 'warning';
   }
 }
 
@@ -158,7 +155,6 @@ export function WorkflowDetailScreen({
                     wf.enabled ? 'workflows.active' : 'workflows.paused',
                   )}
                   tone={wf.enabled ? 'success' : 'muted'}
-                  icon={wf.enabled ? '✓' : '⏸'}
                 />
               </View>
             ) : null}
@@ -315,7 +311,7 @@ function RunRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const statusLabel = t(`history.runStatus.${run.status}`);
-  const { tone, icon } = runStatusTone(run.status);
+  const tone = runStatusTone(run.status);
   const created = formatDateTime(run.created_at, locale);
   const duration = formatDuration(run.started_at, run.finished_at);
 
@@ -336,7 +332,7 @@ function RunRow({
         <Text style={[styles.runId, { color: colors.text }]}>
           #{shortId(run.id)}
         </Text>
-        <Badge label={statusLabel} tone={tone} icon={icon} />
+        <Badge label={statusLabel} tone={tone} />
       </View>
 
       <View style={styles.runMetaRow}>
