@@ -24,11 +24,21 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await clearToken();
   await i18n.changeLanguage('en');
-  globalThis.fetch = jest.fn(async (url: string) =>
-    url.endsWith('/workflows')
-      ? jsonResponse(200, [])
-      : jsonResponse(200, { id: 'user-1', email: 'alice@example.com' }),
-  ) as jest.Mock;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith('/workflows')) {
+      return jsonResponse(200, []);
+    }
+    if (url.endsWith('/about.json')) {
+      return jsonResponse(200, {
+        client: { host: '10.0.2.2' },
+        server: { schema_version: 1, current_time: 0, services: [] },
+      });
+    }
+    if (url.endsWith('/services')) {
+      return jsonResponse(200, []);
+    }
+    return jsonResponse(200, { id: 'user-1', email: 'alice@example.com' });
+  }) as jest.Mock;
 });
 
 describe('App', () => {
@@ -78,10 +88,8 @@ describe('App', () => {
 
     await submitLogin('alice@example.com', 'correct-password');
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Connected to the server.')).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
+    expect(screen.getByText('Connected')).toBeOnTheScreen();
 
     // Verify POST /auth/login used Content-Type: application/json.
     expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -184,9 +192,7 @@ describe('App', () => {
 
     await render(<App />);
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
 
     const callsBeforeLogout = (globalThis.fetch as jest.Mock).mock.calls.length;
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));

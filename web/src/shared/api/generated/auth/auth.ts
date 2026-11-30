@@ -48,7 +48,7 @@ import type {
   UnauthorizedResponse,
   User,
   VerifyEmailRequest
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import { apiFetch } from '../../http';
 import type { ErrorType , BodyType } from '../../http';

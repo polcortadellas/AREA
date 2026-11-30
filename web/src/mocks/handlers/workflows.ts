@@ -11,7 +11,7 @@ import type {
   WorkflowPatch,
   WorkflowProblem,
   WorkflowSummary,
-} from '@/shared/api/generated/model';
+} from '@area/shared';
 import { mockAbout } from './about';
 
 const CONDITION_OPS = [

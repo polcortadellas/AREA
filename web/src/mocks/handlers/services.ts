@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-import type { LinkedService } from '@/shared/api/generated/model';
+import type { LinkedService } from '@area/shared';
 
 /**
  * Behave like the /services routes (M-14) in `npm run dev` and tests. Only the

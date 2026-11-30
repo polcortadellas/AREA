@@ -2,7 +2,9 @@
   "files": [],
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@area/shared": ["../shared/src/index.ts"],
+      "@area/shared/*": ["../shared/src/*"]
     }
   },
   "references": [

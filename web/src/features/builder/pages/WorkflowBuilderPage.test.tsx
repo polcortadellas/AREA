@@ -8,7 +8,7 @@ import {
   resetMockWorkflows,
 } from '@/mocks/handlers/workflows';
 import { server } from '@/mocks/node';
-import type { About, WorkflowInput } from '@/shared/api/generated/model';
+import type { About, WorkflowInput } from '@area/shared';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
 

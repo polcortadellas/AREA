@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunStep, Workflow } from '@/shared/api/generated/model';
+import type { RunStep, Workflow } from './model';
 import {
   formatDateTime,
   formatDuration,
   hasRecordEntries,
+  isActiveRunStatus,
   orderRunSteps,
   shortId,
-} from './format';
+} from './runs';
 
-describe('dashboard format helpers', () => {
+describe('shared run format helpers', () => {
+  it('detects active run statuses', () => {
+    expect(isActiveRunStatus('PENDING')).toBe(true);
+    expect(isActiveRunStatus('RUNNING')).toBe(true);
+    expect(isActiveRunStatus('SUCCEEDED')).toBe(false);
+    expect(isActiveRunStatus('FAILED')).toBe(false);
+    expect(isActiveRunStatus('DEAD')).toBe(false);
+  });
+
   it('formats valid ISO timestamps and returns null for missing/invalid values', () => {
     expect(formatDateTime('2026-11-23T14:20:00.000Z', 'en')).toBeTruthy();
     expect(formatDateTime(null, 'en')).toBeNull();

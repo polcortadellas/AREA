@@ -5,6 +5,11 @@
     "en": "Inglés",
     "es": "Español"
   },
+  "nav": {
+    "services": "Servicios",
+    "workflowDetail": "Flujo de trabajo",
+    "runDetail": "Detalles de la ejecución"
+  },
   "auth": {
     "email": "Correo electrónico",
     "password": "Contraseña",
@@ -33,6 +38,12 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Servidor",
+    "connected": "Conectado",
+    "openServices": "Servicios",
+    "servicesSummary_one": "{{count}} servicio disponible",
+    "servicesSummary_other": "{{count}} servicios disponibles",
+    "servicesLinked": "{{count}} vinculados",
+    "browseServices": "Explorar",
     "openSettings": "Ajustes del servidor",
     "retry": "Volver a comprobar"
   },
@@ -40,11 +51,121 @@
     "title": "Flujos de trabajo",
     "loading": "Cargando tus flujos de trabajo…",
     "empty": "Aún no tienes flujos de trabajo. Crea uno desde la aplicación web.",
+    "emptyFiltered": "Ningún flujo coincide con este filtro.",
     "loadFailed": "No se pudieron cargar tus flujos de trabajo.",
     "retry": "Reintentar",
     "active": "Activo",
     "paused": "En pausa",
-    "itemLabel": "{{name}}, {{state}}"
+    "itemLabel": "{{name}}, {{state}}",
+    "openHint": "Abre los pasos y el historial de ejecuciones del flujo",
+    "toggleLabel": "Estado activo de {{name}}",
+    "pausedNotice": "En pausa — se ha detenido el sondeo y no se iniciarán nuevas ejecuciones.",
+    "pausedFeedback": "“{{name}}” en pausa.",
+    "resumedFeedback": "“{{name}}” reanudado.",
+    "toggleFailed": "No se pudo actualizar “{{name}}”.",
+    "stats": {
+      "summary": "{{total}} en total · {{active}} activos · {{paused}} en pausa"
+    },
+    "filters": {
+      "label": "Filtrar flujos de trabajo",
+      "all": "Todos",
+      "active": "Activos",
+      "paused": "En pausa",
+      "allCount": "Todos ({{count}})",
+      "activeCount": "Activos ({{count}})",
+      "pausedCount": "En pausa ({{count}})"
+    },
+    "unlinkedWarning": {
+      "message_one": "Usa {{services}}, que aún no está vinculado. Vincúlalo desde la aplicación web para que pueda ejecutarse.",
+      "message_other": "Usa {{services}}, que aún no están vinculados. Vincúlalos desde la aplicación web para que pueda ejecutarse.",
+      "conjunction": "y",
+      "viewServices": "Ver servicios"
+    }
+  },
+  "services": {
+    "title": "Servicios",
+    "subtitle": "Servicios, acciones y reacciones descubiertos dinámicamente desde el servidor.",
+    "loading": "Cargando servicios…",
+    "empty": "Aún no hay servicios disponibles en este servidor.",
+    "loadFailed": "No se pudieron cargar los servicios.",
+    "retry": "Reintentar",
+    "linked": "Vinculado",
+    "notLinked": "No vinculado",
+    "noAuthNeeded": "No requiere vincular cuenta",
+    "oauth2Badge": "OAuth2",
+    "linkedOn": "Vinculado el {{date}}",
+    "scopes": "Permisos: {{scopes}}",
+    "linkOnWebHint": "Vincula o desvincula cuentas OAuth2 desde la aplicación web.",
+    "actionsHeading": "Acciones (Disparadores)",
+    "reactionsHeading": "Reacciones",
+    "noActions": "Sin acciones disparadoras.",
+    "noReactions": "Sin reacciones.",
+    "inputsCount_one": "{{count}} parámetro",
+    "inputsCount_other": "{{count}} parámetros"
+  },
+  "history": {
+    "title": "Historial de ejecuciones",
+    "stepsHeading": "Pasos del flujo",
+    "emptySteps": "No se encontraron pasos para este flujo.",
+    "configHeading": "Configuración",
+    "noConfig": "Sin parámetros configurados.",
+    "runNow": "Ejecutar ahora",
+    "running": "Encolando…",
+    "triggered": "Ejecución encolada para “{{name}}”.",
+    "triggerFailed": "No se pudo encolar la ejecución.",
+    "runNowDisabledPaused": "Reanuda este flujo antes de ejecutarlo.",
+    "runsHeading": "Ejecuciones recientes",
+    "runsCount": "{{count}} mostradas",
+    "loadingRuns": "Cargando historial de ejecuciones…",
+    "loadRunsError": "No se pudo cargar el historial de ejecuciones.",
+    "emptyRunsTitle": "Sin ejecuciones todavía",
+    "emptyRunsDescription": "Las ejecuciones aparecerán aquí cuando se dispare este flujo. Desliza hacia abajo para actualizar.",
+    "openRunHint": "Abre los detalles paso a paso de la ejecución",
+    "runHeading": "Detalles de la ejecución",
+    "loadingRunDetail": "Cargando detalles de los pasos…",
+    "loadRunDetailError": "No se pudieron cargar los detalles de esta ejecución.",
+    "runId": "ID de ejecución",
+    "createdAt": "Encolada",
+    "startedAt": "Iniciada",
+    "finishedAt": "Finalizada",
+    "duration": "Duración",
+    "notAvailable": "—",
+    "runError": "Error de ejecución",
+    "triggerPayload": "Datos del disparador",
+    "emptyPayload": "No se registraron datos del disparador.",
+    "runStepsHeading": "Pasos",
+    "runStepsCount": "{{count}} pasos",
+    "emptyRunSteps": "Aún no hay pasos registrados para esta ejecución.",
+    "stepNumber": "Paso {{index}}",
+    "attempt": "Intento {{count}}",
+    "notExecuted": "No ejecutado",
+    "output": "Salida",
+    "noOutput": "Sin salida registrada.",
+    "stepError": "Error del paso",
+    "skippedNotice": "Omitido porque esta rama no se tomó o un paso anterior falló.",
+    "runStatus": {
+      "PENDING": "Pendiente",
+      "RUNNING": "En ejecución",
+      "SUCCEEDED": "Completada",
+      "FAILED": "Fallida",
+      "DEAD": "Agotada"
+    },
+    "stepStatus": {
+      "PENDING": "Pendiente",
+      "RUNNING": "En ejecución",
+      "SUCCEEDED": "Completado",
+      "FAILED": "Fallido",
+      "SKIPPED": "Omitido"
+    },
+    "nodeKind": {
+      "trigger": "Disparador",
+      "condition": "Condición",
+      "reaction": "Reacción"
+    },
+    "branch": {
+      "true": "Rama verdadera",
+      "false": "Rama falsa"
+    }
   },
   "settings": {
     "title": "Ajustes",

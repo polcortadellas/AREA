@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import {
-  appendKeyToken,
-  type UpstreamOutputOption,
-} from '@/features/builder/lib/catalogue';
+import { appendKeyToken, type UpstreamOutputOption } from '@area/shared';
 import {
   CONDITION_OPERATORS,
   type ConditionOperator,

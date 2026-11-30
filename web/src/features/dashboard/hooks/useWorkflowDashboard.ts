@@ -2,9 +2,12 @@ import { useMemo } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 
 import {
+  WORKFLOWS_POLL_INTERVAL_MS,
   findUnlinkedWorkflowServices,
   unlinkedOAuth2Services,
-} from '@/features/services';
+  type Workflow,
+  type WorkflowSummary,
+} from '@area/shared';
 import {
   getGetWorkflowQueryKey,
   getGetWorkflowQueryOptions,
@@ -19,10 +22,13 @@ import {
 } from '@/shared/api/generated/runs/runs';
 import { useListServices } from '@/shared/api/generated/services/services';
 import { useGetAbout } from '@/shared/api/generated/system/system';
-import type { Workflow, WorkflowSummary } from '@/shared/api/generated/model';
-
 export function useWorkflowsList() {
-  return useListWorkflows();
+  return useListWorkflows({
+    query: {
+      refetchInterval: WORKFLOWS_POLL_INTERVAL_MS,
+      refetchOnWindowFocus: 'always',
+    },
+  });
 }
 
 export function useUnlinkedServicesByWorkflow(

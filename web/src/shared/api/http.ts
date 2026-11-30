@@ -1,16 +1,8 @@
+import { ApiError, parseJsonOrText } from '@area/shared';
+
+export { ApiError };
+
 export const apiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
-
-export class ApiError<TBody = unknown> extends Error {
-  readonly status: number;
-  readonly body: TBody;
-
-  constructor(status: number, body: TBody) {
-    super(`API request failed with status ${status}`);
-    this.name = 'ApiError';
-    this.status = status;
-    this.body = body;
-  }
-}
 
 /**
  * The single place that talks to the server. Orval-generated hooks call it.
@@ -32,19 +24,9 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const text = await response.text();
 
   if (!response.ok) {
-    throw new ApiError(response.status, parseErrorBody(text));
+    throw new ApiError(response.status, parseJsonOrText(text));
   }
-  return (text ? JSON.parse(text) : undefined) as T;
-}
-
-/** Error bodies aren't always JSON (e.g. a proxy's 502 HTML page): fall back to the raw text. */
-function parseErrorBody(text: string): unknown {
-  if (!text) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+  return parseJsonOrText(text) as T;
 }
 
 // Orval picks these up so generated hooks type `error` as ApiError.

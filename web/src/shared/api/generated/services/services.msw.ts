@@ -32,7 +32,7 @@ import type {
 import type {
   AuthorizeUrl,
   LinkedService
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import {
   getAuthorizeServiceResponseMock,

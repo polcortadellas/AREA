@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setMockSession } from '@/mocks/handlers/auth';
 import { mockScopes, setMockLinks } from '@/mocks/handlers/services';
 import { server } from '@/mocks/node';
-import type { About } from '@/shared/api/generated/model';
+import type { About } from '@area/shared';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
 import { goTo } from '../lib/redirect';

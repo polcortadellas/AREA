@@ -37,7 +37,7 @@ import type {
 
 import type {
   About
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';

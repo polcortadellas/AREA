@@ -1,11 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import {
-  appendKeyToken,
-  type UpstreamOutputOption,
-} from '@/features/builder/lib/catalogue';
+import { appendKeyToken, type UpstreamOutputOption } from '@area/shared';
 import type { DraftConfig } from '@/features/builder/lib/workflowGraph';
-import type { Field } from '@/shared/api/generated/model';
+import type { Field } from '@area/shared';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 

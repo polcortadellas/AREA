@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { About, LinkedService } from '@/shared/api/generated/model';
+import type { About, LinkedService } from './model';
 import {
   findUnlinkedWorkflowServices,
+  formatServiceList,
   unlinkedOAuth2Services,
 } from './unlinked';
 
@@ -138,5 +139,16 @@ describe('unlinked OAuth2 service detection', () => {
         { kind: 'reaction', type: 'google.send_gmail' },
       ]),
     ).toEqual(['google']);
+  });
+
+  it('formats service lists with the provided conjunction', () => {
+    expect(formatServiceList([], 'and')).toBe('');
+    expect(formatServiceList(['github'], 'and')).toBe('github');
+    expect(formatServiceList(['github', 'google'], 'and')).toBe(
+      'github and google',
+    );
+    expect(formatServiceList(['github', 'google', 'spotify'], 'y')).toBe(
+      'github, google y spotify',
+    );
   });
 });

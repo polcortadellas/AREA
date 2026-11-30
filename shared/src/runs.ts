@@ -1,8 +1,11 @@
-import type {
-  RunStep,
-  Workflow,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
+import type { RunStatus, RunStep, Workflow } from './model';
+import { computeGraphOrder } from './workflows';
+
+export const ACTIVE_RUN_STATUSES = new Set<RunStatus>(['PENDING', 'RUNNING']);
+
+export function isActiveRunStatus(status: RunStatus): boolean {
+  return ACTIVE_RUN_STATUSES.has(status);
+}
 
 export function formatDateTime(
   iso: string | null | undefined,
@@ -11,10 +14,17 @@ export function formatDateTime(
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toLocaleString();
+  }
 }
 
 /** Formats elapsed time between two ISO timestamps (e.g. "450 ms", "1.45 s", "2m 05s"). */
@@ -87,44 +97,4 @@ function compareByStartTime(a: RunStep, b: RunStep): number {
     : Number.POSITIVE_INFINITY;
   if (aTime !== bTime) return aTime - bTime;
   return a.node_id.localeCompare(b.node_id);
-}
-
-function computeGraphOrder(
-  nodes: WorkflowNode[],
-  edges: Workflow['edges'],
-): Map<string, number> {
-  const order = new Map<string, number>();
-  const trigger = nodes.find(n => n.kind === 'trigger');
-  if (!trigger) return order;
-
-  const outgoing = new Map<string, Workflow['edges']>();
-  for (const edge of edges) {
-    const list = outgoing.get(edge.from) ?? [];
-    list.push(edge);
-    outgoing.set(edge.from, list);
-  }
-  for (const list of outgoing.values()) {
-    list.sort((a, b) => {
-      if (a.branch === b.branch) return a.to.localeCompare(b.to);
-      if (a.branch === 'true') return -1;
-      if (b.branch === 'true') return 1;
-      return (a.branch ?? '').localeCompare(b.branch ?? '');
-    });
-  }
-
-  const visit = (id: string) => {
-    if (order.has(id)) return;
-    order.set(id, order.size);
-    for (const edge of outgoing.get(id) ?? []) {
-      visit(edge.to);
-    }
-  };
-
-  visit(trigger.id);
-  for (const node of nodes) {
-    if (!order.has(node.id)) {
-      order.set(node.id, order.size);
-    }
-  }
-  return order;
 }

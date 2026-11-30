@@ -5,7 +5,7 @@ import type {
   TokenResponse,
   User,
   VerifyEmailRequest,
-} from '@/shared/api/generated/model';
+} from '@area/shared';
 
 /**
  * Behave like the real /auth endpoints (M-08), so the flows work in `npm run dev`

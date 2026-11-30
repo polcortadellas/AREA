@@ -6,14 +6,14 @@ import type {
   WorkflowInput,
   WorkflowNode,
   WorkflowNodeConfig,
-} from '@/shared/api/generated/model';
+} from '@area/shared';
 import {
   defaultInputValues,
   findNodeByType,
   findServiceByNodeType,
   reactionServices,
   triggerServices,
-} from './catalogue';
+} from '@area/shared';
 
 export const CONDITION_OPERATORS = [
   'equal',

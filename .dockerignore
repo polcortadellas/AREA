@@ -1,0 +1,15 @@
+.git/
+.env
+**/node_modules/
+dist/
+web/dist/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+mobile/coverage/
+docs/
+planning/
+spikes/
+decision/

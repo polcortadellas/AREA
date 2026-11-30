@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { AboutService, LinkedService } from '@/shared/api/generated/model';
+import type { AboutService, LinkedService } from '@area/shared';
 import {
   getListServicesQueryKey,
   useAuthorizeService,

@@ -1,8 +1,4 @@
-import type {
-  About,
-  LinkedService,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
+import type { About, LinkedService, WorkflowNode } from './model';
 
 /**
  * Returns the names of services that require OAuth2 in `/about.json` and are
@@ -71,4 +67,15 @@ export function findUnlinkedWorkflowServices(
     }
   }
   return found;
+}
+
+/** Joins service names for human-readable sentences (e.g. `"github, google and spotify"`). */
+export function formatServiceList(
+  services: ReadonlyArray<string>,
+  conjunction: string,
+): string {
+  if (services.length <= 1) {
+    return services[0] ?? '';
+  }
+  return `${services.slice(0, -1).join(', ')} ${conjunction} ${services[services.length - 1]}`;
 }

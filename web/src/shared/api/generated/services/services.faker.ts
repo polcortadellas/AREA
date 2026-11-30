@@ -27,7 +27,7 @@ import {
 import type {
   AuthorizeUrl,
   LinkedService
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 
 export const getListServicesResponseMock = (): LinkedService[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({service: faker.string.alpha({length: {min: 10, max: 20}}), scopes: faker.string.alpha({length: {min: 10, max: 20}}), linked_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))

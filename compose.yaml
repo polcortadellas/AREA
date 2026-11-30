@@ -91,7 +91,8 @@ services:
   # Clients
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     restart: unless-stopped
@@ -101,7 +102,9 @@ services:
       - ./dist:/usr/share/nginx/apk:ro
 
   android-builder:
-    build: ./mobile
+    build:
+      context: .
+      dockerfile: mobile/Dockerfile
     # The Android NDK and aapt2 only exist for x86_64 Linux
     platform: linux/amd64
     restart: "no"

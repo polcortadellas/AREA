@@ -5,6 +5,11 @@
     "en": "English",
     "es": "Spanish"
   },
+  "nav": {
+    "services": "Services",
+    "workflowDetail": "Workflow",
+    "runDetail": "Run details"
+  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -33,6 +38,12 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Server",
+    "connected": "Connected",
+    "openServices": "Services",
+    "servicesSummary_one": "{{count}} service available",
+    "servicesSummary_other": "{{count}} services available",
+    "servicesLinked": "{{count}} linked",
+    "browseServices": "Browse",
     "openSettings": "Server settings",
     "retry": "Check again"
   },
@@ -40,11 +51,121 @@
     "title": "Workflows",
     "loading": "Loading your workflows…",
     "empty": "You have no workflows yet. Create one from the web app.",
+    "emptyFiltered": "No workflows match this filter.",
     "loadFailed": "Could not load your workflows.",
     "retry": "Try again",
     "active": "Active",
     "paused": "Paused",
-    "itemLabel": "{{name}}, {{state}}"
+    "itemLabel": "{{name}}, {{state}}",
+    "openHint": "Opens workflow steps and execution history",
+    "toggleLabel": "Active state for {{name}}",
+    "pausedNotice": "Paused — polling is stopped and no future runs will start.",
+    "pausedFeedback": "“{{name}}” paused.",
+    "resumedFeedback": "“{{name}}” resumed.",
+    "toggleFailed": "Could not update “{{name}}”.",
+    "stats": {
+      "summary": "{{total}} total · {{active}} active · {{paused}} paused"
+    },
+    "filters": {
+      "label": "Filter workflows",
+      "all": "All",
+      "active": "Active",
+      "paused": "Paused",
+      "allCount": "All ({{count}})",
+      "activeCount": "Active ({{count}})",
+      "pausedCount": "Paused ({{count}})"
+    },
+    "unlinkedWarning": {
+      "message_one": "Uses {{services}}, which is not linked yet. Link it from the web app so it can run.",
+      "message_other": "Uses {{services}}, which are not linked yet. Link them from the web app so it can run.",
+      "conjunction": "and",
+      "viewServices": "View services"
+    }
+  },
+  "services": {
+    "title": "Services",
+    "subtitle": "Available services, actions, and reactions discovered dynamically from the server.",
+    "loading": "Loading services…",
+    "empty": "No services are available on this server yet.",
+    "loadFailed": "Could not load services.",
+    "retry": "Try again",
+    "linked": "Linked",
+    "notLinked": "Not linked",
+    "noAuthNeeded": "No account link needed",
+    "oauth2Badge": "OAuth2",
+    "linkedOn": "Linked on {{date}}",
+    "scopes": "Permissions: {{scopes}}",
+    "linkOnWebHint": "Link or unlink OAuth2 accounts from the web app.",
+    "actionsHeading": "Actions (Triggers)",
+    "reactionsHeading": "Reactions",
+    "noActions": "No trigger actions.",
+    "noReactions": "No reactions.",
+    "inputsCount_one": "{{count}} parameter",
+    "inputsCount_other": "{{count}} parameters"
+  },
+  "history": {
+    "title": "Execution history",
+    "stepsHeading": "Workflow steps",
+    "emptySteps": "No steps found for this workflow.",
+    "configHeading": "Configuration",
+    "noConfig": "No parameters configured.",
+    "runNow": "Run now",
+    "running": "Queueing…",
+    "triggered": "Run queued for “{{name}}”.",
+    "triggerFailed": "Could not queue a run.",
+    "runNowDisabledPaused": "Resume this workflow before running it.",
+    "runsHeading": "Recent runs",
+    "runsCount": "{{count}} shown",
+    "loadingRuns": "Loading execution history…",
+    "loadRunsError": "Could not load execution history.",
+    "emptyRunsTitle": "No runs yet",
+    "emptyRunsDescription": "Runs will appear here once this workflow is triggered. Pull down to refresh.",
+    "openRunHint": "Opens per-step execution details",
+    "runHeading": "Run details",
+    "loadingRunDetail": "Loading step details…",
+    "loadRunDetailError": "Could not load details for this run.",
+    "runId": "Run ID",
+    "createdAt": "Queued",
+    "startedAt": "Started",
+    "finishedAt": "Finished",
+    "duration": "Duration",
+    "notAvailable": "—",
+    "runError": "Run error",
+    "triggerPayload": "Trigger payload",
+    "emptyPayload": "No trigger payload recorded.",
+    "runStepsHeading": "Steps",
+    "runStepsCount": "{{count}} steps",
+    "emptyRunSteps": "No steps recorded for this run yet.",
+    "stepNumber": "Step {{index}}",
+    "attempt": "Attempt {{count}}",
+    "notExecuted": "Not executed",
+    "output": "Output",
+    "noOutput": "No output recorded.",
+    "stepError": "Step error",
+    "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
+    "runStatus": {
+      "PENDING": "Pending",
+      "RUNNING": "Running",
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "DEAD": "Dead"
+    },
+    "stepStatus": {
+      "PENDING": "Pending",
+      "RUNNING": "Running",
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped"
+    },
+    "nodeKind": {
+      "trigger": "Trigger",
+      "condition": "Condition",
+      "reaction": "Reaction"
+    },
+    "branch": {
+      "true": "True branch",
+      "false": "False branch"
+    }
   },
   "settings": {
     "title": "Settings",

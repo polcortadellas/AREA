@@ -1,3 +1,4 @@
+import type { About, LinkedService, Workflow } from '@area/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -10,6 +11,11 @@ import { WORKFLOWS_POLL_INTERVAL_MS } from './useWorkflows';
 import type { WorkflowSummary } from './WorkflowList';
 
 const SERVER_URL = 'http://10.0.2.2:8080';
+
+const emptyAbout: About = {
+  client: { host: '10.0.2.2' },
+  server: { schema_version: 1, current_time: 0, services: [] },
+};
 
 const workflows: WorkflowSummary[] = [
   {
@@ -34,11 +40,18 @@ const workflows: WorkflowSummary[] = [
  */
 function mockApi(...workflowResponses: Response[]) {
   let calls = 0;
-  globalThis.fetch = jest.fn(async (url: string) =>
-    url.endsWith('/workflows')
-      ? workflowResponses[Math.min(calls++, workflowResponses.length - 1)]
-      : jsonResponse(200, { id: 'u1', email: 'alice@example.com' }),
-  ) as jest.Mock;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith('/workflows')) {
+      return workflowResponses[Math.min(calls++, workflowResponses.length - 1)];
+    }
+    if (url.endsWith('/about.json')) {
+      return jsonResponse(200, emptyAbout);
+    }
+    if (url.endsWith('/services')) {
+      return jsonResponse(200, []);
+    }
+    return jsonResponse(200, { id: 'u1', email: 'alice@example.com' });
+  }) as jest.Mock;
 }
 
 afterEach(() => {
@@ -175,15 +188,18 @@ describe('WorkflowList', () => {
     jest.useFakeTimers({
       doNotFake: ['setTimeout', 'clearTimeout', 'nextTick', 'setImmediate'],
     });
-    let appStateListener: ((state: AppStateStatus) => void) | undefined;
+    const appStateListeners: Array<(state: AppStateStatus) => void> = [];
     jest
       .spyOn(AppState, 'addEventListener')
       .mockImplementation((type, listener) => {
         if (type === 'change') {
-          appStateListener = listener;
+          appStateListeners.push(listener);
         }
         return { remove: jest.fn() };
       });
+    const emitAppState = (state: AppStateStatus) => {
+      appStateListeners.forEach(listener => listener(state));
+    };
 
     const renamed: WorkflowSummary[] = [
       { ...workflows[0], name: 'Renamed from web' },
@@ -203,7 +219,7 @@ describe('WorkflowList', () => {
 
     // Backgrounding pauses polling.
     await act(async () => {
-      appStateListener?.('background');
+      emitAppState('background');
     });
     await act(async () => {
       jest.advanceTimersByTime(WORKFLOWS_POLL_INTERVAL_MS * 3);
@@ -212,7 +228,7 @@ describe('WorkflowList', () => {
 
     // Returning to foreground refreshes immediately.
     await act(async () => {
-      appStateListener?.('active');
+      emitAppState('active');
     });
     expect(
       await screen.findByLabelText('Renamed from web, Active'),
@@ -240,5 +256,161 @@ describe('WorkflowList', () => {
     expect(
       screen.queryByLabelText('Nightly digest, Paused'),
     ).not.toBeOnTheScreen();
+  });
+
+  it('toggles a workflow active/paused via PATCH and rolls back with an alert on failure', async () => {
+    let failPatch = false;
+    globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/workflows/wf-1') && init?.method === 'PATCH') {
+        if (failPatch) {
+          return jsonResponse(500, { error: 'internal_error' });
+        }
+        const patch = JSON.parse(String(init.body)) as { enabled: boolean };
+        const updated: Workflow = {
+          ...workflows[0],
+          enabled: patch.enabled,
+          nodes: [],
+          edges: [],
+        };
+        return jsonResponse(200, updated);
+      }
+      if (url.endsWith('/workflows')) {
+        return jsonResponse(200, workflows);
+      }
+      if (url.endsWith('/about.json')) {
+        return jsonResponse(200, emptyAbout);
+      }
+      if (url.endsWith('/services')) {
+        return jsonResponse(200, []);
+      }
+      return jsonResponse(200, { id: 'u1', email: 'alice@example.com' });
+    }) as jest.Mock;
+
+    await render(<App />);
+
+    const toggle = await screen.findByTestId('workflow-toggle-wf-1');
+    expect(toggle.props.value).toBe(true);
+
+    await fireEvent(toggle, 'valueChange', false);
+
+    expect(
+      await screen.findByText('“Echo every count” paused.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      `${SERVER_URL}/workflows/wf-1`,
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: false }),
+      }),
+    );
+
+    // Failed PATCH rolls back to the previous enabled state and shows an alert.
+    failPatch = true;
+    await fireEvent(
+      screen.getByTestId('workflow-toggle-wf-1'),
+      'valueChange',
+      true,
+    );
+
+    expect(
+      await screen.findByRole('alert', {
+        name: 'Could not update “Echo every count”.',
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+  });
+
+  it('filters workflows by All, Active, and Paused', async () => {
+    mockApi(jsonResponse(200, workflows));
+
+    await render(<App />);
+
+    expect(await screen.findByText('All (2)')).toBeOnTheScreen();
+    expect(screen.getByText('Active (1)')).toBeOnTheScreen();
+    expect(screen.getByText('Paused (1)')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('workflows-filter-active'));
+    expect(screen.getByLabelText('Echo every count, Active')).toBeOnTheScreen();
+    expect(
+      screen.queryByLabelText('Nightly digest, Paused'),
+    ).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('workflows-filter-paused'));
+    expect(screen.getByLabelText('Nightly digest, Paused')).toBeOnTheScreen();
+    expect(
+      screen.queryByLabelText('Echo every count, Active'),
+    ).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('workflows-filter-all'));
+    expect(screen.getByLabelText('Echo every count, Active')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nightly digest, Paused')).toBeOnTheScreen();
+  });
+
+  it('shows an unlinked-service warning when a workflow uses an unlinked OAuth2 service', async () => {
+    const githubAbout: About = {
+      client: { host: '10.0.2.2' },
+      server: {
+        schema_version: 1,
+        current_time: 0,
+        services: [
+          {
+            name: 'github',
+            description: 'GitHub',
+            oauth2: true,
+            actions: [
+              {
+                name: 'new_issue',
+                type: 'github.new_issue',
+                description: 'New issue',
+                inputs: [],
+                outputs: [],
+              },
+            ],
+            reactions: [],
+          },
+        ],
+      },
+    };
+    const linked: LinkedService[] = [];
+
+    globalThis.fetch = jest.fn(async (url: string) => {
+      if (url.endsWith('/workflows')) {
+        return jsonResponse(200, [workflows[0]]);
+      }
+      if (url.endsWith('/workflows/wf-1')) {
+        const detail: Workflow = {
+          ...workflows[0],
+          nodes: [
+            {
+              id: 'trigger',
+              kind: 'trigger',
+              type: 'github.new_issue',
+              config: {},
+            },
+          ],
+          edges: [],
+        };
+        return jsonResponse(200, detail);
+      }
+      if (url.endsWith('/about.json')) {
+        return jsonResponse(200, githubAbout);
+      }
+      if (url.endsWith('/services')) {
+        return jsonResponse(200, linked);
+      }
+      return jsonResponse(200, { id: 'u1', email: 'alice@example.com' });
+    }) as jest.Mock;
+
+    await render(<App />);
+
+    expect(
+      await screen.findByTestId('workflow-unlinked-wf-1'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Uses github, which is not linked yet. Link it from the web app so it can run.',
+      ),
+    ).toBeOnTheScreen();
   });
 });

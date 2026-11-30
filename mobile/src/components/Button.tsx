@@ -6,6 +6,8 @@ type Props = {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
+  tone?: 'primary' | 'danger';
+  compact?: boolean;
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
@@ -16,6 +18,8 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  tone = 'primary',
+  compact = false,
   disabled = false,
   busy = false,
   accessibilityHint,
@@ -24,7 +28,8 @@ export function Button({
   const { colors } = useTheme();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
-  const fg = primary ? colors.onPrimary : colors.primary;
+  const accent = tone === 'danger' ? colors.danger : colors.primary;
+  const fg = primary ? colors.onPrimary : accent;
 
   return (
     <Pressable
@@ -35,17 +40,22 @@ export function Button({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy }}
-      android_ripple={{ color: primary ? colors.onPrimary : colors.primary }}
+      android_ripple={{ color: primary ? colors.onPrimary : accent }}
       style={({ pressed }) => [
         styles.base,
+        compact && styles.compact,
         primary
-          ? { backgroundColor: colors.primary }
-          : { borderColor: colors.primary, borderWidth: 2 },
+          ? { backgroundColor: accent }
+          : { borderColor: accent, borderWidth: compact ? 1.5 : 2 },
         (pressed || inactive) && styles.dimmed,
       ]}
     >
       {busy ? <ActivityIndicator color={fg} /> : null}
-      <Text style={[styles.label, { color: fg }]}>{label}</Text>
+      <Text
+        style={[styles.label, compact && styles.compactLabel, { color: fg }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -60,6 +70,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
+  compact: {
+    paddingHorizontal: spacing.sm + spacing.xs,
+    flexGrow: 1,
+  },
   label: { fontSize: fontSize.body, fontWeight: '600' },
+  compactLabel: { fontSize: fontSize.small },
   dimmed: { opacity: 0.7 },
 });
