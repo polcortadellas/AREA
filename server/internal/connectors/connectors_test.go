@@ -8,14 +8,14 @@ import (
 
 func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
-	Register(r)
+	Register(r, nil)
 
 	for _, id := range []string{"dummy.counter", "github.new_issue", "timer.every_interval"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
 	}
-	for _, id := range []string{"dummy.echo", "discord.send_message", "discord.create_forum_thread", "github.create_comment"} {
+	for _, id := range []string{"dummy.echo", "discord.send_message", "discord.create_forum_thread", "github.create_comment", "email.send"} {
 		if _, ok := r.Reaction(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
@@ -25,7 +25,7 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 // The web client offers to link the services that /about.json marks as OAuth2.
 func TestOAuthServicesAreMarked(t *testing.T) {
 	r := node.NewRegistry()
-	Register(r)
+	Register(r, nil)
 
 	oauth := map[string]bool{}
 	for _, s := range r.Services() {
@@ -34,14 +34,14 @@ func TestOAuthServicesAreMarked(t *testing.T) {
 	if !oauth["github"] {
 		t.Error("github is not registered as an OAuth2 service")
 	}
-	if oauth["discord"] || oauth["dummy"] || oauth["timer"] {
+	if oauth["discord"] || oauth["dummy"] || oauth["timer"] || oauth["email"] {
 		t.Error("only services that need a linked account should be marked OAuth2")
 	}
 }
 
 func TestEveryNodeIsDescribed(t *testing.T) {
 	r := node.NewRegistry()
-	Register(r)
+	Register(r, nil)
 
 	for _, s := range r.Services() {
 		if s.Description == "" {

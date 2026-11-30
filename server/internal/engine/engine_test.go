@@ -161,7 +161,7 @@ func steps(t *testing.T, pool *pgxpool.Pool, run uuid.UUID) map[string]stepRow {
 func TestEngineRoutesBothBranches(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
-	connectors.Register(reg)
+	connectors.Register(reg, nil)
 	e := engine.New(pool, reg)
 	d := demoWorkflow(t, pool)
 
@@ -207,7 +207,7 @@ func TestEngineRoutesBothBranches(t *testing.T) {
 func TestEngineRoutesNestedConditions(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
-	connectors.Register(reg)
+	connectors.Register(reg, nil)
 	e := engine.New(pool, reg)
 	d := demoWorkflow(t, pool)
 	inner := addNode(t, pool, d.workflow, node.KindCondition, "compare", node.Values{"left": "{{ trigger.count }}", "op": "greater_than", "right": "10"})
@@ -245,7 +245,7 @@ func TestEngineRoutesNestedConditions(t *testing.T) {
 func TestEngineFailsOnMissingRequiredKey(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
-	connectors.Register(reg)
+	connectors.Register(reg, nil)
 	d := demoWorkflow(t, pool)
 
 	// dummy.counter declares count as required, so the condition cannot be evaluated.

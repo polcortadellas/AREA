@@ -90,7 +90,7 @@ func runWorker(ctx context.Context) error {
 	}
 
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, smtpSender())
 	exec := engine.New(pool, registry)
 	exec.Credentials = tokenSource(pool, redisClient)
 	hostname, _ := os.Hostname()
@@ -124,7 +124,7 @@ func runScheduler(ctx context.Context) error {
 	defer func() { _ = redisClient.Close() }()
 
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, smtpSender())
 
 	s := scheduler.New(pool, registry, queue.NewStreams(redisClient))
 	s.Credentials = tokenSource(pool, redisClient)
@@ -162,10 +162,7 @@ func runAPI(ctx context.Context, addr string) error {
 	if err != nil {
 		return err
 	}
-	sender := mail.SMTP{
-		Addr: net.JoinHostPort(envOr("SMTP_HOST", "localhost"), envOr("SMTP_PORT", "1025")),
-		From: envOr("SMTP_FROM", "AREA <no-reply@area.local>"),
-	}
+	sender := smtpSender()
 	webBaseURL := envOr("WEB_BASE_URL", "http://localhost:8081")
 	authSvc, err := auth.NewService(pool, tokens, sender, webBaseURL)
 	if err != nil {
@@ -196,7 +193,7 @@ func runAPI(ctx context.Context, addr string) error {
 	}()
 
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, sender)
 
 	handler, _ := newAPIHandler(apiDeps{
 		pool:        pool,
@@ -231,6 +228,13 @@ func runAPI(ctx context.Context, addr string) error {
 		return err
 	}
 	return nil
+}
+
+func smtpSender() mail.SMTP {
+	return mail.SMTP{
+		Addr: net.JoinHostPort(envOr("SMTP_HOST", "localhost"), envOr("SMTP_PORT", "1025")),
+		From: envOr("SMTP_FROM", "AREA <no-reply@area.local>"),
+	}
 }
 
 func envOr(key, fallback string) string {
