@@ -43,7 +43,6 @@ func (t *Tokens) Issue(userID uuid.UUID) (string, time.Duration, error) {
 	return signed, t.ttl, err
 }
 
-// Parse validates the signature, algorithm, issuer and expiry and returns the user ID.
 func (t *Tokens) Parse(token string) (uuid.UUID, error) {
 	var claims jwt.RegisteredClaims
 	_, err := jwt.ParseWithClaims(token, &claims,

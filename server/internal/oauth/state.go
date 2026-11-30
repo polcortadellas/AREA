@@ -26,7 +26,6 @@ const (
 
 var errInvalidState = errors.New("missing, unknown or expired state")
 
-// pendingLink is what authorize remembers until the provider calls back.
 type pendingLink struct {
 	UserID   uuid.UUID `json:"user_id"`
 	Service  string    `json:"service"`
@@ -52,7 +51,6 @@ func randomToken() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// pendingKey points to the user's current attempt for a service.
 func pendingKey(userID uuid.UUID, service string) string {
 	return "oauth:pending:" + userID.String() + ":" + service
 }

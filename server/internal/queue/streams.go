@@ -1,4 +1,3 @@
-// Package queue publishes runs to Redis Streams for the workers (ADR 0003).
 package queue
 
 import (

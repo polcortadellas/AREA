@@ -47,10 +47,6 @@ export function extractReferencedFields(message: string): string[] {
   return [...fields];
 }
 
-/**
- * Maps an API failure (including HTTP 422 `invalid_workflow` problems) to
- * step-level, field-level and workflow-level errors.
- */
 export function extractWorkflowProblems(
   error: unknown,
   knownNodeIds: ReadonlySet<string>,

@@ -22,7 +22,6 @@ const (
 
 var errMalformedHash = errors.New("malformed argon2id hash")
 
-// HashPassword returns a PHC-formatted Argon2id hash with a random salt.
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {

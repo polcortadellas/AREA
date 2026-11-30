@@ -12,9 +12,7 @@ import { readItem, storageKeys, writeItem } from '../../storage/storage';
 import { parseServerUrl } from './serverUrl';
 
 type ServerConfig = {
-  /** Base URL of the AREA API, or null until the user has chosen one. */
   serverUrl: string | null;
-  /** False while the saved address is being read from the device. */
   loaded: boolean;
   /** Persists a new base URL (already validated with parseServerUrl). */
   saveServerUrl: (url: string) => Promise<boolean>;

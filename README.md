@@ -12,7 +12,12 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 - [Architecture](docs/ARCHITECTURE.md) (as built, v2; the plan is [v1](docs/ARCHITECTURE-v1.md))
 - [Project plan and WBS](planning/project-wbs.md) (management method in section 2) and the [board](planning/board-project.md)
 - Architecture decision records: [`docs/adr/`](docs/adr/)
-- Exported versions (Word): [architecture](planning/AREA_System_Architecture_and_Options_Evaluation.docx), [features](planning/AREA_Feature_Prioritisation_and_Catalogue_Selection.docx), [plan and WBS](planning/AREA_Milestone_1_Project_Plan_and_WBS.docx)
+- Milestone 1 snapshot in Word, frozen and not updated (the Markdown files above are the current versions): [architecture](planning/AREA_System_Architecture_and_Options_Evaluation.docx), [features](planning/AREA_Feature_Prioritisation_and_Catalogue_Selection.docx), [plan and WBS](planning/AREA_Milestone_1_Project_Plan_and_WBS.docx)
+
+## Milestone 2 deliverables
+
+- [Updated plan, change analysis and catalogue lock](planning/M-25-plan-update-and-change-analysis.md)
+- [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
 
 ## Repository layout
 
@@ -46,7 +51,7 @@ Requirements: Docker with Docker Compose v2.
 
 ```bash
 make env                  # creates .env from .env.example with random secrets
-docker compose up --build #or with -d for the detatch
+docker compose up --build # add -d to run it in the background
 ```
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
@@ -71,6 +76,7 @@ make up-back   # server roles and infrastructure only, skips the Android APK bui
 make up-front  # up-back plus the web client
 make logs      # follow the logs of every container
 make down      # stop the stack (data volumes are kept)
+docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
 
 ## Testing
@@ -83,7 +89,3 @@ make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
 
 The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.
-
-## License
-
-Add the license here.

@@ -100,8 +100,6 @@ func runWorker(ctx context.Context) error {
 	return w.Run(ctx, concurrency)
 }
 
-// tokenSource hands the nodes of OAuth2 services the token of the workflow's
-// owner, refreshing it first when it is about to expire.
 func tokenSource(pool *pgxpool.Pool, redisClient *redis.Client) *oauth.Service {
 	apiBaseURL := envOr("API_BASE_URL", "http://localhost:8080")
 	return oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), envOr("WEB_BASE_URL", "http://localhost:8081"), apiBaseURL)

@@ -7,7 +7,6 @@ type Props = {
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
-  /** Shows a spinner and tells screen readers the action is in progress. */
   busy?: boolean;
   accessibilityHint?: string;
   testID?: string;

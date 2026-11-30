@@ -1,6 +1,5 @@
 export const apiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
-/** Error thrown for any non-2xx response; `body` holds the parsed JSON error (e.g. HTTP 422 details), or the raw text if it isn't JSON. */
 export class ApiError<TBody = unknown> extends Error {
   readonly status: number;
   readonly body: TBody;

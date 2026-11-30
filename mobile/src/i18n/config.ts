@@ -29,7 +29,6 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-/** Applies the language saved by the user, if any. */
 export async function restoreLanguage(): Promise<void> {
   const saved = await readItem(storageKeys.language);
   if (isLanguage(saved) && saved !== i18n.language) {

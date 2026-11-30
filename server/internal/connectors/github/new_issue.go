@@ -15,7 +15,6 @@ import (
 // workflow does not fire for the issues that already exist.
 type NewIssue struct {
 	node.NoWebhook
-	// Nil uses http.DefaultTransport; tests point it at a local server.
 	Transport http.RoundTripper
 }
 

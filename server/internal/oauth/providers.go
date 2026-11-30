@@ -10,8 +10,7 @@ import (
 )
 
 type Provider struct {
-	Config oauth2.Config
-	// AuthParams are added to the consent URL.
+	Config     oauth2.Config
 	AuthParams []oauth2.AuthCodeOption
 }
 

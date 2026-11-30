@@ -1,4 +1,3 @@
-// Package db holds the PostgreSQL schema migrations and the code that applies them.
 package db
 
 import (

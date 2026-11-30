@@ -13,7 +13,6 @@ function Loading() {
   );
 }
 
-/** Wraps routes that need a logged-in user; others are sent to /login and brought back after. */
 export function RequireAuth() {
   const { data: user, isPending } = useCurrentUser();
   const { pathname, search } = useLocation();
@@ -28,7 +27,6 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** Wraps /login and /register: a logged-in user goes straight to where they were heading. */
 export function GuestOnly() {
   const { data: user, isPending } = useCurrentUser();
   const [searchParams] = useSearchParams();

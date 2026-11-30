@@ -2,7 +2,7 @@
 
 Milestone 2 | State of `dev` on 2026-11-28 | The Milestone 1 plan, with the options that were compared, is kept unchanged in [ARCHITECTURE-v1.md](ARCHITECTURE-v1.md).
 
-The decision from v1 holds: a modular monolith with the run table as an outbox and Redis Streams as the broker ([ADR 0003](adr/0003-workflow-engine-broker.md)). This document describes what was built on that decision. Section 8 lists where it differs from the plan and why.
+The decision from v1 holds: a modular monolith with the run table as an outbox and Redis Streams as the broker ([ADR 0003](adr/0003-workflow-engine-broker.md)). Here we describe what we built on that decision. Section 8 lists where it differs from the plan and why.
 
 ## 1. Overview
 
@@ -217,7 +217,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 |---|---|---|---|
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
 | Google OIDC sign-in with account linking on `email_verified` | Sign-in is email and password with email verification. Google and GitHub are only linked as services for their APIs | Local accounts were enough for the MVP, and linking was needed first by connectors | OIDC sign-in in the final plan |
-| Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | Encryption was moved to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
+| Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
 | Bounded retries with backoff, then a DLQ, then replay | The first failure is final: run `FAILED`, the rest `SKIPPED`. `run_steps.attempt` and `idempotency_key` are stored, and the `DEAD` status exists in the schema | Retries need the DLQ and replay to be safe. All three are planned together | F-04, F-05, F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
 | Each run walks a DAG | A tree: one trigger, at most one condition, no empty branch, no node with two parents | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |

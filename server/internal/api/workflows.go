@@ -1,4 +1,3 @@
-// Package api holds the HTTP handlers of the api role.
 package api
 
 import (
@@ -72,7 +71,6 @@ type runDetail struct {
 	Steps []stepOut `json:"steps"`
 }
 
-// querier is a pool or a transaction.
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -450,7 +448,6 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, boo
 	return id, true
 }
 
-// orEmptyList keeps empty lists as [] in JSON instead of null.
 func orEmptyList[T any](s []T) []T {
 	if s == nil {
 		return []T{}

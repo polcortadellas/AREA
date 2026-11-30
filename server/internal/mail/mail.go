@@ -1,4 +1,3 @@
-// Package mail sends plain-text e-mails over SMTP (Mailpit in development).
 package mail
 
 import (

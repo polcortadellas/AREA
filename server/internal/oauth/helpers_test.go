@@ -213,7 +213,6 @@ func (e *testEnv) do(t *testing.T, method, target, session string, cookies ...*h
 	return rec
 }
 
-// authorize starts linking and returns the consent URL and the binding cookie.
 func (e *testEnv) authorize(t *testing.T, service string) (*url.URL, *http.Cookie) {
 	t.Helper()
 	rec := e.do(t, http.MethodPost, "/services/"+service+"/authorize", e.session)
@@ -238,7 +237,6 @@ func (e *testEnv) callback(t *testing.T, service string, q url.Values, cookies .
 	return e.do(t, http.MethodGet, "/services/"+service+"/callback?"+q.Encode(), "", cookies...)
 }
 
-// link runs the whole consent flow for service.
 func (e *testEnv) link(t *testing.T, service string) {
 	t.Helper()
 	consent, binding := e.authorize(t, service)

@@ -161,7 +161,6 @@ describe('WorkflowBuilderPage', () => {
     const nameInput = await screen.findByLabelText('Workflow name');
     await user.type(nameInput, 'GitHub issue router');
 
-    // 1. Configure Trigger: github -> new_issue
     const triggerStep = screen.getByTestId('step-start');
     await user.selectOptions(
       within(triggerStep).getByLabelText('Service'),
@@ -169,7 +168,6 @@ describe('WorkflowBuilderPage', () => {
     );
     await user.type(within(triggerStep).getByLabelText('repo'), 'owner/area');
 
-    // 2. Add Condition (If / Else) and map {{ trigger.number }} > 10
     await user.click(
       screen.getByRole('button', { name: 'Add condition (If / Else)' }),
     );
@@ -187,7 +185,6 @@ describe('WorkflowBuilderPage', () => {
       '10',
     );
 
-    // 3. Configure True branch: true_1 (dummy.echo) -> true_2 (discord.send_message)
     const trueStep1 = screen.getByTestId('step-true_1');
     await user.type(within(trueStep1).getByLabelText('message'), 'Issue');
     await user.selectOptions(
@@ -216,7 +213,6 @@ describe('WorkflowBuilderPage', () => {
       '{{ true_1.message }}',
     );
 
-    // 4. Configure False branch: false_1 (github.create_comment)
     const falseStep1 = screen.getByTestId('step-false_1');
     await user.selectOptions(
       within(falseStep1).getByLabelText('Service'),
@@ -297,7 +293,6 @@ describe('WorkflowBuilderPage', () => {
     const nameInput = await screen.findByLabelText('Workflow name');
     await user.type(nameInput, 'Broken key reference');
 
-    // Add a second reaction and put an undeclared {{ trigger.nope }} key in reaction_2
     const reaction1 = screen.getByTestId('step-reaction_1');
     await user.selectOptions(
       within(reaction1).getByLabelText('Insert output key into message'),
@@ -312,7 +307,6 @@ describe('WorkflowBuilderPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    // The HTTP 422 error appears inline inside reaction_2, not on trigger or reaction_1
     const stepAlert = await within(reaction2).findByRole('alert');
     expect(stepAlert).toHaveTextContent(
       '"message": node "trigger" does not declare output "nope"',
@@ -344,7 +338,6 @@ describe('WorkflowBuilderPage', () => {
     const trueStep = screen.getByTestId('step-true_1');
     await user.type(within(trueStep).getByLabelText('message'), 'ok');
 
-    // Remove the only reaction on the False branch and submit
     const falseBranch = screen.getByTestId('branch-false');
     await user.click(
       within(falseBranch).getByRole('button', { name: /Remove reaction/ }),

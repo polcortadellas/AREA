@@ -1,6 +1,5 @@
 import { ApiError } from '@/shared/api/http';
 
-/** Maps a dashboard API error to an i18n message key. */
 export function dashboardErrorKey(error: unknown) {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError

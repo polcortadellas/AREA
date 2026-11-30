@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/** Every key the app persists on the device lives here. */
 export const storageKeys = {
   serverUrl: 'area.serverUrl',
   language: 'area.lang',

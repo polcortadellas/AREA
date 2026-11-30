@@ -10,7 +10,6 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
-// inbox is a trigger of an OAuth2 service that records the token it polled with.
 type inbox struct {
 	node.NoWebhook
 	got *[]string
@@ -77,7 +76,7 @@ func TestTriggerPollsWithTheOwnersToken(t *testing.T) {
 		t.Error("the skipped workflow should be remembered so it is logged once")
 	}
 
-	s.Credentials = ownerTokens{owner: "new-token"} // linked again
+	s.Credentials = ownerTokens{owner: "new-token"}
 	s.pollAll(ctx)
 	if len(got) != 2 || got[1] != "new-token" || s.noCredentials[workflow] {
 		t.Errorf("after linking again: polled with %v, remembered %v", got, s.noCredentials[workflow])

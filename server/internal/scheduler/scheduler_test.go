@@ -18,7 +18,6 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
-// testPool returns a pool on a fresh, migrated database that is dropped after the test.
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	base := os.Getenv("DATABASE_URL")
@@ -138,7 +137,7 @@ func TestSameEventTwiceMakesOneRun(t *testing.T) {
 	if !s.tryLead(ctx) {
 		t.Fatal("scheduler should take the free lock")
 	}
-	s.pollAll(ctx) // reads event "1"
+	s.pollAll(ctx)
 	// A cursor that was never saved, e.g. a crash: the next poll reads event "1" again.
 	if _, err := pool.Exec(ctx, `UPDATE workflows SET poll_cursor = NULL WHERE id = $1`, workflowID); err != nil {
 		t.Fatal(err)

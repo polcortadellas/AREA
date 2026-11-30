@@ -128,7 +128,6 @@ func newClient(t *testing.T, pool *pgxpool.Pool, user uuid.UUID) *client {
 	return &client{t: t, mux: mux, toks: toks, user: user}
 }
 
-// do sends the request and decodes a JSON answer into out when out is not nil.
 func (c *client) do(method, path, body string, out any) int {
 	c.t.Helper()
 	req := httptest.NewRequestWithContext(c.t.Context(), method, path, strings.NewReader(body))
