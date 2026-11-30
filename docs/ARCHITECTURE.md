@@ -96,7 +96,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 
 `registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
 
-- A node of a service without `OAuth2` (Discord, timer, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
+- A node of a service without `OAuth2` (Discord, timer, email, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
 - A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
@@ -143,11 +143,13 @@ A condition can come after reactions, and a branch can hold another condition, s
 | `discord` | no | — | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated) | `create_comment` |
 | `timer` | no | `every_interval` | — |
+| `email` | no | — | `send` |
 
 Outbound calls are guarded:
 
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
 
 ## 5. Sessions and the clients
 
@@ -200,7 +202,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Scheduler poll interval (`SCHEDULER_POLL_EVERY`) | 30 s | Fresh enough for a demo, well under GitHub's rate limit |
 | One `Poll` call (`pollTimeout`) | 30 s | One slow service cannot hold up every other workflow |
 | GitHub, Discord and OAuth provider HTTP clients | 10 s | An external API that does not answer fails the step instead of blocking a worker |
-| SMTP send (`mail`) | 10 s | A hung mail server cannot block register or verify-email |
+| SMTP send (`mail`), for register, verify-email and `email.send` | 10 s | A hung mail server cannot block a request, and fails the workflow step instead of blocking a worker |
 | Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
 | Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
 | Worker run execution | no deadline (`WithoutCancel`) | A claimed run finishes even while the worker stops; each external call inside it is bounded by its client's 10 s |
