@@ -20,6 +20,7 @@ func Register(r *node.Registry) {
 
 	r.RegisterService(github.Service)
 	r.RegisterTrigger(github.NewIssue{})
+	r.RegisterTrigger(github.NewPR{})
 	r.RegisterReaction(github.CreateComment{})
 
 	r.RegisterService(timer.Service)
