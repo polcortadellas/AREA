@@ -7,7 +7,7 @@ import {
   buildUpstreamOutputs,
   reactionServices,
   triggerServices,
-} from './catalogue';
+} from '@area/shared';
 import { extractWorkflowProblems } from './errors';
 import {
   activeNodeIds,

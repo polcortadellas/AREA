@@ -13,7 +13,7 @@ import {
   findServiceByNodeType,
   reactionServices,
   triggerServices,
-} from './catalogue';
+} from '@area/shared';
 
 export const CONDITION_OPERATORS = [
   'equal',

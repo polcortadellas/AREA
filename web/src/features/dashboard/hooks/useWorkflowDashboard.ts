@@ -4,7 +4,7 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   findUnlinkedWorkflowServices,
   unlinkedOAuth2Services,
-} from '@/features/services';
+} from '@area/shared';
 import {
   getGetWorkflowQueryKey,
   getGetWorkflowQueryOptions,

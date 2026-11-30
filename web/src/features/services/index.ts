@@ -3,5 +3,5 @@ export {
   findServiceNameForNode,
   findUnlinkedWorkflowServices,
   unlinkedOAuth2Services,
-} from './lib/unlinked';
+} from '@area/shared';
 export { servicesRoutes } from './routes';

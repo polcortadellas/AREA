@@ -4,7 +4,7 @@ import {
   findNodeByType,
   findServiceByName,
   triggerServices,
-} from '@/features/builder/lib/catalogue';
+} from '@area/shared';
 import type { DraftTrigger } from '@/features/builder/lib/workflowGraph';
 import type { About } from '@area/shared';
 import { cn } from '@/shared/lib/utils';

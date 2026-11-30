@@ -13,7 +13,7 @@ import {
   findServiceByName,
   reactionServices,
   triggerServices,
-} from '@/features/builder/lib/catalogue';
+} from '@area/shared';
 import {
   emptyWorkflowErrors,
   extractWorkflowProblems,
