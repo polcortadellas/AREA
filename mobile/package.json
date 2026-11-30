@@ -3,9 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
+    "android": "react-native run-android --port 8082",
     "lint": "eslint . --max-warnings 0",
-    "start": "react-native start",
+    "start": "react-native start --port 8082",
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
