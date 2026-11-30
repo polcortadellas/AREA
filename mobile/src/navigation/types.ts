@@ -4,6 +4,7 @@ export type RootStackParamList = {
   ServerSetup: undefined;
   Login: undefined;
   Home: undefined;
+  Services: undefined;
   Settings: undefined;
 };
 

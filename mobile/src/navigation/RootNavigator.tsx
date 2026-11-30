@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { LoginScreen, useAuth } from '../features/auth';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
+import { ServicesScreen } from '../features/services';
 import { useTheme } from '../theme/theme';
 import type { RootStackParamList } from './types';
 
@@ -66,6 +67,11 @@ export function RootNavigator() {
               name="Home"
               component={HomeScreen}
               options={{ title: t('home.title') }}
+            />
+            <Stack.Screen
+              name="Services"
+              component={ServicesScreen}
+              options={{ title: t('nav.services') }}
             />
             <Stack.Screen
               name="Settings"

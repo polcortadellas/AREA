@@ -74,7 +74,13 @@ export function HomeScreen({ navigation }: RootScreenProps<'Home'>) {
         ) : null}
         <View style={styles.actions}>
           <Button
+            testID="home-open-services"
+            label={t('home.openServices')}
+            onPress={() => navigation.navigate('Services')}
+          />
+          <Button
             testID="home-open-settings"
+            variant="secondary"
             label={t('home.openSettings')}
             onPress={() => navigation.navigate('Settings')}
           />
