@@ -114,7 +114,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [server, web]
+        include:
+          - app: server
+            context: ./server
+            dockerfile: ./server/Dockerfile
+          - app: web
+            context: .
+            dockerfile: ./web/Dockerfile
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t area-${{ matrix.app }} ./${{ matrix.app }}
+      - run: docker build -t area-${{ matrix.app }} -f ${{ matrix.dockerfile }} ${{ matrix.context }}

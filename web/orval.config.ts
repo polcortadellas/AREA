@@ -13,7 +13,7 @@ export default defineConfig({
     output: {
       mode: 'tags-split',
       target: 'src/shared/api/generated',
-      schemas: 'src/shared/api/generated/model',
+      schemas: '../shared/src/model',
       client: 'react-query',
       httpClient: 'fetch',
       mock: true,

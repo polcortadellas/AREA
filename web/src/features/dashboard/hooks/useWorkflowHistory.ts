@@ -3,7 +3,7 @@ import {
   useGetWorkflow,
   useListWorkflows,
 } from '@/shared/api/generated/workflows/workflows';
-import type { RunStatus, WorkflowSummary } from '@/shared/api/generated/model';
+import type { RunStatus, WorkflowSummary } from '@area/shared';
 
 const ACTIVE_RUN_STATUSES = new Set<RunStatus>(['PENDING', 'RUNNING']);
 const POLL_INTERVAL_MS = 3000;

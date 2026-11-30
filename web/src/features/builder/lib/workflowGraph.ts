@@ -6,7 +6,7 @@ import type {
   WorkflowInput,
   WorkflowNode,
   WorkflowNodeConfig,
-} from '@/shared/api/generated/model';
+} from '@area/shared';
 import {
   defaultInputValues,
   findNodeByType,

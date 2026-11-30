@@ -1,8 +1,4 @@
-import type {
-  RunStep,
-  Workflow,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
+import type { RunStep, Workflow, WorkflowNode } from '@area/shared';
 
 export function formatDateTime(
   iso: string | null | undefined,

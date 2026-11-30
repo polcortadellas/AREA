@@ -19,7 +19,7 @@ import {
 } from '@/shared/api/generated/runs/runs';
 import { useListServices } from '@/shared/api/generated/services/services';
 import { useGetAbout } from '@/shared/api/generated/system/system';
-import type { Workflow, WorkflowSummary } from '@/shared/api/generated/model';
+import type { Workflow, WorkflowSummary } from '@area/shared';
 
 export function useWorkflowsList() {
   return useListWorkflows();

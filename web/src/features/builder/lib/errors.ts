@@ -1,4 +1,4 @@
-import type { WorkflowValidationError } from '@/shared/api/generated/model';
+import type { WorkflowValidationError } from '@area/shared';
 import { ApiError } from '@/shared/api/http';
 
 export type BuilderErrorBannerKey =

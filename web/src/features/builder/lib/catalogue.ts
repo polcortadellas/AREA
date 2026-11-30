@@ -1,9 +1,4 @@
-import type {
-  About,
-  AboutNode,
-  AboutService,
-  Field,
-} from '@/shared/api/generated/model';
+import type { About, AboutNode, AboutService, Field } from '@area/shared';
 
 export type UpstreamOutputOption = {
   token: string;

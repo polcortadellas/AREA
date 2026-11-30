@@ -1,15 +1,10 @@
+import type { Token, User } from '@area/shared';
+
 import { ApiError, NetworkError, apiFetch } from '../../api/client';
 
-export type LoginResponse = {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-};
+export type LoginResponse = Token;
 
-export type CurrentUser = {
-  id: string;
-  email: string;
-};
+export type CurrentUser = User;
 
 /** Thrown when the Android Keystore cannot persist the access token. */
 export class TokenStorageError extends Error {

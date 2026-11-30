@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { About, LinkedService } from '@/shared/api/generated/model';
+import type { About, LinkedService } from '@area/shared';
 import {
   findUnlinkedWorkflowServices,
   unlinkedOAuth2Services,

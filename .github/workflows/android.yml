@@ -5,11 +5,13 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "shared/**"
       - ".github/workflows/android.yml"
   push:
     branches: [main]
     paths:
       - "mobile/**"
+      - "shared/**"
 
 permissions:
   contents: read
@@ -20,4 +22,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t area-android-builder ./mobile
+      - run: docker build -t area-android-builder -f ./mobile/Dockerfile .

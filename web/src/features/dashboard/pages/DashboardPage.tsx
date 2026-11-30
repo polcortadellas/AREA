@@ -3,7 +3,7 @@ import { Plus, RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { WorkflowSummary } from '@/shared/api/generated/model';
+import type { WorkflowSummary } from '@area/shared';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';

@@ -33,7 +33,7 @@ import type {
   Run,
   RunAccepted,
   RunDetail
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import {
   getGetRunResponseMock,

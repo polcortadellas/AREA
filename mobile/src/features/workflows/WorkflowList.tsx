@@ -1,3 +1,4 @@
+import type { WorkflowSummary } from '@area/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -7,14 +8,7 @@ import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import { fontSize, spacing, useTheme } from '../../theme/theme';
 
-/** Item of `GET /workflows` (OpenAPI `WorkflowSummary`). */
-export type WorkflowSummary = {
-  id: string;
-  name: string;
-  enabled: boolean;
-  created_at: string;
-  updated_at: string;
-};
+export type { WorkflowSummary };
 
 type WorkflowListProps = {
   state: QueryState<WorkflowSummary[]>;

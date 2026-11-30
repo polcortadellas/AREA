@@ -1,10 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type {
-  RunDetail,
-  Workflow,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
+import type { RunDetail, Workflow, WorkflowNode } from '@area/shared';
 import {
   formatDateTime,
   formatDuration,

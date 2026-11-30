@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { Run } from '@/shared/api/generated/model';
+import type { Run } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 import { formatDateTime, formatDuration, shortId } from '../lib/format';
 import { RunStatusBadge } from './StatusBadge';

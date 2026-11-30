@@ -17,16 +17,17 @@ RUN mkdir -p $ANDROID_HOME/cmdline-tools \
     && rm /tmp/tools.zip \
     && yes | sdkmanager --licenses > /dev/null
 
-WORKDIR /app
+WORKDIR /repo/mobile
 
 # Dependencies
-COPY package.json package-lock.json ./
+COPY mobile/package.json mobile/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY android ./android
+COPY mobile/android ./android
 RUN cd android && ./gradlew help --no-daemon -q
 
 # Build (arm64 for phones, x86_64 for emulators)
-COPY . .
+COPY shared /repo/shared
+COPY mobile ./
 RUN cd android \
     && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64 \
     && cp app/build/outputs/apk/release/app-release.apk /opt/AREA.apk

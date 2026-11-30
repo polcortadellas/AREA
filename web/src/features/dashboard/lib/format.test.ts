@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunStep, Workflow } from '@/shared/api/generated/model';
+import type { RunStep, Workflow } from '@area/shared';
 import {
   formatDateTime,
   formatDuration,

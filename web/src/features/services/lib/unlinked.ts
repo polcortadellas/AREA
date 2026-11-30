@@ -1,8 +1,4 @@
-import type {
-  About,
-  LinkedService,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
+import type { About, LinkedService, WorkflowNode } from '@area/shared';
 
 /**
  * Returns the names of services that require OAuth2 in `/about.json` and are

@@ -36,7 +36,7 @@ import type {
   TokenResponse,
   User,
   VerifyEmailRequest
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import {
   getGetMeResponseMock,

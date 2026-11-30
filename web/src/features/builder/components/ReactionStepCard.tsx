@@ -7,7 +7,7 @@ import {
   type UpstreamOutputOption,
 } from '@/features/builder/lib/catalogue';
 import type { DraftReaction } from '@/features/builder/lib/workflowGraph';
-import type { About } from '@/shared/api/generated/model';
+import type { About } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
