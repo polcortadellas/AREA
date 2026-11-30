@@ -1,7 +1,7 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets format format-server format-web format-mobile env up up-back up-front down logs generate
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets format format-server format-web format-mobile env up up-back up-front down logs generate android
 
 # Docker Compose
 env:
@@ -28,6 +28,24 @@ up-front:
 
 down:
 	docker compose down
+
+# Backend + Android emulator + debug app with Metro (hot reload) in the foreground.
+# Metro runs on 8082 (see mobile/package.json) because the web app uses 8081.
+ANDROID_HOME ?= $(HOME)/Android/Sdk
+AVD ?= area
+EMULATOR_LOG = /tmp/area-emulator.log
+android: export ANDROID_HOME := $(ANDROID_HOME)
+android: export PATH := $(ANDROID_HOME)/platform-tools:$(ANDROID_HOME)/emulator:$(PATH)
+android: up-back
+	@if ! adb get-state >/dev/null 2>&1; then \
+		echo "Booting emulator $(AVD) (log: $(EMULATOR_LOG))"; \
+		setsid emulator -avd $(AVD) >$(EMULATOR_LOG) 2>&1 & pid=$$!; \
+		until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do \
+			kill -0 $$pid 2>/dev/null || { echo "Emulator failed to start:"; tail -n 5 $(EMULATOR_LOG); exit 1; }; \
+			sleep 2; \
+		done; \
+	fi
+	cd mobile && { npm start & npm run android -- --no-packager; wait; }
 
 logs:
 	docker compose logs -f

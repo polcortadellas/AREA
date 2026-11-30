@@ -33,9 +33,18 @@
   "home": {
     "title": "AREA",
     "serverLabel": "Servidor",
-    "workflowsPlaceholder": "Tus flujos de trabajo aparecerán aquí.",
     "openSettings": "Ajustes del servidor",
     "retry": "Volver a comprobar"
+  },
+  "workflows": {
+    "title": "Flujos de trabajo",
+    "loading": "Cargando tus flujos de trabajo…",
+    "empty": "Aún no tienes flujos de trabajo. Crea uno desde la aplicación web.",
+    "loadFailed": "No se pudieron cargar tus flujos de trabajo.",
+    "retry": "Reintentar",
+    "active": "Activo",
+    "paused": "En pausa",
+    "itemLabel": "{{name}}, {{state}}"
   },
   "settings": {
     "title": "Ajustes",
