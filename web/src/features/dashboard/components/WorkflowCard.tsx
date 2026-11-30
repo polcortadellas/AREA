@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { UnlinkedServicesWarning } from '@/features/services';
-import type { WorkflowSummary } from '@area/shared';
+import { formatDateTime, type WorkflowSummary } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
-import { formatDateTime } from '../lib/format';
 import { WorkflowStatusBadge } from './StatusBadge';
 
 interface WorkflowCardProps {

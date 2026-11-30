@@ -3,7 +3,12 @@ import { Plus, RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { WorkflowSummary } from '@area/shared';
+import {
+  computeWorkflowStats,
+  filterWorkflows,
+  type WorkflowStatusFilter,
+  type WorkflowSummary,
+} from '@area/shared';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -17,11 +22,9 @@ import {
 } from '../hooks/useWorkflowDashboard';
 import { dashboardErrorKey } from '../lib/errors';
 
-type StatusFilter = 'all' | 'active' | 'paused';
-
 export function DashboardPage() {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [filter, setFilter] = useState<WorkflowStatusFilter>('all');
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -41,24 +44,12 @@ export function DashboardPage() {
   const { unlinkedByWorkflowId, refetch: refetchUnlinked } =
     useUnlinkedServicesByWorkflow(workflows);
 
-  const stats = useMemo(() => {
-    const active = workflows.filter(wf => wf.enabled).length;
-    return {
-      total: workflows.length,
-      active,
-      paused: workflows.length - active,
-    };
-  }, [workflows]);
+  const stats = useMemo(() => computeWorkflowStats(workflows), [workflows]);
 
-  const filteredWorkflows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return workflows.filter(wf => {
-      if (filter === 'active' && !wf.enabled) return false;
-      if (filter === 'paused' && wf.enabled) return false;
-      if (query && !wf.name.toLowerCase().includes(query)) return false;
-      return true;
-    });
-  }, [workflows, filter, search]);
+  const filteredWorkflows = useMemo(
+    () => filterWorkflows(workflows, { status: filter, query: search }),
+    [workflows, filter, search],
+  );
 
   const handleToggle = (workflow: WorkflowSummary) => {
     setFeedback(null);

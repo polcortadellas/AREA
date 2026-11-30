@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-import type { RunDetail, Workflow, WorkflowNode } from '@area/shared';
 import {
   formatDateTime,
   formatDuration,
   formatJson,
   hasRecordEntries,
   orderRunSteps,
-} from '../lib/format';
+  type RunDetail,
+  type Workflow,
+  type WorkflowNode,
+} from '@area/shared';
 import { RunStatusBadge, StepStatusBadge } from './StatusBadge';
 
 interface RunStepTimelineProps {

@@ -1,10 +1,9 @@
+import { WORKFLOWS_POLL_INTERVAL_MS, type WorkflowSummary } from '@area/shared';
 import { useCallback } from 'react';
 
 import { useApiQuery, useAutoRefresh } from '../../api';
-import type { WorkflowSummary } from './WorkflowList';
 
-/** How often the workflow list polls while Home is visible and active. */
-export const WORKFLOWS_POLL_INTERVAL_MS = 5_000;
+export { WORKFLOWS_POLL_INTERVAL_MS };
 
 /**
  * Fetches the user's workflows and keeps them up to date while the screen is
