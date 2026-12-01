@@ -1,11 +1,15 @@
 # ADR 0003: Workflow engine and broker (Transactional Outbox + Redis Streams)
 
 **Status:** Accepted
-**Date:** 2026-11-15
+**Date:** 2026-11-15 (evidence added 2026-11-21, updated 2026-11-24)
+
+## Why a record
+
+It is the core of ENG-ASYNC and the hardest part to change: it decides how runs are stored, queued, claimed and recovered, and it adds a stateful container.
 
 ## Context
 
-Hooks (polling and webhooks) must detect external events and run multi-step workflows without blocking HTTP traffic and without losing queued runs when a worker stops (ENG-ASYNC). Three architectures were compared in [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).
+Hooks (polling and webhooks) must detect external events and run multi-step workflows without blocking HTTP traffic and without losing queued runs when a worker stops (ENG-ASYNC). Three architectures were compared in [`docs/ARCHITECTURE-v1.md`](../ARCHITECTURE-v1.md).
 
 ## Decision
 
@@ -27,4 +31,23 @@ A modular monolith in Go, deployed as one binary in three roles: `api`, `schedul
 
 ## Evidence
 
-**Redis Streams has not been validated in a spike yet.** The validation (stop and restart a consumer with `XAUTOCLAIM`) is part of task M-11. This decision rests on the documentation and on the comparison above, not on measurements.
+Validated by the automated tests of [`server/internal/worker`](../../server/internal/worker) (M-11), run in CI against Redis 7.4 and PostgreSQL 17:
+
+- Runs queued while no worker is up are executed exactly once when workers start, even when the same run is queued twice (the atomic claim drops the duplicate).
+- Runs stored as `PENDING` but never published (the api crashed between the commit and the `XADD`) are published again by the recovery sweep after `StaleAfter` (30 s).
+- Messages read by a consumer that never acknowledged them are taken over with `XAUTOCLAIM` and executed once.
+- Capacity is set with `WORKER_CONCURRENCY` (default 4).
+
+Timeouts today: an e-mail send is bounded by 10 s, a queue read blocks for 1 s, and recovery acts after 30 s. Calls to third-party services must set their own timeout when M-12 adds them.
+
+Not covered:
+
+- A run whose worker dies after the claim stays `RUNNING`: nothing recovers it yet (retries and the dead-letter store belong to ENG-RETRY).
+- The live demonstration with `docker compose stop worker` was not run; the tests stand in for it.
+- The sweep re-enqueues every stale `PENDING` run on each pass, so a long outage leaves duplicate messages that the claim drops.
+
+## Under the main alternative (PostgreSQL `SKIP LOCKED` queue)
+
+- No Redis container: workers would take runs straight from the `runs` table with `SELECT ... FOR UPDATE SKIP LOCKED`.
+- No dual write, because the run row is the queue, so the sweep for runs that were never published would not exist.
+- We would write ourselves what Redis gives: the visibility timeout and redelivery that `XAUTOCLAIM` does, and workers would poll the table instead of blocking on `XREADGROUP`.

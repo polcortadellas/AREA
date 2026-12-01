@@ -9,10 +9,16 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 - [Recommendation](decision/RECOMMENDATION.md)
 - [Features and additional requirements](docs/FEATURES.md)
 - [Technical questions](docs/TECHNICAL_QUESTIONS.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md) (as built, v2; the plan is [v1](docs/ARCHITECTURE-v1.md))
 - [Project plan and WBS](planning/project-wbs.md) (management method in section 2) and the [board](planning/board-project.md)
 - Architecture decision records: [`docs/adr/`](docs/adr/)
-- Exported versions (Word): [architecture](planning/AREA_System_Architecture_and_Options_Evaluation.docx), [features](planning/AREA_Feature_Prioritisation_and_Catalogue_Selection.docx), [plan and WBS](planning/AREA_Milestone_1_Project_Plan_and_WBS.docx)
+- Milestone 1 snapshot in Word, frozen and not updated (the Markdown files above are the current versions): [architecture](planning/AREA_System_Architecture_and_Options_Evaluation.docx), [features](planning/AREA_Feature_Prioritisation_and_Catalogue_Selection.docx), [plan and WBS](planning/AREA_Milestone_1_Project_Plan_and_WBS.docx)
+
+## Milestone 2 deliverables
+
+- [Updated plan, change analysis and catalogue lock](planning/M-25-plan-update-and-change-analysis.md)
+- [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
+- [MVP demo workflow](#mvp-demo-a-bug-report-reaches-discord-and-e-mail)
 
 ## Repository layout
 
@@ -26,7 +32,7 @@ Prettier settings are shared from the root [`.prettierrc.json`](.prettierrc.json
 
 ## Development
 
-Requirements: Go 1.25+, [golangci-lint](https://golangci-lint.run/welcome/install/) v2, Node.js 22.11+.
+Requirements: Go 1.26+, [golangci-lint](https://golangci-lint.run/welcome/install/) v2, [sqlc](https://docs.sqlc.dev/en/latest/overview/install.html) (only to run `make generate`), Node.js 22.11+.
 
 ```bash
 make install   # download Go modules and npm packages
@@ -34,9 +40,11 @@ make lint      # every linter and type-check; must exit 0 before opening a PR
 make format    # auto-fix formatting in all three modules
 ```
 
-Each module can also be checked on its own: `make lint-server`, `make lint-web`, `make lint-mobile`.
+Each module can also be checked on its own: `make lint-server`, `make lint-web`, `make lint-mobile`, and `make lint-api` for the OpenAPI contract ([`server/api/openapi.yaml`](server/api/openapi.yaml)). `make secrets` runs the same Gitleaks scan of the full Git history as CI. It needs Docker, and the allowlists are in [`.gitleaks.toml`](.gitleaks.toml).
 
 Every pull request runs [`ci.yml`](.github/workflows/ci.yml): the same linters, type-checks and tests (the server tests use a PostgreSQL service), plus the server and web Docker builds. Changes under `mobile/` also build the APK ([`android.yml`](.github/workflows/android.yml)).
+
+To add a service, an Action or a REAction, follow [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md).
 
 ## Installation Process
 
@@ -44,7 +52,7 @@ Requirements: Docker with Docker Compose v2.
 
 ```bash
 make env                  # creates .env from .env.example with random secrets
-docker compose up --build
+docker compose up --build # add -d to run it in the background
 ```
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
@@ -54,24 +62,52 @@ The first build takes a while: the Android APK is compiled inside Docker (on App
 | What | Where |
 |---|---|
 | API | http://localhost:8080 (`GET /ping` answers `pong`) |
+| Services, actions and reactions | http://localhost:8080/about.json |
+| API documentation (Swagger UI) | http://localhost:8080/docs (raw contract: `/openapi.yaml`) |
 | Web client | http://localhost:8081 |
+| Android APK download | http://localhost:8081/AREA.apk (linked at the bottom of every web page; 404 until the APK build has finished) |
 | Mailpit (inbox for confirmation e-mails) | http://localhost:8025 |
-| Android APK | `./dist/client.apk` (written by the `android-builder` container, which then exits) |
+| Android APK | `./dist/AREA.apk` (written by the `android-builder` container, which then exits) |
 
 PostgreSQL and Redis are only reachable from inside the Compose network. Host ports can be changed in `.env`.
 
 ```bash
-make up     # docker compose up --build -d
-make logs   # follow the logs of every container
-make down   # stop the stack (data volumes are kept)
+make up        # docker compose up --build -d
+make up-back   # server roles and infrastructure only, skips the Android APK build
+make up-front  # up-back plus the web client
+make logs      # follow the logs of every container
+make down      # stop the stack (data volumes are kept)
+docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
+
+## MVP demo: a bug report reaches Discord and e-mail
+
+A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only leaves a note in the run history.
+
+You need:
+
+- a GitHub OAuth app, with `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env` and the callback URL `http://localhost:8080/services/github/callback`;
+- a GitHub repository you can open issues on;
+- a Discord webhook URL (channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL). It is a secret: paste it only in the builder.
+
+1. Start the stack (`make env`, then `make up`), sign up at http://localhost:8081 and confirm the account from the e-mail in Mailpit (http://localhost:8025).
+2. In **Services**, click **Link github** and accept on GitHub.
+3. Create a workflow:
+   - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
+   - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
+   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to any address, subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
+   - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
+4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
+5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.
+6. Open an issue without the label: only the False branch runs.
 
 ## Testing
 
 ```bash
-# Add the command to run the tests here
+# Server tests need a throwaway PostgreSQL and Redis; without them those tests are skipped.
+cd server && DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=disable \
+  REDIS_URL=redis://localhost:6379/0 go test -race ./...
+make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
 
-## License
-
-Add the license here.
+The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.

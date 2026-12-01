@@ -1,106 +1,234 @@
-# Architecture
+# Architecture v2 (as built)
 
-Milestone 1 Deliverable | Stack: Go, PostgreSQL, Redis Streams, React (Web) & React Native (Android) | Team Size: 4
+Milestone 2 | State of `dev` on 2026-11-28 | The Milestone 1 plan, with the options that were compared, is kept unchanged in [ARCHITECTURE-v1.md](ARCHITECTURE-v1.md).
 
-## 1. Context & Architectural Drivers
+The decision from v1 holds: a modular monolith with the run table as an outbox and Redis Streams as the broker ([ADR 0003](adr/0003-workflow-engine-broker.md)). Here we describe what we built on that decision. Section 8 lists where it differs from the plan and why.
 
-AREA is an event-driven automation platform (inspired by IFTTT and Zapier) composed of an Application Server (Go), a Web Client (React), and an Android Mobile Client (React Native). Our architecture is governed by four technical drivers:
-
-- **Non-Blocking, Fault-Tolerant Execution:** Hooks (polling and webhooks) must detect external events and execute multi-step workflows (including conditional branching and >= 4 sequential reactions) asynchronously without blocking HTTP traffic or losing queued runs if a worker stops.
-
-- **Modular Service Extensibility:** Adding a new third-party Service, Action, or REAction must not require modifying the core workflow execution engine, and must automatically expose its parameter and output schemas via /about.json.
-
-- **Transport-Agnostic Hexagonal Core:** Domain logic (graph validation, template resolution, execution engine) is isolated from HTTP presentation so the OpenAPI 3.0 REST API and future adapters invoke identical domain operations.
-
-- **Team & Delivery Constraints:** Built by a 4-member team under fixed milestones (Plan, MVP, Final Defense), requiring single-command Docker Compose reproducibility and clear vertical module ownership.
-
-## 2. Evaluated Architecture Options
-
-The core system-level problem for AREA is how asynchronous workflow execution is decoupled from HTTP request handling and how state consistency is preserved across components under worker crashes or restarts.
-
-### Option 1: Modular Monolith + Transactional Outbox & Redis Streams Broker (Selected)
-
-- **How It Works:** A single Go codebase is organized into isolated domain modules (auth, workflows, connectors, engine) compiled into one binary deployed in three runtime roles: api (REST API, OAuth/OIDC, webhooks), scheduler (single-leader polling loop), and worker (horizontally scalable DAG executor pool). Triggered runs are persisted in PostgreSQL with status PENDING and published to Redis Streams (AOF enabled), where workers consume messages via Consumer Groups.
-
-- **Engineering Advantages:** True fault isolation between ingestion and execution (workers can stop, crash, or scale via WORKER_CONCURRENCY while Redis Streams retains unacknowledged messages on disk); shared compile-time Go structs and connector interfaces without RPC serialization overhead or schema drift; and native Consumer Group semantics (XREADGROUP, XACK, XAUTOCLAIM).
-
-- **Disadvantages & Accepted Trade-offs:** Dual-write consistency window between PostgreSQL and Redis Streams if the API crashes before publishing; an additional stateful container (redis) to monitor in /healthz; and compile-time-only module boundaries enforced via internal/ packages and PR reviews.
-
-- **Reliability, Deduplication & Side-Effect Controls (At-Least-Once Delivery):** (1) Transactional Outbox & Recovery Sweep: Runs are committed to PostgreSQL as PENDING before stream publication; a recovery sweep re-enqueues stale PENDING runs (> 30s) and reclaims crashed worker messages via Redis XAUTOCLAIM. (2) Atomic Worker Claim: To prevent duplicate execution if both the sweep and stream deliver a job, workers execute an atomic SQL state transition (UPDATE runs SET status='RUNNING', started_at=NOW() WHERE id=$1 AND status='PENDING'); if 0 rows match, the duplicate message is immediately ACKed and skipped. (3) Single-Leader Polling & DB Deduplication: The polling scheduler acquires a PostgreSQL session advisory lock (pg_try_advisory_lock) so scaling worker replicas never causes parallel polling, and ingests events via INSERT ... ON CONFLICT (workflow_id, external_event_id) DO NOTHING.
-
-### Option 2: Modular Monolith + PostgreSQL SKIP LOCKED Queue (Considered & Rejected)
-
-- **How It Works:** Eliminates Redis entirely; background jobs live in a PostgreSQL table and workers poll using SELECT ... FOR UPDATE SKIP LOCKED.
-
-- **Honest Rejection Rationale:** At student-project traffic volume, PostgreSQL row-locking would not fail from I/O saturation, and our Transactional Outbox recovery sweep already queries PostgreSQL periodically. A PostgreSQL-backed job queue (e.g. River) would also satisfy ENG-ASYNC, which accepts 'an existing broker or job queue'. Option 2 was therefore rejected for two project-specific reasons rather than as a universally worse design: (1) consumer groups, pending-entry reclamation (XAUTOCLAIM) and acknowledgement semantics are native in Redis Streams, whereas on PostgreSQL we would either adopt an additional queue library or write visibility-timeout and redelivery logic ourselves; and (2) the team explicitly aimed to gain practical experience operating a dedicated streaming broker alongside relational storage. Accepted cost: one more stateful container and a dual-write window, mitigated by the outbox sweep and atomic claim described above. Option 2 remains a viable fallback if Redis operation proves too costly.
-
-### Option 3: Microservices Architecture (Considered & Rejected)
-
-- **How It Works:** Decomposes the platform into separate API Gateway, Auth Service, Workflow Engine, and per-connector microservices over gRPC/HTTP.
-
-- **Why It Was Rejected:** Distributed tracing, inter-service auth, multiple Dockerfiles, and distributed sagas create disproportionate operational overhead for a 4-person team delivering Server, React Web, and React Native Android within fixed milestones.
-
-## 3. Decision Summary Matrix
-
-| Evaluation Criterion | Option 1: Modular Monolith + Broker | Option 2: Modular Monolith + PG Queue | Option 3: Microservices | Verdict |
-|---|---|---|---|---|
-| Async Decoupling & Stream Semantics | High (Native Redis Streams & Consumer Groups) | Medium (Custom SQL polling & visibility logic) | High (Full process isolation) | Option 1 |
-| State Consistency | High (Transactional Outbox + atomic SQL claim) | High (Single ACID database transaction) | Low (Requires distributed sagas) | Option 1 |
-| Operational Complexity | Low-Medium (api, scheduler, worker, postgres, redis + Mailpit) | Low (3 backend containers) | High (6+ containers & internal RPC) | Option 1 |
-| Development Velocity & Rubric Fit | High (Shared Go types; native stream semantics) | High (Shared Go types; ENG-ASYNC met via PG job queue) | Low (High infrastructure boilerplate) | Option 1 |
-| Final Verdict | Selected | Rejected (Custom queue machinery; learning goal) | Rejected (Excessive ops overhead) | Selected |
-
-## 4. Target System Architecture & Core Domain Specifications
+## 1. Overview
 
 ```
-+-----------------------+       +-----------------------+
-|      Web Client       |       |    Android Client     |
-|        (React)        |       |    (React Native)     |
-+-----------+-----------+       +-----------+-----------+
-            |                               |
-            +---------------+---------------+
-                            | HTTPS / REST (OpenAPI 3.0 Contract)
-                            v
-+-----------------------------------------------------------+
-|                Application Server (Go - API)              |
-|  - Auth (Argon2id/JWT + Email Verify + OIDC) & Token Vault|
-|  - DAG & Key-Path Validator + /about.json Schema Discovery|
-|  - SSRF-Safe Webhook Receiver & /healthz (<1s Probe)      |
-+-----------------------------+-----------------------------+
-                              |
-              +---------------+---------------+
-              |                               |
-              v (Outbox & State)              v (Publish Event)
-+-----------------------+       +---------------------------+
-|      PostgreSQL       |       |  Message Broker (Redis)   |
-| - Users & AES Tokens  |       | - Persistent Streams (AOF)|
-| - Workflows (DAG)     |       | - Consumer Groups         |
-| - Runs & Step Logs    |       | - XAUTOCLAIM Recovery     |
-| - Dead-Letter Queue   |       +-------------+-------------+
-+-----------+-----------+                     | (Consume & Atomic Claim)
-            ^                                 v
-            | (Persist Steps)   +---------------------------+
-            +-------------------+  Go Scheduler & Workers   |
-                                | - Advisory-Locked Poller  |
-                                | - DAG Executor & Retries  |
-                                | - Connector Registry      |
-                                +-------------+-------------+
-                                              |
-                                              v (HTTPS)
-                                +---------------------------+
-                                |    External Services      |
-                                | (GitHub, Google, etc.)    |
-                                +---------------------------+
+ Web (React, nginx)          Android (React Native)
+        |  HttpOnly cookie            |  (server URL + GET /ping only)
+        +--------------+--------------+
+                       v  REST, OpenAPI 3 (/openapi.yaml, /docs)
+ +---------------------------------------------------------+
+ | api role                                                |
+ |  auth (register, verify email, login, logout, me)       |
+ |  services (link with OAuth2 + PKCE, unlink, list)       |
+ |  workflows (CRUD, save-time validation, manual trigger) |
+ |  runs (list, detail with steps)   /about.json           |
+ |  token refresher (goroutine, every minute)              |
+ +-----------+---------------------------------+-----------+
+             | INSERT runs (PENDING)           | XADD after commit
+             v                                 v
+ +-----------------------+         +-----------------------+   XADD after    +-----------------------+
+ | PostgreSQL            |         | Redis (AOF everysec)  |<----------------+ scheduler role        |
+ | users, user_services, |         | stream + group        |     commit      |  advisory-lock leader |
+ | workflows, nodes,     |         | "workers"             |                 |  polls every 30 s     |
+ | edges, runs, run_steps|         +-----------+-----------+                 +-----+-----------+-----+
+ +---^---------------^---+                     | XREADGROUP / XAUTOCLAIM           |           |
+     |               |                         v                                   |           |
+     |               |  claim, steps   +-----------------------+                   |           |
+     |               +-----------------+ worker role           |                   |           |
+     |                                 |  N consumers, engine, |                   |           |
+     |                                 |  sweep + reclaim      |                   |           |
+     |                                 +-----------+-----------+                   |           |
+     |  runs + cursor (1 tx)                       |                               |           |
+     +---------------------------------------------|-------------------------------+           |
+                                                   | Execute (HTTPS)                Poll (HTTPS)|
+                                                   v                                           v
+                                     +---------------------------------------------------------------+
+                                     |                     GitHub, Discord, ...                      |
+                                     +---------------------------------------------------------------+
 ```
 
-### Explicit Core Specifications & Edge-Case Semantics
+One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
 
-- **Typed Connector & Node Contracts:** Services implement ServiceConnector (Metadata()). Actions (triggers) implement TriggerNode (ValidateConfig(), InputSchema(), OutputSchema(), Poll(ctx, config, cursor, auth), HandleWebhook(ctx, config, req)) because triggers detect events rather than execute side effects; their InputSchema() lists the parameters the user sets, such as a repository. REActions implement ReactionNode (ValidateConfig(), InputSchema(), OutputSchema(), Execute(ctx, inputs, auth)).
+## 2. Server modules
 
-- **Save-Time Key-Path Validation & Runtime Missing-Value Semantics:** Because every node declares its OutputSchema(), the workflow validator rejects any {{ node.key }} reference pointing to an undeclared key or non-ancestor node with HTTP 422 at save time. At runtime, if an optional declared key resolves to null/missing, string interpolation substitutes an empty string ''; if a required input parameter receives a missing value, the step fails with the non-retryable error MISSING_TEMPLATE_KEY and goes straight to the DLQ without retries, since retrying cannot make a missing key appear (raw {{...}} text is never rendered).
+| Package | Owns |
+|---|---|
+| `auth` | Accounts, Argon2id passwords, email verification, JWT sessions, `RequireAuth` |
+| `oauth` | Linking third-party accounts, token storage and refresh, `CredentialSource` |
+| `node` | The node interfaces, the registry, schemas and workflow validation |
+| `connectors/*` | One package per service; `connectors.Register` is the only list of them |
+| `api` | Workflow and run HTTP handlers, `/about.json`, OpenAPI, CORS |
+| `engine` | Walking a workflow for one run and recording each step |
+| `scheduler` | The single-leader polling loop |
+| `worker` | Stream consumers, the claim, the recovery sweep |
+| `queue` | `Enqueue` on the Redis stream |
+| `db` | Migrations (run by the api at start) and sqlc queries |
+| `mail` | SMTP sender (Mailpit locally) |
 
-- **Empty Branch Policy:** A conditional node (if/else) must contain at least one REAction on both its true and false branches; workflows with an empty branch are rejected with HTTP 422 at save time (single-path workflows omit the condition node entirely).
+Modules only meet through these packages' exported functions. `internal/` keeps them private to the server; boundaries between modules are kept by code review. Nothing outside `engine` knows how a run is walked.
 
-- **Multi-Step Failure & Replay Semantics (e.g., REAction 2 of 4 Fails):** Execution halts immediately at the failing step (Step 1 = SUCCEEDED, Step 2 = FAILED, Steps 3–4 = SKIPPED). Bounded exponential backoff retries Step 2; if retries exhaust, the run enters the Dead-Letter Queue (DLQ). On manual DLQ replay, previously SUCCEEDED steps are skipped via their persisted run_steps record and per-step idempotency key, resuming execution cleanly from Step 2. Known limit: delivery is at-least-once. Idempotency keys prevent duplicates where the provider supports them or where a pre-check is possible (e.g. looking up an issue already created for this run before creating another); for providers where neither applies (Discord webhooks, Gmail send), a crash between the external call and the run_steps commit can repeat that single side effect on replay. This residual window is documented rather than claimed away.
+## 3. How a run happens
 
-- **OIDC Account Linking & SSRF Guardrails:** Google is the OIDC identity provider; GitHub, which offers OAuth2 but not OIDC for user sign-in, is used only for delegated service access. External OIDC identities auto-link to an existing local account strictly when the provider asserts email_verified == true (otherwise HTTP 409 requires explicit linking after local login). User-supplied Discord webhook URLs are validated against an explicit host/path allowlist (https://discord.com/api/webhooks/* and https://discordapp.com/api/webhooks/*) to block SSRF.
+### 3.1 Triggers poll, nothing listens for webhooks
+
+The scheduler is the only process that calls `Poll` ([`scheduler.go`](../server/internal/scheduler/scheduler.go)):
+
+1. It holds `pg_try_advisory_lock` on a dedicated connection. A second scheduler waits and retries every `SCHEDULER_LOCK_RETRY` (500 ms) until it gets the lock, so scaling the role never polls twice.
+2. Every `SCHEDULER_POLL_EVERY` (30 s) it lists the enabled workflows and their `poll_cursor`.
+3. For each one it gets the owner's credentials (3.3), then calls `Poll(ctx, config, cursor, creds)` under a 30 s timeout. The first poll, with an empty cursor, only returns the cursor, so old events never start runs.
+4. In one transaction it inserts a `runs` row per event with `ON CONFLICT (workflow_id, external_event_id) DO NOTHING` and stores the new cursor. A crash in between can only make the next poll read the same events, and the unique key drops them.
+5. After the commit it publishes each new run ID to the stream.
+
+`TriggerNode` still declares `HandleWebhook`, but every trigger embeds `node.NoWebhook` and no route receives webhooks (section 8).
+
+`POST /workflows/{id}/trigger` is the manual path: same insert with a random `external_event_id`, same publish after commit, answers `202` with the run ID.
+
+### 3.2 The runs table is the outbox
+
+The run is committed as `PENDING` before it is published, so PostgreSQL is the source of truth and Redis only carries IDs. Three things close the gaps ([`worker.go`](../server/internal/worker/worker.go)):
+
+| Gap | What closes it |
+|---|---|
+| The process dies after the commit, before `XADD` | The sweep (every 30 s) publishes again every `PENDING` run older than 30 s, 100 per pass |
+| A worker dies after reading a message, before `XACK` | The reclaim (same tick) takes messages idle for more than 30 s with `XAUTOCLAIM` |
+| The sweep and the stream deliver the same run twice | The claim `UPDATE runs SET status='RUNNING' ... WHERE id=$1 AND status='PENDING'`; 0 rows means a duplicate, which is acknowledged and dropped |
+
+A message that cannot be parsed is acknowledged and logged, so it cannot block the group. A claim that fails on the database is not acknowledged, so reclaim delivers it again.
+
+Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED` or `FAILED` and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
+
+### 3.3 Credentials
+
+`registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
+
+- A node of a service without `OAuth2` (Discord, timer, email, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
+- A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
+- The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
+- If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
+
+Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`) and Google (`openid`, `email`, offline access).
+
+### 3.4 The engine
+
+`engine.Execute` ([`engine.go`](../server/internal/engine/engine.go)) loads the workflow, puts the trigger payload under `trigger`, and walks the tree from the trigger:
+
+- A reaction gets its config with every `{{ node.key }}` resolved ([`resolve.go`](../server/internal/engine/resolve.go)). A value that is exactly one reference keeps its type. A missing optional key becomes `""`, and a missing required key fails the step.
+- A condition compares two values (operators below) and follows one branch. A branch may hold another condition.
+- Each step is written to `run_steps` with its status, output and error, keyed `UNIQUE (run_id, node_id)`.
+- When a step fails, the walk stops. Every node not reached, the branch not taken or what came after the failure, is recorded as `SKIPPED`, and the run becomes `FAILED`.
+
+There are no retries yet: the first failure is final (section 8).
+
+## 4. Nodes and connectors
+
+The interfaces are in [`node.go`](../server/internal/node/node.go) ([ADR 0004](adr/0004-typed-nodes.md)):
+
+- Every node has `Metadata`, `InputSchema`, `OutputSchema` and `ValidateConfig`.
+- A `TriggerNode` adds `Poll` (and `HandleWebhook`). A `ReactionNode` adds `Execute(ctx, inputs, creds)`.
+- Field types are `string`, `number` and `boolean`.
+
+Adding a node is one file in its connector package and one line in [`connectors.go`](../server/internal/connectors/connectors.go). `/about.json` and the builder's forms are generated from the registry, so neither changes.
+
+**Save-time validation** ([`validate.go`](../server/internal/node/validate.go)) answers `422` with an error per node when:
+
+- the workflow has zero or several triggers, or an empty branch;
+- a node has an unknown type, invalid config or no path to the trigger;
+- an edge points to a missing node;
+- a reference names a key that is not declared, or a node that is not an ancestor.
+
+**Conditions** compare `left` and `right` with `equal`, `not_equal`, `greater_than`, `less_than` or `contains`. `contains` ignores case and matches any part of the text, so `{{ trigger.labels }}` contains `bug` is true for `ui,bug` (and also for a `debug` label). `contains_all` and `contains_any` take a comma-separated `right` (`bug,urgent`) and match each item like `contains`: all of them, or at least one.
+
+A condition can come after reactions, and a branch can hold another condition, so `bug and urgent` can also be written as two nested conditions.
+
+**What is registered on `dev`:**
+
+| Service | OAuth2 | Triggers | Reactions |
+|---|---|---|---|
+| `dummy` | no | `counter` | `echo` |
+| `discord` | no | — | `send_message`, `create_forum_thread` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr` | `create_comment` |
+| `timer` | no | `every_interval` | — |
+| `email` | no | — | `send` |
+
+Outbound calls are guarded:
+
+- **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
+- **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
+
+## 5. Sessions and the clients
+
+**Sessions** ([`auth/handlers.go`](../server/internal/auth/handlers.go)):
+
+- Login returns a JWT (`JWT_TTL`: 1 h by default, 12 h in `.env.example`) in two places: the body, as a Bearer token for the mobile client, and an `area_session` HttpOnly cookie for the web.
+- Cookie-authenticated requests that change state must carry the CSRF header, otherwise `403`. A browser cannot add that header cross-site without a CORS preflight, and CORS only allows `CORS_ORIGINS`.
+- There is no refresh token for the session: when the JWT expires, the user logs in again.
+
+**Web** (React, TypeScript, Vite, TanStack Query, served by nginx with an SPA fallback and `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy` headers):
+
+- The API client and its types are generated from `openapi.yaml`.
+- Any `401` clears the cached user and sends the user to login.
+- The dashboard polls a run every 3 s while it is `PENDING` or `RUNNING`, and stops once it ends.
+
+**Android** (React Native 0.88, built in Docker into `AREA.apk`): today it stores a server URL and checks it with `GET /ping` (5 s timeout). Login and the workflow screens are not built yet.
+
+## 6. Persistence
+
+PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`](../server/internal/db/migrations) and the api applies them at start.
+
+| Table | Holds | Unique keys that matter |
+|---|---|---|
+| `users` | Accounts (email lowercased, Argon2id hash, `google_sub` for a future OIDC sign-in) | `email`, `google_sub` |
+| `email_verifications` | Hashes of verification links, never the link itself | `token_hash` |
+| `user_services` | Linked services: tokens, expiry, granted scopes | `(user_id, service)`: one link per service, upserted on relink |
+| `workflows` | Owner, `enabled`, `poll_cursor` | — |
+| `nodes` | Type, kind, config of each step | `(workflow_id, key)`: the stable key `{{ key.field }}` points to, and the upsert on save |
+| `edges` | Links between nodes, with the branch of a condition | `(from_node_id, to_node_id)` |
+| `runs` | One row per trigger event: status, trigger payload, error | `(workflow_id, external_event_id)`: **event dedup**, a polled event starts one run however often it is seen |
+| `run_steps` | One row per node per run: status, output, error, `idempotency_key` | `(run_id, node_id)`: **step dedup**, a run delivered twice updates its steps instead of adding new ones |
+
+Two more guards are not unique keys:
+
+- The claim is a conditional `UPDATE ... WHERE status = 'PENDING'`, so only one worker runs a run.
+- The index `(status, created_at)` keeps the recovery sweep's query cheap.
+
+Every row hangs from `users` with `ON DELETE CASCADE`, so deleting an account or a workflow removes its runs and steps.
+
+## 7. Timeouts
+
+Every network wait that can hang has a bound. `context.WithoutCancel` is used on purpose where stopping halfway would lose data.
+
+| Where | Value | Why |
+|---|---|---|
+| HTTP server `ReadHeaderTimeout` ([`main.go`](../server/cmd/area/main.go)) | 5 s | A client that sends headers slowly cannot hold a connection open (Slowloris) |
+| HTTP server shutdown | 10 s | Requests in flight finish on `SIGTERM`, but a stuck one cannot block the stop |
+| Scheduler lock queries (`queryTimeout`) | 5 s | A hung network cannot freeze the leader loop |
+| Scheduler lock retry (`SCHEDULER_LOCK_RETRY`) | 500 ms | A standby scheduler takes over quickly when the leader dies |
+| Scheduler poll interval (`SCHEDULER_POLL_EVERY`) | 30 s | Fresh enough for a demo, well under GitHub's rate limit |
+| One `Poll` call (`pollTimeout`) | 30 s | One slow service cannot hold up every other workflow |
+| GitHub, Discord and OAuth provider HTTP clients | 10 s | An external API that does not answer fails the step instead of blocking a worker |
+| SMTP send (`mail`), for register, verify-email and `email.send` | 10 s | A hung mail server cannot block a request, and fails the workflow step instead of blocking a worker |
+| Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
+| Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
+| Worker run execution | no deadline (`WithoutCancel`) | A claimed run finishes even while the worker stops; each external call inside it is bounded by its client's 10 s |
+| Saving refreshed tokens (`persistTimeout`) | 5 s, `WithoutCancel` | The provider has already rotated the token, so the save must not be cancelled with the request, but it cannot hang either |
+| Token refresher tick / window | 1 min / 10 min | Tokens are renewed before they expire, with margin for a missed tick |
+| Token expiry leeway | 1 min | A token about to expire is refreshed before use rather than failing mid-call |
+| OAuth state (Redis) | 10 min | Enough to complete a consent screen, short enough to limit replay |
+| Email verification link | 24 h | |
+| JWT session (`JWT_TTL`) | 1 h default, 12 h in `.env.example` | Short sessions limit a stolen token; 12 h avoids logging in again during a demo day |
+| Web run polling | 3 s, only while active | Live step status without polling finished runs |
+| Mobile connection check | 5 s | The settings screen answers instead of spinning on a wrong URL |
+
+## 8. What changed from v1, and why
+
+| v1 said | v2 (on `dev`) | Why | Follow-up |
+|---|---|---|---|
+| Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
+| Google OIDC sign-in with account linking on `email_verified` | Sign-in is email and password with email verification. Google and GitHub are only linked as services for their APIs | Local accounts were enough for the MVP, and linking was needed first by connectors | OIDC sign-in in the final plan |
+| Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
+| Bounded retries with backoff, then a DLQ, then replay | The first failure is final: run `FAILED`, the rest `SKIPPED`. `run_steps.attempt` and `idempotency_key` are stored, and the `DEAD` status exists in the schema | Retries need the DLQ and replay to be safe. All three are planned together | F-04, F-05, F-06 |
+| `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
+| Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
+| Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |
+| Web run status | Polling every 3 s while a run is active | Simpler than server-sent events, and live enough for a run that takes seconds | — |
+
+Known limits carried over from v1 and still true:
+
+- Delivery is at least once. A crash between an external call and its `run_steps` write can repeat that one side effect.
+- The sweep can publish a run twice during a long outage. The claim drops the copy.

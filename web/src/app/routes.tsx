@@ -1,6 +1,9 @@
 import type { RouteObject } from 'react-router';
 
+import { authRoutes, RequireAuth } from '@/features/auth';
+import { builderRoutes } from '@/features/builder';
 import { dashboardRoutes } from '@/features/dashboard';
+import { servicesRoutes } from '@/features/services';
 import { RootLayout } from './layouts/RootLayout';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RouteErrorPage } from './pages/RouteErrorPage';
@@ -13,6 +16,13 @@ export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
-    children: [...dashboardRoutes, { path: '*', element: <NotFoundPage /> }],
+    children: [
+      ...authRoutes,
+      {
+        element: <RequireAuth />,
+        children: [...dashboardRoutes, ...builderRoutes, ...servicesRoutes],
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
   },
 ];

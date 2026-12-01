@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/shared/ui/button';
 
-/** Shown when a route throws while rendering or loading. */
 export function RouteErrorPage() {
   const { t } = useTranslation();
 

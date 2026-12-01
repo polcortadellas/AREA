@@ -1,0 +1,196 @@
+{
+  "appName": "AREA",
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "es": "Spanish"
+  },
+  "nav": {
+    "services": "Services",
+    "workflowDetail": "Workflow",
+    "runDetail": "Run details"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "signedInAs": "Signed in as {{email}}",
+    "logout": "Log out",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "serverNotice": "Signing in to {{url}}"
+    },
+    "validation": {
+      "email": "Enter a valid email address.",
+      "passwordRequired": "Enter your password."
+    },
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotVerified": "Confirm your email first with the link we sent you.",
+      "sessionExpired": "Your session expired. Log in again.",
+      "storageFailed": "Could not store your session securely on this device.",
+      "timeout": "The server did not answer in time. Check the address and that your phone is on the same network.",
+      "network": "Could not reach the server. Check the address and that the server is running.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "home": {
+    "title": "AREA",
+    "serverLabel": "Server",
+    "connected": "Connected",
+    "openServices": "Services",
+    "servicesSummary_one": "{{count}} service available",
+    "servicesSummary_other": "{{count}} services available",
+    "servicesLinked": "{{count}} linked",
+    "browseServices": "Browse",
+    "openSettings": "Server settings",
+    "retry": "Check again"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "loading": "Loading your workflows…",
+    "empty": "You have no workflows yet. Create one from the web app.",
+    "emptyFiltered": "No workflows match this filter.",
+    "loadFailed": "Could not load your workflows.",
+    "retry": "Try again",
+    "active": "Active",
+    "paused": "Paused",
+    "itemLabel": "{{name}}, {{state}}",
+    "openHint": "Opens workflow steps and execution history",
+    "toggleLabel": "Active state for {{name}}",
+    "pausedNotice": "Paused — polling is stopped and no future runs will start.",
+    "pausedFeedback": "“{{name}}” paused.",
+    "resumedFeedback": "“{{name}}” resumed.",
+    "toggleFailed": "Could not update “{{name}}”.",
+    "stats": {
+      "summary": "{{total}} total · {{active}} active · {{paused}} paused"
+    },
+    "filters": {
+      "label": "Filter workflows",
+      "all": "All",
+      "active": "Active",
+      "paused": "Paused",
+      "allCount": "All ({{count}})",
+      "activeCount": "Active ({{count}})",
+      "pausedCount": "Paused ({{count}})"
+    },
+    "unlinkedWarning": {
+      "message_one": "Uses {{services}}, which is not linked yet. Link it from the web app so it can run.",
+      "message_other": "Uses {{services}}, which are not linked yet. Link them from the web app so it can run.",
+      "conjunction": "and",
+      "viewServices": "View services"
+    }
+  },
+  "services": {
+    "title": "Services",
+    "subtitle": "Available services, actions, and reactions discovered dynamically from the server.",
+    "loading": "Loading services…",
+    "empty": "No services are available on this server yet.",
+    "loadFailed": "Could not load services.",
+    "retry": "Try again",
+    "linked": "Linked",
+    "notLinked": "Not linked",
+    "noAuthNeeded": "No account link needed",
+    "oauth2Badge": "OAuth2",
+    "linkedOn": "Linked on {{date}}",
+    "scopes": "Permissions: {{scopes}}",
+    "linkOnWebHint": "Link or unlink OAuth2 accounts from the web app.",
+    "actionsHeading": "Actions (Triggers)",
+    "reactionsHeading": "Reactions",
+    "noActions": "No trigger actions.",
+    "noReactions": "No reactions.",
+    "inputsCount_one": "{{count}} parameter",
+    "inputsCount_other": "{{count}} parameters"
+  },
+  "history": {
+    "title": "Execution history",
+    "stepsHeading": "Workflow steps",
+    "emptySteps": "No steps found for this workflow.",
+    "configHeading": "Configuration",
+    "noConfig": "No parameters configured.",
+    "runNow": "Run now",
+    "running": "Queueing…",
+    "triggered": "Run queued for “{{name}}”.",
+    "triggerFailed": "Could not queue a run.",
+    "runNowDisabledPaused": "Resume this workflow before running it.",
+    "runsHeading": "Recent runs",
+    "runsCount": "{{count}} shown",
+    "loadingRuns": "Loading execution history…",
+    "loadRunsError": "Could not load execution history.",
+    "emptyRunsTitle": "No runs yet",
+    "emptyRunsDescription": "Runs will appear here once this workflow is triggered. Pull down to refresh.",
+    "openRunHint": "Opens per-step execution details",
+    "runHeading": "Run details",
+    "loadingRunDetail": "Loading step details…",
+    "loadRunDetailError": "Could not load details for this run.",
+    "runId": "Run ID",
+    "createdAt": "Queued",
+    "startedAt": "Started",
+    "finishedAt": "Finished",
+    "duration": "Duration",
+    "notAvailable": "—",
+    "runError": "Run error",
+    "triggerPayload": "Trigger payload",
+    "emptyPayload": "No trigger payload recorded.",
+    "runStepsHeading": "Steps",
+    "runStepsCount": "{{count}} steps",
+    "emptyRunSteps": "No steps recorded for this run yet.",
+    "stepNumber": "Step {{index}}",
+    "attempt": "Attempt {{count}}",
+    "notExecuted": "Not executed",
+    "output": "Output",
+    "noOutput": "No output recorded.",
+    "stepError": "Step error",
+    "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
+    "runStatus": {
+      "PENDING": "Pending",
+      "RUNNING": "Running",
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "DEAD": "Dead"
+    },
+    "stepStatus": {
+      "PENDING": "Pending",
+      "RUNNING": "Running",
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped"
+    },
+    "nodeKind": {
+      "trigger": "Trigger",
+      "condition": "Condition",
+      "reaction": "Reaction"
+    },
+    "branch": {
+      "true": "True branch",
+      "false": "False branch"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "serverSection": "Server",
+    "serverIntro": "Enter the address of your AREA server. On the Android emulator, use http://10.0.2.2:8080 to reach a server running on your computer.",
+    "serverUrlLabel": "Server address",
+    "serverUrlHint": "For example http://192.168.1.20:8080",
+    "test": "Test connection",
+    "save": "Save",
+    "saved": "Server address saved.",
+    "saveFailed": "Could not save the server address on this device.",
+    "languageSection": "Language"
+  },
+  "connection": {
+    "checking": "Checking connection…",
+    "ok": "Connected to the server.",
+    "timeout": "The server did not answer in time. Check the address and that your phone is on the same network.",
+    "network": "Could not reach the server. Check the address and that the server is running.",
+    "http": "The server answered with an error (HTTP {{status}}).",
+    "notArea": "This address answered, but it is not an AREA server."
+  },
+  "validation": {
+    "required": "Enter the server address.",
+    "scheme": "The address must start with http:// or https://.",
+    "host": "Enter a valid host name or IP address.",
+    "port": "The port must be a number between 1 and 65535."
+  }
+}

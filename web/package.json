@@ -9,8 +9,8 @@
     "lint": "eslint . --max-warnings 0",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "prettier --write . ../shared/src/*.ts",
+    "format:check": "prettier --check . ../shared/src/*.ts",
     "api:gen": "orval",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -14,6 +14,12 @@ x-server: &server
     REDIS_URL: redis://:${REDIS_PASSWORD:?copy .env.example to .env}@redis:6379/0
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
+    SMTP_FROM: ${SMTP_FROM:-AREA <no-reply@area.local>}
+    # Every role that hands out linked-account tokens may need to refresh them.
+    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   # Server roles
@@ -23,6 +29,11 @@ services:
       <<: *server-env
       ROLE: api
       API_ADDR: ":8080"
+      JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
+      JWT_TTL: ${JWT_TTL:-1h}
+      WEB_BASE_URL: ${PUBLIC_WEB_URL:-http://localhost:8081}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+      API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     ports:
       - "${API_PORT:-8080}:8080"
 
@@ -31,12 +42,15 @@ services:
     environment:
       <<: *server-env
       ROLE: scheduler
+      SCHEDULER_LOCK_RETRY: ${SCHEDULER_LOCK_RETRY:-500ms}
+      SCHEDULER_POLL_EVERY: ${SCHEDULER_POLL_EVERY:-30s}
 
   worker:
     <<: *server
     environment:
       <<: *server-env
       ROLE: worker
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
 
   # Infrastructure
   postgres:
@@ -77,15 +91,20 @@ services:
   # Clients
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8081}:8080"
+    volumes:
+      - ./dist:/usr/share/nginx/apk:ro
 
   android-builder:
-    build: ./mobile
+    build:
+      context: .
+      dockerfile: mobile/Dockerfile
     # The Android NDK and aapt2 only exist for x86_64 Linux
     platform: linux/amd64
     restart: "no"

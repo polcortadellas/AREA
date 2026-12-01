@@ -7,13 +7,301 @@
   },
   "layout": {
     "skipToContent": "Skip to main content",
-    "mainNav": "Main"
+    "mainNav": "Main",
+    "loading": "Loading…",
+    "downloadApk": "Download the Android app (APK)"
   },
   "nav": {
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "builder": "New workflow",
+    "login": "Log in",
+    "register": "Sign up",
+    "logout": "Log out",
+    "services": "Services"
   },
   "dashboard": {
-    "title": "Your workflows"
+    "title": "Your workflows",
+    "subtitle": "Monitor, pause, delete, and inspect step-by-step execution history for your automations.",
+    "newWorkflow": "Create workflow",
+    "refresh": "Refresh",
+    "loading": "Loading workflows…",
+    "stats": {
+      "summary": "Workflow summary",
+      "total": "Total",
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "filters": {
+      "label": "Filter workflows",
+      "searchLabel": "Search workflows",
+      "searchPlaceholder": "Search by workflow name…",
+      "all": "All",
+      "active": "Active",
+      "paused": "Paused",
+      "clear": "Clear filters"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "card": {
+      "pausedNotice": "Paused — polling is stopped and no future runs will start.",
+      "updatedAt": "Updated {{date}}",
+      "createdAt": "Created {{date}}",
+      "toggleLabel": "Active state for {{name}}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pausing": "Pausing…",
+      "resuming": "Resuming…",
+      "runNow": "Run now",
+      "running": "Queueing…",
+      "runNowDisabledPaused": "Resume this workflow before running it.",
+      "history": "Execution history",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "deleteConfirmTitle": "Delete “{{name}}”?",
+      "deleteConfirmDescription": "This permanently deletes the workflow and all of its execution history.",
+      "deleteConfirm": "Delete workflow",
+      "deleteCancel": "Cancel"
+    },
+    "empty": {
+      "title": "No workflows yet",
+      "description": "Create your first workflow to start automating triggers and reactions.",
+      "filteredTitle": "No matching workflows",
+      "filteredDescription": "Try a different search term or status filter."
+    },
+    "feedback": {
+      "paused": "“{{name}}” paused. Future runs are stopped.",
+      "resumed": "“{{name}}” resumed. Future runs are enabled.",
+      "deleted": "“{{name}}” deleted.",
+      "triggered": "Run queued for “{{name}}”."
+    },
+    "errors": {
+      "loadFailed": "Could not load your workflows.",
+      "retry": "Try again",
+      "notFound": "This workflow or run could not be found.",
+      "unauthorized": "Your session expired. Log in again.",
+      "network": "Cannot reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "history": {
+      "backToDashboard": "Back to dashboard",
+      "title": "Execution history",
+      "fallbackName": "Workflow",
+      "subtitle": "Inspect every run, trigger payload, step status, and output.",
+      "runsHeading": "Runs",
+      "runsCount": "{{count}} shown",
+      "limitLabel": "Runs to show",
+      "loadingRuns": "Loading execution history…",
+      "loadRunsError": "Could not load execution history.",
+      "emptyRunsTitle": "No runs yet",
+      "emptyRunsDescription": "Runs will appear here once this workflow is triggered.",
+      "selectRunPrompt": "Select a run to inspect its step-by-step execution.",
+      "loadingRunDetail": "Loading step details…",
+      "loadRunDetailError": "Could not load details for this run.",
+      "runHeading": "Run details",
+      "runId": "Run ID",
+      "createdAt": "Queued",
+      "startedAt": "Started",
+      "finishedAt": "Finished",
+      "duration": "Duration",
+      "notAvailable": "—",
+      "runError": "Run error",
+      "triggerPayload": "Trigger payload",
+      "emptyPayload": "No trigger payload recorded.",
+      "stepsHeading": "Steps",
+      "stepsCount": "{{count}} steps",
+      "emptySteps": "No steps recorded for this run yet.",
+      "stepNumber": "Step {{index}}",
+      "nodeId": "Node",
+      "attempt": "Attempt {{count}}",
+      "notExecuted": "Not executed",
+      "output": "Output",
+      "noOutput": "No output recorded.",
+      "stepError": "Step error",
+      "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
+      "runStatus": {
+        "PENDING": "Pending",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed",
+        "DEAD": "Dead"
+      },
+      "stepStatus": {
+        "PENDING": "Pending",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed",
+        "SKIPPED": "Skipped"
+      },
+      "nodeKind": {
+        "trigger": "Trigger",
+        "condition": "Condition",
+        "reaction": "Reaction"
+      }
+    }
+  },
+  "builder": {
+    "title": "Create workflow",
+    "editTitle": "Edit workflow",
+    "subtitle": "Build an automation from the server's live service catalogue.",
+    "loading": "Loading services from /about.json…",
+    "loadError": "Could not load the service catalogue from /about.json.",
+    "emptyCatalogue": "No trigger actions or reactions are available in /about.json.",
+    "nameLabel": "Workflow name",
+    "namePlaceholder": "e.g. Notify Discord on new GitHub issue",
+    "enabledLabel": "Enable workflow immediately",
+    "oauth2Badge": "OAuth2 required",
+    "requiredField": "Required",
+    "optionalField": "Optional",
+    "nodeIdLabel": "Node ID: {{id}}",
+    "serviceLabel": "Service",
+    "trigger": {
+      "heading": "1. Trigger (Action)",
+      "description": "Select the external event that starts this workflow.",
+      "actionLabel": "Action"
+    },
+    "condition": {
+      "heading": "Condition (If / Else)",
+      "nestedHeading": "Condition (If / Else) in {{branch}}",
+      "description": "Route execution into one of two non-merging branches based on an upstream output.",
+      "add": "Add condition (If / Else)",
+      "addInBranch": "Add condition to {{branch}}",
+      "remove": "Remove condition",
+      "leftLabel": "Left operand",
+      "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
+      "opLabel": "Operator",
+      "rightLabel": "Right operand",
+      "rightDescription": "Value to compare against.",
+      "operators": {
+        "equal": "Equals (equal)",
+        "not_equal": "Does not equal (not_equal)",
+        "greater_than": "Greater than (greater_than)",
+        "less_than": "Less than (less_than)",
+        "contains": "Contains (contains)",
+        "contains_all": "Contains all of, comma-separated (contains_all)",
+        "contains_any": "Contains any of, comma-separated (contains_any)"
+      },
+      "trueBranch": "True branch",
+      "trueBranchDescription": "Runs when the condition evaluates to true.",
+      "falseBranch": "False branch",
+      "falseBranchDescription": "Runs when the condition evaluates to false.",
+      "addBranchReaction": "Add reaction to {{branch}}",
+      "emptyBranch": "No reactions in this branch yet."
+    },
+    "reactions": {
+      "heading": "Reactions",
+      "description": "Chain one or more reactions executed sequentially.",
+      "stepHeading": "Reaction {{index}}",
+      "branchStepHeading": "{{branch}} · Reaction {{index}}",
+      "reactionLabel": "Reaction",
+      "add": "Add reaction",
+      "remove": "Remove reaction",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moveTo": "Move to…",
+      "moveToLabel": "Move {{step}} to another chain",
+      "noInputs": "This node has no configurable parameters."
+    },
+    "outputs": {
+      "declaredHeading": "Declared outputs",
+      "none": "No declared outputs",
+      "availableHeading": "Available upstream outputs"
+    },
+    "keyMap": {
+      "insertLabel": "Insert output key into {{field}}",
+      "placeholder": "Insert {{ node.key }}…"
+    },
+    "actions": {
+      "save": "Save workflow",
+      "saving": "Saving…",
+      "saved": "Workflow validated and saved."
+    },
+    "errors": {
+      "nameRequired": "Enter a workflow name.",
+      "stepProblems": "Validation errors for {{step}}",
+      "workflowProblems": "Workflow validation failed",
+      "badRequest": "The workflow payload was rejected by the server.",
+      "unauthorized": "You must be signed in to save a workflow.",
+      "network": "Cannot reach the server.",
+      "unknown": "Could not save the workflow. Please try again."
+    }
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "passwordHint": "8 to 128 characters.",
+    "signedInAs": "Signed in as {{email}}",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account yet?",
+      "register": "Sign up"
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Sign up",
+      "submitting": "Signing up…",
+      "haveAccount": "Already have an account?",
+      "login": "Log in"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "description": "We sent a confirmation link to {{email}}. Open it within 24 hours to activate your account.",
+      "existing": "If you already have an account, log in instead.",
+      "login": "Go to log in"
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "description": "Confirm your address to activate your account and log in.",
+      "submit": "Confirm my email",
+      "submitting": "Confirming…",
+      "missingToken": "This link is incomplete. Open the link from the email again.",
+      "register": "Sign up again"
+    },
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "emailNotVerified": "Confirm your email first with the link we sent you. If it expired, sign up again to get a new one.",
+      "invalidToken": "This link is invalid, already used or expired. Sign up again to get a new one.",
+      "invalidEmail": "Enter a valid email address.",
+      "weakPassword": "Use 8 to 128 characters.",
+      "network": "Cannot reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "services": {
+    "title": "Linked services",
+    "description": "Link the accounts your workflows act on. You can unlink them at any time.",
+    "empty": "No service on this server needs a linked account.",
+    "loadError": "Could not load the services. Reload the page to try again.",
+    "notLinked": "Not linked",
+    "linkedOn": "Linked on {{date}}",
+    "scopes": "Permissions: {{scopes}}",
+    "link": "Link {{service}}",
+    "linking": "Opening {{service}}…",
+    "unlink": "Unlink {{service}}",
+    "unlinking": "Unlinking…",
+    "callback": {
+      "linked": "{{service}} is now linked.",
+      "accessDenied": "Linking was cancelled on the provider's page.",
+      "invalidState": "The link expired or was started in another browser. Try again.",
+      "linkFailed": "The service could not be linked. Try again."
+    },
+    "errors": {
+      "notConfigured": "This service is not set up on this server yet.",
+      "notLinked": "This service was already unlinked.",
+      "network": "Cannot reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "unlinkedWarning": {
+      "message_one": "This workflow uses {{services}}, which is not linked to your account yet. It will not run until you link it.",
+      "message_other": "This workflow uses {{services}}, which are not linked to your account yet. It will not run until you link them.",
+      "conjunction": "and",
+      "link": "Link services"
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -28,6 +316,8 @@
   "validation": {
     "required": "This field is required",
     "email": "Enter a valid email address",
-    "minLength": "Too short"
+    "minLength": "Too short",
+    "passwordLength": "Use 8 to 128 characters",
+    "passwordMismatch": "Passwords do not match"
   }
 }

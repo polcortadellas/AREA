@@ -7,13 +7,301 @@
   },
   "layout": {
     "skipToContent": "Saltar al contenido principal",
-    "mainNav": "Principal"
+    "mainNav": "Principal",
+    "loading": "Cargando…",
+    "downloadApk": "Descargar la app de Android (APK)"
   },
   "nav": {
-    "dashboard": "Panel"
+    "dashboard": "Panel",
+    "builder": "Nuevo flujo",
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "logout": "Cerrar sesión",
+    "services": "Servicios"
   },
   "dashboard": {
-    "title": "Tus flujos de trabajo"
+    "title": "Tus flujos de trabajo",
+    "subtitle": "Supervisa, pausa, elimina e inspecciona el historial paso a paso de tus automatizaciones.",
+    "newWorkflow": "Crear flujo de trabajo",
+    "refresh": "Actualizar",
+    "loading": "Cargando flujos de trabajo…",
+    "stats": {
+      "summary": "Resumen de flujos de trabajo",
+      "total": "Total",
+      "active": "Activos",
+      "paused": "Pausados"
+    },
+    "filters": {
+      "label": "Filtrar flujos de trabajo",
+      "searchLabel": "Buscar flujos de trabajo",
+      "searchPlaceholder": "Buscar por nombre de flujo…",
+      "all": "Todos",
+      "active": "Activos",
+      "paused": "Pausados",
+      "clear": "Limpiar filtros"
+    },
+    "status": {
+      "active": "Activo",
+      "paused": "Pausado"
+    },
+    "card": {
+      "pausedNotice": "Pausado — el sondeo está detenido y no se iniciarán futuras ejecuciones.",
+      "updatedAt": "Actualizado {{date}}",
+      "createdAt": "Creado {{date}}",
+      "toggleLabel": "Estado activo de {{name}}",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "pausing": "Pausando…",
+      "resuming": "Reanudando…",
+      "runNow": "Ejecutar ahora",
+      "running": "Encolando…",
+      "runNowDisabledPaused": "Reanuda este flujo antes de ejecutarlo.",
+      "history": "Historial de ejecución",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando…",
+      "deleteConfirmTitle": "¿Eliminar «{{name}}»?",
+      "deleteConfirmDescription": "Esto elimina permanentemente el flujo de trabajo y todo su historial de ejecución.",
+      "deleteConfirm": "Eliminar flujo",
+      "deleteCancel": "Cancelar"
+    },
+    "empty": {
+      "title": "Aún no tienes flujos de trabajo",
+      "description": "Crea tu primer flujo de trabajo para empezar a automatizar disparadores y reacciones.",
+      "filteredTitle": "Ningún flujo coincide",
+      "filteredDescription": "Prueba con otro término de búsqueda o filtro de estado."
+    },
+    "feedback": {
+      "paused": "«{{name}}» pausado. Las ejecuciones futuras se han detenido.",
+      "resumed": "«{{name}}» reanudado. Las ejecuciones futuras están activas.",
+      "deleted": "«{{name}}» eliminado.",
+      "triggered": "Ejecución encolada para «{{name}}»."
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar tus flujos de trabajo.",
+      "retry": "Reintentar",
+      "notFound": "No se pudo encontrar este flujo de trabajo o ejecución.",
+      "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+      "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+      "unknown": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "history": {
+      "backToDashboard": "Volver al panel",
+      "title": "Historial de ejecución",
+      "fallbackName": "Flujo de trabajo",
+      "subtitle": "Inspecciona cada ejecución, datos del disparador, estado de cada paso y su salida.",
+      "runsHeading": "Ejecuciones",
+      "runsCount": "{{count}} mostradas",
+      "limitLabel": "Ejecuciones a mostrar",
+      "loadingRuns": "Cargando historial de ejecución…",
+      "loadRunsError": "No se pudo cargar el historial de ejecución.",
+      "emptyRunsTitle": "Aún no hay ejecuciones",
+      "emptyRunsDescription": "Las ejecuciones aparecerán aquí cuando se active este flujo de trabajo.",
+      "selectRunPrompt": "Selecciona una ejecución para inspeccionar su historial paso a paso.",
+      "loadingRunDetail": "Cargando detalles de los pasos…",
+      "loadRunDetailError": "No se pudieron cargar los detalles de esta ejecución.",
+      "runHeading": "Detalles de la ejecución",
+      "runId": "ID de ejecución",
+      "createdAt": "Encolada",
+      "startedAt": "Iniciada",
+      "finishedAt": "Finalizada",
+      "duration": "Duración",
+      "notAvailable": "—",
+      "runError": "Error de ejecución",
+      "triggerPayload": "Datos del disparador",
+      "emptyPayload": "No se registraron datos del disparador.",
+      "stepsHeading": "Pasos",
+      "stepsCount": "{{count}} pasos",
+      "emptySteps": "Aún no hay pasos registrados para esta ejecución.",
+      "stepNumber": "Paso {{index}}",
+      "nodeId": "Nodo",
+      "attempt": "Intento {{count}}",
+      "notExecuted": "No ejecutado",
+      "output": "Salida",
+      "noOutput": "Sin salida registrada.",
+      "stepError": "Error del paso",
+      "skippedNotice": "Omitido porque esta rama no se ejecutó o falló un paso anterior.",
+      "runStatus": {
+        "PENDING": "Pendiente",
+        "RUNNING": "En curso",
+        "SUCCEEDED": "Completada",
+        "FAILED": "Fallida",
+        "DEAD": "Sin reintentos"
+      },
+      "stepStatus": {
+        "PENDING": "Pendiente",
+        "RUNNING": "En curso",
+        "SUCCEEDED": "Completado",
+        "FAILED": "Fallido",
+        "SKIPPED": "Omitido"
+      },
+      "nodeKind": {
+        "trigger": "Disparador",
+        "condition": "Condición",
+        "reaction": "Reacción"
+      }
+    }
+  },
+  "builder": {
+    "title": "Crear flujo de trabajo",
+    "editTitle": "Editar flujo de trabajo",
+    "subtitle": "Construye una automatización a partir del catálogo de servicios del servidor.",
+    "loading": "Cargando servicios desde /about.json…",
+    "loadError": "No se pudo cargar el catálogo de servicios desde /about.json.",
+    "emptyCatalogue": "No hay acciones disparadoras ni reacciones disponibles en /about.json.",
+    "nameLabel": "Nombre del flujo de trabajo",
+    "namePlaceholder": "p. ej. Notificar en Discord al abrir un issue en GitHub",
+    "enabledLabel": "Activar el flujo de trabajo inmediatamente",
+    "oauth2Badge": "Requiere OAuth2",
+    "requiredField": "Obligatorio",
+    "optionalField": "Opcional",
+    "nodeIdLabel": "ID de nodo: {{id}}",
+    "serviceLabel": "Servicio",
+    "trigger": {
+      "heading": "1. Disparador (Acción)",
+      "description": "Selecciona el evento externo que inicia este flujo de trabajo.",
+      "actionLabel": "Acción"
+    },
+    "condition": {
+      "heading": "Condición (Si / Si no)",
+      "nestedHeading": "Condición (Si / Si no) en {{branch}}",
+      "description": "Dirige la ejecución hacia una de dos ramas sin reconvergencia según una salida anterior.",
+      "add": "Añadir condición (Si / Si no)",
+      "addInBranch": "Añadir condición en {{branch}}",
+      "remove": "Eliminar condición",
+      "leftLabel": "Operando izquierdo",
+      "leftDescription": "Valor a comparar, normalmente una referencia {{ trigger.key }} o {{ node.key }}.",
+      "opLabel": "Operador",
+      "rightLabel": "Operando derecho",
+      "rightDescription": "Valor con el que comparar.",
+      "operators": {
+        "equal": "Igual a (equal)",
+        "not_equal": "Distinto de (not_equal)",
+        "greater_than": "Mayor que (greater_than)",
+        "less_than": "Menor que (less_than)",
+        "contains": "Contiene (contains)",
+        "contains_all": "Contiene todos, separados por comas (contains_all)",
+        "contains_any": "Contiene alguno, separados por comas (contains_any)"
+      },
+      "trueBranch": "Rama verdadera",
+      "trueBranchDescription": "Se ejecuta cuando la condición se evalúa como verdadera.",
+      "falseBranch": "Rama falsa",
+      "falseBranchDescription": "Se ejecuta cuando la condición se evalúa como falsa.",
+      "addBranchReaction": "Añadir reacción en {{branch}}",
+      "emptyBranch": "Aún no hay reacciones en esta rama."
+    },
+    "reactions": {
+      "heading": "Reacciones",
+      "description": "Encadena una o más reacciones ejecutadas secuencialmente.",
+      "stepHeading": "Reacción {{index}}",
+      "branchStepHeading": "{{branch}} · Reacción {{index}}",
+      "reactionLabel": "Reacción",
+      "add": "Añadir reacción",
+      "remove": "Eliminar reacción",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "moveTo": "Mover a…",
+      "moveToLabel": "Mover {{step}} a otra cadena",
+      "noInputs": "Este nodo no tiene parámetros configurables."
+    },
+    "outputs": {
+      "declaredHeading": "Salidas declaradas",
+      "none": "Sin salidas declaradas",
+      "availableHeading": "Salidas disponibles de pasos anteriores"
+    },
+    "keyMap": {
+      "insertLabel": "Insertar clave de salida en {{field}}",
+      "placeholder": "Insertar {{ node.key }}…"
+    },
+    "actions": {
+      "save": "Guardar flujo de trabajo",
+      "saving": "Guardando…",
+      "saved": "Flujo de trabajo validado y guardado."
+    },
+    "errors": {
+      "nameRequired": "Introduce un nombre para el flujo de trabajo.",
+      "stepProblems": "Errores de validación en {{step}}",
+      "workflowProblems": "La validación del flujo de trabajo falló",
+      "badRequest": "El servidor rechazó los datos del flujo de trabajo.",
+      "unauthorized": "Debes iniciar sesión para guardar un flujo de trabajo.",
+      "network": "No se puede conectar con el servidor.",
+      "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo."
+    }
+  },
+  "auth": {
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "passwordHint": "Entre 8 y 128 caracteres.",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión…",
+      "noAccount": "¿Aún no tienes cuenta?",
+      "register": "Registrarse"
+    },
+    "register": {
+      "title": "Crea tu cuenta",
+      "submit": "Registrarse",
+      "submitting": "Registrando…",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "login": "Iniciar sesión"
+    },
+    "checkEmail": {
+      "title": "Revisa tu correo",
+      "description": "Hemos enviado un enlace de confirmación a {{email}}. Ábrelo en las próximas 24 horas para activar tu cuenta.",
+      "existing": "Si ya tienes una cuenta, inicia sesión.",
+      "login": "Ir a iniciar sesión"
+    },
+    "verify": {
+      "title": "Confirma tu correo",
+      "description": "Confirma tu dirección para activar tu cuenta e iniciar sesión.",
+      "submit": "Confirmar mi correo",
+      "submitting": "Confirmando…",
+      "missingToken": "Este enlace está incompleto. Vuelve a abrir el enlace del correo.",
+      "register": "Registrarse de nuevo"
+    },
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailNotVerified": "Primero confirma tu correo con el enlace que te enviamos. Si ha caducado, regístrate de nuevo para recibir otro.",
+      "invalidToken": "Este enlace no es válido, ya se ha usado o ha caducado. Regístrate de nuevo para recibir otro.",
+      "invalidEmail": "Introduce un correo electrónico válido.",
+      "weakPassword": "Usa entre 8 y 128 caracteres.",
+      "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+      "unknown": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "services": {
+    "title": "Servicios vinculados",
+    "description": "Vincula las cuentas sobre las que actúan tus flujos. Puedes desvincularlas cuando quieras.",
+    "empty": "Ningún servicio de este servidor necesita una cuenta vinculada.",
+    "loadError": "No se han podido cargar los servicios. Recarga la página para intentarlo de nuevo.",
+    "notLinked": "Sin vincular",
+    "linkedOn": "Vinculado el {{date}}",
+    "scopes": "Permisos: {{scopes}}",
+    "link": "Vincular {{service}}",
+    "linking": "Abriendo {{service}}…",
+    "unlink": "Desvincular {{service}}",
+    "unlinking": "Desvinculando…",
+    "callback": {
+      "linked": "{{service}} se ha vinculado.",
+      "accessDenied": "Se canceló la vinculación en la página del proveedor.",
+      "invalidState": "El enlace ha caducado o se inició en otro navegador. Inténtalo de nuevo.",
+      "linkFailed": "No se ha podido vincular el servicio. Inténtalo de nuevo."
+    },
+    "errors": {
+      "notConfigured": "Este servicio aún no está configurado en este servidor.",
+      "notLinked": "Este servicio ya estaba desvinculado.",
+      "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+      "unknown": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "unlinkedWarning": {
+      "message_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta. No se ejecutará hasta que lo vincules.",
+      "message_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta. No se ejecutará hasta que los vincules.",
+      "conjunction": "y",
+      "link": "Vincular servicios"
+    }
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -28,6 +316,8 @@
   "validation": {
     "required": "Este campo es obligatorio",
     "email": "Introduce un correo electrónico válido",
-    "minLength": "Demasiado corto"
+    "minLength": "Demasiado corto",
+    "passwordLength": "Usa entre 8 y 128 caracteres",
+    "passwordMismatch": "Las contraseñas no coinciden"
   }
 }

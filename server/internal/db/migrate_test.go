@@ -45,7 +45,7 @@ func TestMigrateUpDownUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _, _ = m.Close() }()
-	if err := m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) { // clean start
+	if err := m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		t.Fatal(err)
 	}
 

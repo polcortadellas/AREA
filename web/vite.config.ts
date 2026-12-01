@@ -15,6 +15,12 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
+      '@area/shared': path.resolve(import.meta.dirname, '../shared/src'),
+    },
+  },
+  server: {
+    fs: {
+      allow: [path.resolve(import.meta.dirname, '..')],
     },
   },
 });

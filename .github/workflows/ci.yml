@@ -33,8 +33,18 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       DATABASE_URL: postgres://area@localhost:5432/area_test?sslmode=disable
+      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -47,6 +57,11 @@ jobs:
         with:
           version: v2.15.0
           working-directory: server
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint OpenAPI
+        run: make -C .. lint-api
       - name: Test
         run: go test -race ./...
 
@@ -61,7 +76,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
@@ -78,11 +93,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm test -- --ci
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all history, not just the last commit
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
 
   images:
     name: Docker image (${{ matrix.app }})
@@ -90,7 +114,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [server, web]
+        include:
+          - app: server
+            context: ./server
+            dockerfile: ./server/Dockerfile
+          - app: web
+            context: .
+            dockerfile: ./web/Dockerfile
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t area-${{ matrix.app }} ./${{ matrix.app }}
+      - run: docker build -t area-${{ matrix.app }} -f ${{ matrix.dockerfile }} ${{ matrix.context }}
