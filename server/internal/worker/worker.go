@@ -24,6 +24,16 @@ type Executor interface {
 	Execute(ctx context.Context, runID uuid.UUID) error
 }
 
+// RetryLater, returned by an Executor, puts the run back to PENDING until At
+// instead of failing it. The wait is kept in PostgreSQL, so no goroutine sleeps through it.
+type RetryLater struct {
+	At  time.Time
+	Err error
+}
+
+func (e *RetryLater) Error() string { return e.Err.Error() }
+func (e *RetryLater) Unwrap() error { return e.Err }
+
 type ExecutorFunc func(ctx context.Context, runID uuid.UUID) error
 
 func (f ExecutorFunc) Execute(ctx context.Context, runID uuid.UUID) error { return f(ctx, runID) }
@@ -33,6 +43,8 @@ type Worker struct {
 	SweepEvery time.Duration
 	// StaleAfter is how long a PENDING run or an unacknowledged message waits before recovery.
 	StaleAfter time.Duration
+	// RetryEvery is how often runs whose retry time has come are enqueued again.
+	RetryEvery time.Duration
 
 	pool  *pgxpool.Pool
 	redis *redis.Client
@@ -45,6 +57,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, exec Executor, name string) *Wor
 	return &Worker{
 		SweepEvery: 30 * time.Second,
 		StaleAfter: 30 * time.Second,
+		RetryEvery: time.Second,
 		pool:       pool,
 		redis:      rdb,
 		queue:      queue.NewStreams(rdb),
@@ -128,7 +141,12 @@ func (w *Worker) handle(ctx context.Context, msg redis.XMessage) {
 		return
 	}
 
-	if err := w.exec.Execute(ctx, runID); err != nil {
+	err = w.exec.Execute(ctx, runID)
+	var later *RetryLater
+	if errors.As(err, &later) {
+		slog.Warn("worker: run will be retried", "run", runID, "at", later.At, "err", err)
+		w.postpone(ctx, runID, later.At)
+	} else if err != nil {
 		slog.Error("worker: run failed", "run", runID, "err", err)
 		w.finish(ctx, runID, "FAILED", err.Error())
 	} else {
@@ -139,7 +157,7 @@ func (w *Worker) handle(ctx context.Context, msg redis.XMessage) {
 
 func (w *Worker) claim(ctx context.Context, runID uuid.UUID) (bool, error) {
 	tag, err := w.pool.Exec(ctx,
-		`UPDATE runs SET status = 'RUNNING', started_at = now() WHERE id = $1 AND status = 'PENDING'`,
+		`UPDATE runs SET status = 'RUNNING', started_at = coalesce(started_at, now()) WHERE id = $1 AND status = 'PENDING'`,
 		runID)
 	if err != nil {
 		return false, err
@@ -159,6 +177,36 @@ func (w *Worker) finish(ctx context.Context, runID uuid.UUID, status, errText st
 	}
 }
 
+func (w *Worker) postpone(ctx context.Context, runID uuid.UUID, at time.Time) {
+	if _, err := w.pool.Exec(ctx,
+		`UPDATE runs SET status = 'PENDING', retry_at = $2 WHERE id = $1 AND status = 'RUNNING'`,
+		runID, at); err != nil {
+		slog.Error("worker: postpone run", "run", runID, "err", err)
+	}
+}
+
+// retryDue enqueues the runs whose retry time has come. Clearing retry_at in the
+// same UPDATE lets only one worker replica take each run, and if the enqueue then
+// fails the sweep finds the run as a stale PENDING one.
+func (w *Worker) retryDue(ctx context.Context) {
+	rows, err := w.pool.Query(ctx,
+		`UPDATE runs SET retry_at = NULL WHERE status = 'PENDING' AND retry_at <= now() RETURNING id`)
+	if err != nil {
+		slog.Error("worker: retry", "err", err)
+		return
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		slog.Error("worker: retry", "err", err)
+		return
+	}
+	for _, id := range ids {
+		if err := w.queue.Enqueue(ctx, id); err != nil {
+			slog.Error("worker: retry enqueue", "run", id, "err", err)
+		}
+	}
+}
+
 func (w *Worker) ack(ctx context.Context, id string) {
 	if err := w.redis.XAck(ctx, queue.Stream, Group, id).Err(); err != nil {
 		slog.Error("worker: ack", "message", id, "err", err)
@@ -168,10 +216,14 @@ func (w *Worker) ack(ctx context.Context, id string) {
 func (w *Worker) recover(ctx context.Context) {
 	ticker := time.NewTicker(w.SweepEvery)
 	defer ticker.Stop()
+	retries := time.NewTicker(w.RetryEvery)
+	defer retries.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-retries.C:
+			w.retryDue(ctx)
 		case <-ticker.C:
 			w.sweep(ctx)
 			w.reclaim(ctx)
@@ -185,7 +237,7 @@ func (w *Worker) recover(ctx context.Context) {
 // leaves duplicate messages that the claim drops; capped at 100 per pass.
 func (w *Worker) sweep(ctx context.Context) {
 	rows, err := w.pool.Query(ctx,
-		`SELECT id FROM runs WHERE status = 'PENDING' AND created_at < now() - make_interval(secs => $1) LIMIT 100`,
+		`SELECT id FROM runs WHERE status = 'PENDING' AND retry_at IS NULL AND created_at < now() - make_interval(secs => $1) LIMIT 100`,
 		w.StaleAfter.Seconds())
 	if err != nil {
 		slog.Error("worker: sweep", "err", err)
