@@ -93,10 +93,20 @@ func runWorker(ctx context.Context) error {
 	connectors.Register(registry, smtpSender())
 	exec := engine.New(pool, registry)
 	exec.Credentials = tokenSource(pool, redisClient)
+	if exec.Retry.MaxAttempts, err = strconv.Atoi(envOr("RETRY_MAX_ATTEMPTS", "5")); err != nil || exec.Retry.MaxAttempts < 1 {
+		return fmt.Errorf("RETRY_MAX_ATTEMPTS must be a positive integer")
+	}
+	if exec.Retry.BaseDelay, err = time.ParseDuration(envOr("RETRY_BASE_DELAY", "2s")); err != nil || exec.Retry.BaseDelay <= 0 {
+		return fmt.Errorf("RETRY_BASE_DELAY must be a positive duration such as 2s")
+	}
+	if exec.Retry.MaxDelay, err = time.ParseDuration(envOr("RETRY_MAX_DELAY", "1m")); err != nil || exec.Retry.MaxDelay < exec.Retry.BaseDelay {
+		return fmt.Errorf("RETRY_MAX_DELAY must be a duration such as 1m, not below RETRY_BASE_DELAY")
+	}
 	hostname, _ := os.Hostname()
 	w := worker.New(pool, redisClient, exec, fmt.Sprintf("%s-%d", hostname, os.Getpid()))
 
-	slog.Info("worker starting", "concurrency", concurrency)
+	slog.Info("worker starting", "concurrency", concurrency, "retry_max_attempts", exec.Retry.MaxAttempts,
+		"retry_base_delay", exec.Retry.BaseDelay, "retry_max_delay", exec.Retry.MaxDelay)
 	return w.Run(ctx, concurrency)
 }
 

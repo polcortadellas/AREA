@@ -51,6 +51,9 @@ services:
       <<: *server-env
       ROLE: worker
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-5}
+      RETRY_BASE_DELAY: ${RETRY_BASE_DELAY:-2s}
+      RETRY_MAX_DELAY: ${RETRY_MAX_DELAY:-1m}
 
   # Infrastructure
   postgres:
