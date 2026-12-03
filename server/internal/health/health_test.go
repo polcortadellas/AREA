@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -53,7 +54,7 @@ func probe(t *testing.T, c health.Checker, wantStatus int) body {
 	t.Helper()
 	start := time.Now()
 	rec := httptest.NewRecorder()
-	c.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	c.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil))
 	if took := time.Since(start); took >= time.Second {
 		t.Errorf("took %s, want under 1s", took)
 	}
@@ -89,7 +90,7 @@ func TestHealthyWithAFreshConsumerAndTheLock(t *testing.T) {
 	err := c.Redis.XReadGroup(ctx, &redis.XReadGroupArgs{
 		Group: c.Group, Consumer: "w-0", Streams: []string{c.Stream, ">"}, Count: 1, Block: 10 * time.Millisecond,
 	}).Err()
-	if err != nil && err != redis.Nil {
+	if err != nil && !errors.Is(err, redis.Nil) {
 		t.Fatal(err)
 	}
 	conn, err := c.Pool.Acquire(ctx)
