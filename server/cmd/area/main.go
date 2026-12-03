@@ -197,6 +197,7 @@ func runAPI(ctx context.Context, addr string) error {
 
 	handler, _ := newAPIHandler(apiDeps{
 		pool:        pool,
+		redis:       redisClient,
 		tokens:      tokens,
 		auth:        authSvc,
 		linker:      linker,
