@@ -26,13 +26,22 @@ import type { RunStepStatus } from './runStepStatus';
 export interface RunStep {
   /** ID of the node in the workflow. */
   node_id: string;
-  /** `SKIPPED`: on the branch of the condition that was not taken. */
+  /** `SKIPPED`: on the branch of the condition that was not taken. `PENDING` with an `error`: a transient failure, the next attempt is at `next_retry_at`. */
   status: RunStepStatus;
+  /** Attempts made so far, the first one included. 0 if the step never ran. */
   attempt: number;
   /** @nullable */
   output: RunStepOutput;
-  /** @nullable */
+  /**
+     * Error of the last attempt.
+     * @nullable
+     */
   error: string | null;
+  /**
+     * When a step waiting to be retried runs again, null otherwise.
+     * @nullable
+     */
+  next_retry_at: string | null;
   /** @nullable */
   started_at: string | null;
   /** @nullable */

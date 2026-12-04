@@ -22,7 +22,7 @@
  */
 
 /**
- * `SKIPPED`: on the branch of the condition that was not taken.
+ * `SKIPPED`: on the branch of the condition that was not taken. `PENDING` with an `error`: a transient failure, the next attempt is at `next_retry_at`.
  */
 export type RunStepStatus = typeof RunStepStatus[keyof typeof RunStepStatus];
 

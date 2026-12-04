@@ -126,6 +126,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                 step.finished_at,
                 i18n.language,
               );
+              const nextRetry = formatDateTime(
+                step.next_retry_at,
+                i18n.language,
+              );
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
@@ -169,6 +173,11 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                               })
                             : t('dashboard.history.notExecuted')}
                         </span>
+                        {nextRetry && (
+                          <span>
+                            {t('dashboard.history.nextRetryAt')}: {nextRetry}
+                          </span>
+                        )}
                         {stepStarted && (
                           <span>
                             {t('dashboard.history.startedAt')}: {stepStarted}

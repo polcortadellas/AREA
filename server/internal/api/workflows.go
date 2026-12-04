@@ -57,13 +57,14 @@ type runOut struct {
 }
 
 type stepOut struct {
-	NodeID     string         `json:"node_id"`
-	Status     string         `json:"status"`
-	Attempt    int32          `json:"attempt"`
-	Output     map[string]any `json:"output"`
-	Error      *string        `json:"error"`
-	StartedAt  *time.Time     `json:"started_at"`
-	FinishedAt *time.Time     `json:"finished_at"`
+	NodeID      string         `json:"node_id"`
+	Status      string         `json:"status"`
+	Attempt     int32          `json:"attempt"`
+	Output      map[string]any `json:"output"`
+	Error       *string        `json:"error"`
+	NextRetryAt *time.Time     `json:"next_retry_at"`
+	StartedAt   *time.Time     `json:"started_at"`
+	FinishedAt  *time.Time     `json:"finished_at"`
 }
 
 type runDetail struct {
@@ -293,7 +294,7 @@ func GetRun(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 		rows, err = pool.Query(r.Context(), `
-			SELECT n.key, s.status, s.attempt, s.output, s.error, s.started_at, s.finished_at
+			SELECT n.key, s.status, s.attempt, s.output, s.error, s.next_retry_at, s.started_at, s.finished_at
 			FROM run_steps s JOIN nodes n ON n.id = s.node_id
 			WHERE s.run_id = $1 ORDER BY s.started_at NULLS LAST, n.key`, id)
 		if err != nil {

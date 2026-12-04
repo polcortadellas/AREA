@@ -217,6 +217,10 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                 step.started_at,
                 step.finished_at,
               );
+              const nextRetry = formatDateTime(
+                step.next_retry_at,
+                i18n.language,
+              );
               const hasOutput =
                 step.output !== null && step.output !== undefined;
 
@@ -274,6 +278,11 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                         ? t('history.attempt', { count: step.attempt })
                         : t('history.notExecuted')}
                     </Text>
+                    {nextRetry ? (
+                      <Text style={[styles.meta, { color: colors.textMuted }]}>
+                        {t('history.nextRetryAt')}: {nextRetry}
+                      </Text>
+                    ) : null}
                     {stepStarted ? (
                       <Text style={[styles.meta, { color: colors.textMuted }]}>
                         {t('history.startedAt')}: {stepStarted}

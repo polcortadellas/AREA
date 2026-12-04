@@ -138,6 +138,7 @@
     "emptyRunSteps": "Aún no hay pasos registrados para esta ejecución.",
     "stepNumber": "Paso {{index}}",
     "attempt": "Intento {{count}}",
+    "nextRetryAt": "Próximo intento",
     "notExecuted": "No ejecutado",
     "output": "Salida",
     "noOutput": "Sin salida registrada.",
