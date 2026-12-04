@@ -52,6 +52,31 @@ paths:
                 type: string
                 example: "pong\n"
 
+  /healthz:
+    get:
+      tags: [system]
+      operationId: healthz
+      summary: Check every dependency a run needs
+      description: |
+        Checks PostgreSQL, Redis, the workers (a consumer of the run stream
+        read in the last 10 s) and the scheduler (its advisory lock is held),
+        in parallel, within 800 ms. A check whose dependency is down is
+        `skipped`, so the answer names the dependency that failed.
+      security: []
+      responses:
+        "200":
+          description: Every check passed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: At least one check failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
   /about.json:
     get:
       tags: [system]
@@ -616,6 +641,29 @@ components:
             $ref: "#/components/schemas/WorkflowValidationError"
 
   schemas:
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        checks:
+          type: object
+          required: [postgres, redis, workers, scheduler]
+          properties:
+            postgres: { $ref: "#/components/schemas/HealthState" }
+            redis: { $ref: "#/components/schemas/HealthState" }
+            workers: { $ref: "#/components/schemas/HealthState" }
+            scheduler: { $ref: "#/components/schemas/HealthState" }
+      example:
+        status: unavailable
+        checks: { postgres: ok, redis: down, workers: skipped, scheduler: ok }
+
+    HealthState:
+      type: string
+      enum: [ok, down, skipped, timeout]
+
     Error:
       type: object
       required: [error]

@@ -44,6 +44,8 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 
 	c.call("GET /ping", "/ping", nil, 200)
 	c.call("GET /about.json", "/about.json", nil, 200)
+	// The test database has no scheduler holding the lock.
+	c.call("GET /healthz", "/healthz", nil, 503)
 
 	// Accounts
 	c.call("POST /auth/register", "/auth/register", map[string]string{"email": "not-an-email", "password": "long-enough"}, 400)
@@ -157,6 +159,7 @@ func newContract(t *testing.T) *contract {
 	connectors.Register(registry, nil)
 	handler, patterns := newAPIHandler(apiDeps{
 		pool:     pool,
+		redis:    redisClient,
 		tokens:   tokens,
 		auth:     authSvc,
 		linker:   oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
