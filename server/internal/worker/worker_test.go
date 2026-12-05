@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
@@ -308,5 +309,57 @@ func TestRetryLaterRunsAgainWhenDue(t *testing.T) {
 		if gap := exec.calls[i].Sub(exec.calls[i-1]); gap < 300*time.Millisecond {
 			t.Errorf("attempt %d ran %v after the previous one, before its retry time", i+1, gap)
 		}
+	}
+}
+
+func waitStatus(t *testing.T, pool *pgxpool.Pool, id uuid.UUID, want string) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for statusOf(t, pool, id) != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("run %s is %s, want %s", id, statusOf(t, pool, id), want)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func TestExhaustedRunsAreDeadLettered(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 2)
+	q := queue.NewStreams(rdb)
+	for _, id := range ids {
+		if err := q.Enqueue(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exhausted := ids[0]
+	stop := startFast(t, pool, rdb, worker.ExecutorFunc(func(_ context.Context, id uuid.UUID) error {
+		if id == exhausted {
+			return fmt.Errorf("%w after 3 attempts: discord: 503", worker.ErrExhausted)
+		}
+		return errors.New("discord: 400 bad request")
+	}))
+	waitStatus(t, pool, ids[0], "DEAD")
+	waitStatus(t, pool, ids[1], "FAILED")
+	stop()
+}
+
+// A worker that died after the claim leaves the run RUNNING: the sweep fails it so it can be replayed.
+func TestSweepFailsRunsWhoseWorkerDied(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 2)
+	if _, err := pool.Exec(t.Context(),
+		`UPDATE runs SET status = 'RUNNING', started_at = now(), claimed_at = now() - interval '1 hour' WHERE id = $1`, ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(),
+		`UPDATE runs SET status = 'RUNNING', started_at = now(), claimed_at = now() WHERE id = $1`, ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	stop := startFast(t, pool, rdb, &counter{runs: map[uuid.UUID]int{}})
+	waitStatus(t, pool, ids[0], "FAILED")
+	stop()
+	if s := statusOf(t, pool, ids[1]); s != "RUNNING" {
+		t.Errorf("a run claimed just now = %s, want RUNNING", s)
 	}
 }
