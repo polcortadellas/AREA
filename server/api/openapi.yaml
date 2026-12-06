@@ -531,6 +531,61 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /runs/dead:
+    get:
+      tags: [runs]
+      operationId: listDeadRuns
+      summary: List the caller's dead-lettered runs
+      description: |
+        The dead-letter store: runs whose step kept failing with a transient
+        error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+        Each one can be inspected with `GET /runs/{runId}` and replayed.
+      responses:
+        "200":
+          description: Dead runs, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeadRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /runs/{runId}/replay:
+    post:
+      tags: [runs]
+      operationId: replayRun
+      summary: Replay a DEAD or FAILED run from the step that failed
+      description: |
+        Puts the run back to PENDING with the workflow as it is now. Steps that
+        SUCCEEDED are not executed again, their outputs are reused for
+        `{{ node.key }}` references, and the run resumes at the failed step
+        with fresh attempts. Like a trigger, the run is kept even if publishing
+        to the queue fails.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "202":
+          description: Run queued again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunAccepted"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The run is not DEAD or FAILED (`run_not_replayable`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /runs/{runId}:
     get:
       tags: [runs]
@@ -811,6 +866,26 @@ components:
           type: string
           enum: [verification_email_sent]
 
+    DeadRun:
+      allOf:
+        - $ref: "#/components/schemas/Run"
+        - type: object
+          required: [workflow_name, failed_node_id, failed_error, attempts]
+          properties:
+            workflow_name:
+              type: string
+            failed_node_id:
+              type: string
+              nullable: true
+              description: ID of the node whose step failed.
+            failed_error:
+              type: string
+              nullable: true
+              description: Error of the failed step's last attempt.
+            attempts:
+              type: integer
+              description: Attempts the failed step made.
+
     RunAccepted:
       type: object
       required: [id]
@@ -999,7 +1074,10 @@ components:
         status:
           type: string
           enum: [PENDING, RUNNING, SUCCEEDED, FAILED, DEAD]
-          description: "`DEAD`: failed too many times and will not be retried."
+          description: >-
+            `DEAD`: a step failed with a transient error until it used up its
+            retries (dead-letter store). `FAILED`: a permanent error, or the
+            worker stopped during the run. Both can be replayed.
         trigger_payload:
           type: object
           description: Outputs of the trigger event.
