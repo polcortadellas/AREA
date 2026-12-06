@@ -46,6 +46,7 @@ type run struct {
 // Execute walks the tree from the trigger. Nodes it never reaches, the branch
 // not taken or everything after a failed step, are recorded as SKIPPED.
 // A transient reaction failure with attempts left returns *worker.RetryLater,
+// one that used them all wraps worker.ErrExhausted (the run goes DEAD), and
 // any other error makes the worker mark the run FAILED.
 func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	r := &run{id: runID, done: map[string]step{}, recorded: map[string]bool{}}
@@ -133,7 +134,8 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 				out, err = reaction.Execute(ctx, inputs, creds)
 			}
 		}
-		if retry, wait := node.Retryable(err); retry && r.attempts[id] < e.Retry.MaxAttempts {
+		retry, wait := node.Retryable(err)
+		if retry && r.attempts[id] < e.Retry.MaxAttempts {
 			at := time.Now().Add(e.Retry.delay(r.attempts[id], wait))
 			r.nextRetry = &at
 			recErr := e.record(ctx, r, id, "PENDING", nil, err)
@@ -143,8 +145,8 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 			}
 			return &worker.RetryLater{At: at, Err: fmt.Errorf("node %s, attempt %d: %w", id, r.attempts[id], err)}
 		}
-		if err != nil && r.attempts[id] > 1 {
-			err = fmt.Errorf("after %d attempts: %w", r.attempts[id], err)
+		if retry {
+			err = fmt.Errorf("%w after %d attempts: %w", worker.ErrExhausted, r.attempts[id], err)
 		}
 	default:
 		err = fmt.Errorf("unknown kind %q", n.Kind)
