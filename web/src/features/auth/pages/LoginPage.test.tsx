@@ -1,13 +1,21 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  mockGoogleCode,
+  mockGoogleState,
   mockPassword,
   mockUnverifiedEmail,
   mockUser,
 } from '@/mocks/handlers/auth';
+import { server } from '@/mocks/node';
+import { i18n } from '@/shared/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
+import { goTo } from '../lib/redirect';
+
+vi.mock('../lib/redirect', () => ({ goTo: vi.fn() }));
 
 async function logIn(
   user: ReturnType<typeof renderRoute>['user'],
@@ -20,6 +28,11 @@ async function logIn(
 }
 
 describe('LoginPage', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    vi.mocked(goTo).mockClear();
+  });
+
   it('sends a signed-out visitor to log in, then to the dashboard', async () => {
     const { user, container } = renderRoute('/');
 
@@ -86,5 +99,68 @@ describe('LoginPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Your workflows' }),
     ).toBeInTheDocument();
+  });
+
+  it('starts the Google OIDC flow when clicking Sign in with Google', async () => {
+    const { user, container } = renderRoute('/login?next=%2Fservices');
+
+    const button = await screen.findByRole('button', {
+      name: 'Sign in with Google',
+    });
+    expect(button).toBeEnabled();
+    await expectNoA11yViolations(container);
+
+    await user.click(button);
+
+    await vi.waitFor(() =>
+      expect(goTo).toHaveBeenCalledWith(
+        `${window.location.origin}/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
+      ),
+    );
+    expect(window.sessionStorage.getItem('area.auth.next')).toBe('/services');
+  });
+
+  it('shows a translated network error if starting Google sign-in fails', async () => {
+    server.use(
+      http.post('*/auth/google/authorize', () => HttpResponse.error()),
+    );
+    const { user } = renderRoute('/login');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Sign in with Google' }),
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Cannot reach the server.');
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['access_denied', 'Google sign-in was cancelled.'],
+    ['unverified_email', 'This Google account cannot be linked automatically'],
+    ['something_unexpected', 'Could not sign in with Google.'],
+  ])(
+    'shows a translated message for callback error %s without raw codes',
+    async (code, expectedMessage) => {
+      const { container } = renderRoute(`/login?error=${code}`);
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(expectedMessage);
+      expect(alert).not.toHaveTextContent(code);
+      await expectNoA11yViolations(container);
+    },
+  );
+
+  it('translates the Google button and callback errors to Spanish', async () => {
+    await i18n.changeLanguage('es');
+    const { container } = renderRoute('/login?error=access_denied');
+
+    expect(
+      await screen.findByRole('button', { name: 'Iniciar sesión con Google' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Se canceló el inicio de sesión con Google.',
+    );
+    await expectNoA11yViolations(container);
   });
 });
