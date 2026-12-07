@@ -1,9 +1,18 @@
-import type { AuthorizeUrl, TokenResponse } from '@/shared/api/generated/model';
 import { apiFetch } from '@/shared/api/http';
 import { safeNext } from './next';
 
 export const GOOGLE_AUTHORIZE_PATH = '/auth/google/authorize';
 export const GOOGLE_CALLBACK_PATH = '/auth/google/callback';
+
+export interface GoogleAuthorizeResponse {
+  url: string;
+}
+
+export interface GoogleCallbackResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+}
 
 const nextStorageKey = 'area.auth.next';
 
@@ -40,13 +49,13 @@ export function consumePostLoginNext(queryNext?: string | null): string {
 }
 
 export function startGoogleOidc() {
-  return apiFetch<AuthorizeUrl>(GOOGLE_AUTHORIZE_PATH, {
+  return apiFetch<GoogleAuthorizeResponse>(GOOGLE_AUTHORIZE_PATH, {
     method: 'POST',
   });
 }
 
 export function completeGoogleOidc(params: { code: string; state: string }) {
-  return apiFetch<TokenResponse>(GOOGLE_CALLBACK_PATH, {
+  return apiFetch<GoogleCallbackResponse>(GOOGLE_CALLBACK_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
