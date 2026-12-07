@@ -26,7 +26,7 @@ import type { RunTriggerPayload } from './runTriggerPayload';
 export interface Run {
   id: string;
   workflow_id: string;
-  /** `DEAD`: failed too many times and will not be retried. */
+  /** `DEAD`: a step failed with a transient error until it used up its retries (dead-letter store). `FAILED`: a permanent error, or the worker stopped during the run. Both can be replayed. */
   status: RunStatus;
   /** Outputs of the trigger event. */
   trigger_payload: RunTriggerPayload;

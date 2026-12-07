@@ -30,6 +30,7 @@ export * from './authorizeUrl';
 export * from './badRequestResponse';
 export * from './configValue';
 export * from './credentials';
+export * from './deadRun';
 export * from './edge';
 export * from './edgeBranch';
 export * from './error';

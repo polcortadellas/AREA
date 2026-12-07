@@ -25,6 +25,7 @@ import {
 } from '@faker-js/faker';
 
 import type {
+  DeadRun,
   Run,
   RunAccepted,
   RunDetail
@@ -34,6 +35,10 @@ import type {
 export const getTriggerWorkflowResponseMock = (overrideResponse: Partial<Extract<RunAccepted, object>> = {}): RunAccepted => ({id: faker.string.uuid(), ...overrideResponse})
 
 export const getListRunsResponseMock = (): Run[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), workflow_id: faker.string.uuid(), status: faker.helpers.arrayElement(['PENDING','RUNNING','SUCCEEDED','FAILED','DEAD'] as const), trigger_payload: {}, error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', started_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finished_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})))
+
+export const getListDeadRunsResponseMock = (): DeadRun[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({...{id: faker.string.uuid(), workflow_id: faker.string.uuid(), status: faker.helpers.arrayElement(['PENDING','RUNNING','SUCCEEDED','FAILED','DEAD'] as const), trigger_payload: {}, error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', started_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finished_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])},...{workflow_name: faker.string.alpha({length: {min: 10, max: 20}}), failed_node_id: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), failed_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), attempts: faker.number.int()},})))
+
+export const getReplayRunResponseMock = (overrideResponse: Partial<Extract<RunAccepted, object>> = {}): RunAccepted => ({id: faker.string.uuid(), ...overrideResponse})
 
 export const getGetRunResponseMock = (): RunDetail => ({...{id: faker.string.uuid(), workflow_id: faker.string.uuid(), status: faker.helpers.arrayElement(['PENDING','RUNNING','SUCCEEDED','FAILED','DEAD'] as const), trigger_payload: {}, error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', started_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finished_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])},...{steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({node_id: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['PENDING','RUNNING','SUCCEEDED','FAILED','SKIPPED'] as const), attempt: faker.number.int(), output: faker.helpers.arrayElement([null,]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), next_retry_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), started_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finished_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])}))},})
 

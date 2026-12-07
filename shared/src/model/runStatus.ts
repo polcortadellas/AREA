@@ -22,7 +22,7 @@
  */
 
 /**
- * `DEAD`: failed too many times and will not be retried.
+ * `DEAD`: a step failed with a transient error until it used up its retries (dead-letter store). `FAILED`: a permanent error, or the worker stopped during the run. Both can be replayed.
  */
 export type RunStatus = typeof RunStatus[keyof typeof RunStatus];
 
