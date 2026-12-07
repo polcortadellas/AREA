@@ -73,13 +73,12 @@ export function LoginPage() {
     googleAuthorize.mutate(searchParams.get('next'));
   };
 
-  const alertMessage = login.error
-    ? t(authErrorKey(login.error))
-    : googleAuthorize.error
-      ? t(authErrorKey(googleAuthorize.error))
-      : callbackError.errorCode
-        ? t(googleCallbackErrorKey(callbackError.errorCode))
-        : null;
+  const localAlert = login.error ? t(authErrorKey(login.error)) : null;
+  const googleAlert = googleAuthorize.error
+    ? t(authErrorKey(googleAuthorize.error))
+    : callbackError.errorCode
+      ? t(googleCallbackErrorKey(callbackError.errorCode))
+      : null;
 
   const isBusy = login.isPending || googleAuthorize.isPending;
 
@@ -101,7 +100,7 @@ export function LoginPage() {
             type="password"
             autoComplete="current-password"
           />
-          <FormAlert>{alertMessage}</FormAlert>
+          <FormAlert>{localAlert}</FormAlert>
           <Button type="submit" className="w-full" disabled={isBusy}>
             {login.isPending
               ? t('auth.login.submitting')
@@ -118,11 +117,14 @@ export function LoginPage() {
         <div className="border-border flex-1 border-t" />
       </div>
 
-      <GoogleSignInButton
-        onClick={onGoogleSignIn}
-        isPending={googleAuthorize.isPending}
-        disabled={isBusy}
-      />
+      <div className="space-y-3">
+        <FormAlert>{googleAlert}</FormAlert>
+        <GoogleSignInButton
+          onClick={onGoogleSignIn}
+          isPending={googleAuthorize.isPending}
+          disabled={isBusy}
+        />
+      </div>
 
       <p className="text-muted-foreground text-sm">
         {t('auth.login.noAccount')}{' '}
