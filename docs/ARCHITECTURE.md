@@ -90,7 +90,7 @@ The run is committed as `PENDING` before it is published, so PostgreSQL is the s
 
 A message that cannot be parsed is acknowledged and logged, so it cannot block the group. A claim that fails on the database is not acknowledged, so reclaim delivers it again.
 
-Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED` or `FAILED` and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
+Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED`, `FAILED` or `DEAD` (retries exhausted), or put back to `PENDING` until its next retry, and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
 
 ### 3.3 Credentials
 
@@ -112,7 +112,7 @@ Linking uses the authorization code flow with PKCE. The state lives in Redis for
 - Each step is written to `run_steps` with its status, output and error, keyed `UNIQUE (run_id, node_id)`.
 - When a step fails, the walk stops. Every node not reached, the branch not taken or what came after the failure, is recorded as `SKIPPED`, and the run becomes `FAILED`.
 
-A reaction that fails with a transient error (timeout, network error, 429, 5xx) is retried with exponential backoff and full jitter, up to `RETRY_MAX_ATTEMPTS` (5) attempts. The step waits as `PENDING` with `next_retry_at`, the run goes back to `PENDING` with `runs.retry_at`, and the worker enqueues it again when due. A retry does not execute reactions that already succeeded. Policy and reasons: [ADR 0006](adr/0006-retries.md).
+A reaction that fails with a transient error (timeout, network error, 429, 5xx) is retried with exponential backoff and full jitter, up to `RETRY_MAX_ATTEMPTS` (5) attempts. The step waits as `PENDING` with `next_retry_at`, the run goes back to `PENDING` with `runs.retry_at`, and the worker enqueues it again when due. A retry does not execute reactions that already succeeded. A run whose retries run out ends `DEAD` (the dead-letter store, `GET /runs/dead`), and `POST /runs/{runId}/replay` resumes a `DEAD` or `FAILED` run at the failed step. Policy, replay and the residual duplicate window: [ADR 0006](adr/0006-retries.md).
 
 ## 4. Nodes and connectors
 
@@ -207,7 +207,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
 | Worker retry tick (`RetryEvery`) | 1 s | Due retries are enqueued within a second of their time |
 | Retry backoff (`RETRY_BASE_DELAY`, `RETRY_MAX_DELAY`, `RETRY_MAX_ATTEMPTS`) | 2 s doubling, capped at 1 min, 5 attempts | A short outage or rate limit is absorbed, a permanent one fails within about 30 s ([ADR 0006](adr/0006-retries.md)) |
-| Worker run execution | no deadline (`WithoutCancel`) | A claimed run finishes even while the worker stops; each external call inside it is bounded by its client's 10 s |
+| Worker run execution (`RUN_TIMEOUT`) | 5 min (`WithoutCancel`, then this deadline) | A claimed run finishes even while the worker stops, but cannot run forever. A run still `RUNNING` 30 s past it lost its worker and the sweep marks it `FAILED` |
 | Saving refreshed tokens (`persistTimeout`) | 5 s, `WithoutCancel` | The provider has already rotated the token, so the save must not be cancelled with the request, but it cannot hang either |
 | Token refresher tick / window | 1 min / 10 min | Tokens are renewed before they expire, with margin for a missed tick |
 | Token expiry leeway | 1 min | A token about to expire is refreshed before use rather than failing mid-call |
@@ -224,7 +224,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
 | Google OIDC sign-in with account linking on `email_verified` | Sign-in is email and password with email verification. Google and GitHub are only linked as services for their APIs | Local accounts were enough for the MVP, and linking was needed first by connectors | OIDC sign-in in the final plan |
 | Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
-| Bounded retries with backoff, then a DLQ, then replay | Bounded retries with backoff and jitter are in (F-04, [ADR 0006](adr/0006-retries.md)). An exhausted run ends `FAILED`, the `DEAD` status and replay are not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-05, F-06 |
+| Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web view of the DLQ is not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
 | Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |

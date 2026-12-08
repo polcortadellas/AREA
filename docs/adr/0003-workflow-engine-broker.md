@@ -42,7 +42,7 @@ Timeouts today: an e-mail send is bounded by 10 s, a queue read blocks for 1 s, 
 
 Not covered:
 
-- A run whose worker dies after the claim stays `RUNNING`: nothing recovers it yet (retries and the dead-letter store belong to ENG-RETRY).
+- A run whose worker dies after the claim was left `RUNNING`. Since F-05 the sweep marks it `FAILED` after `RUN_TIMEOUT`, so it can be replayed ([ADR 0006](0006-retries.md)).
 - The live demonstration with `docker compose stop worker` was not run; the tests stand in for it.
 - The sweep re-enqueues every stale `PENDING` run on each pass, so a long outage leaves duplicate messages that the claim drops.
 

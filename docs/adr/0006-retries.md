@@ -1,11 +1,11 @@
-# ADR 0006: Bounded retries kept in PostgreSQL
+# ADR 0006: Bounded retries, dead-letter store and replay, kept in PostgreSQL
 
 **Status:** Accepted
-**Date:** 2026-12-04
+**Date:** 2026-12-04 (dead-letter store and replay added 2026-12-08, F-05)
 
 ## Why a record
 
-It is criterion 1, 2 and 6 of ENG-RETRY, and the evaluator must know the expected attempt count and delays before provoking a failure. It also changes how a run moves between `PENDING` and `RUNNING`, which ADR 0003 described as one way.
+It covers ENG-RETRY (criteria 1 to 7), and the evaluator must know the expected attempt count and delays before provoking a failure. It also changes how a run moves between `PENDING` and `RUNNING`, which ADR 0003 described as one way.
 
 ## Context
 
@@ -29,7 +29,17 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 
 **Resuming.** On the next attempt the engine reads the run's `run_steps`: a reaction already `SUCCEEDED` is not executed again, its stored output is reused for `{{ }}` references.
 
-**Exhausted.** After the last attempt the step is `FAILED` with `after N attempts: <error>`, the rest `SKIPPED`, and the run `FAILED`. Moving it to the dead-letter store (`DEAD`) and replaying it is F-05.
+**Dead-letter store.** When a transient failure uses its last attempt, the step is `FAILED` (`retries exhausted after N attempts: <error>`), the rest `SKIPPED`, and the run `DEAD`. The store is the `runs` table itself: `GET /runs/dead` lists the caller's dead runs with the failed step, its error and attempts, and `GET /runs/{runId}` shows every step and the trigger payload. A permanent error (a 400, a bad config) makes the run `FAILED` instead, since retrying cannot fix it.
+
+**Replay.** `POST /runs/{runId}/replay` accepts a `DEAD` or `FAILED` run of the caller (409 otherwise, 404 for another user's run). In one transaction it deletes the run's steps that did not succeed and puts the run back to `PENDING`, then enqueues it. The engine re-reads the workflow as it is now, reuses the outputs of the `SUCCEEDED` steps without executing them, and starts the failed step with fresh attempts.
+
+**Idempotency.** Each step has `idempotency_key = run_id:node_id`. Skipping steps already `SUCCEEDED` on a retry or a replay is what keeps effects single. None of today's providers takes a key from the caller: Discord webhooks, GitHub's REST API and SMTP all accept the same request twice.
+
+**Residual duplicate window.** If the provider performs the action and the worker dies (or loses the database) before `SUCCEEDED` is written, the step is executed again by the next retry or replay. It affects every side-effecting reaction: `discord.send_message`, `discord.create_forum_thread` (a second message or thread), `github.create_comment` (a second comment), `email.send` (a second e-mail). The window is the time between the provider's answer and one `UPDATE`, milliseconds in practice.
+
+**Stuck runs.** Each execution is bounded by `RUN_TIMEOUT` (5 min). The claim writes `runs.claimed_at`, and the sweep marks `FAILED` a run still `RUNNING` more than `RUN_TIMEOUT` + 30 s after its claim (its worker died), with its `RUNNING` steps, so it can be replayed instead of staying `RUNNING` forever.
+
+**How retry, persistence and idempotence depend on each other.** Retries are only safe because every step's result is persisted before the next one runs: that record is what lets a retry or a replay skip finished work. Persistence of the due time is what lets retries survive a restart without a broker. And the idempotence we have is exactly as good as that record: the window above is where it is not.
 
 ## Alternatives considered
 
@@ -44,7 +54,8 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 - **Negative (accepted):**
   - Delays have a 1 s granularity (the retry tick), and a run waits more if every worker is busy.
   - Only the last attempt's error is kept per step, earlier ones are in the worker log (`worker: run will be retried`).
-  - At-least-once still applies: if a provider succeeds and the worker dies before recording it, that step runs again (ADR 0003, F-05 documents the window).
+  - At-least-once still applies: the residual duplicate window above.
+  - A replayed run keeps the outputs of its earlier `SUCCEEDED` steps even if their config changed since.
   - Retry-After is not capped by `RETRY_MAX_DELAY`, a provider asking for an hour delays the run for an hour.
 
 ## Evidence
@@ -52,7 +63,8 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 - [`engine/retry_db_test.go`](../../server/internal/engine/retry_db_test.go): with a fake Discord, 503 twice then 200 succeeds on attempt 3; 429 once succeeds on attempt 2; always 503 makes exactly `MaxAttempts` calls then `FAILED`; 400 and 404 make one call. The reaction before the failing one is called once in every case.
 - [`engine/retry_test.go`](../../server/internal/engine/retry_test.go): every delay stays in `[0, ceiling]`, ceilings double and stop at the cap, `Retry-After` wins.
 - [`node/retry_test.go`](../../server/internal/node/retry_test.go): which statuses and errors are transient, both `Retry-After` formats.
-- [`worker/worker_test.go`](../../server/internal/worker/worker_test.go) `TestRetryLaterRunsAgainWhenDue`: a run postponed twice is executed three times, never before its retry time.
+- [`worker/worker_test.go`](../../server/internal/worker/worker_test.go) `TestRetryLaterRunsAgainWhenDue`: a run postponed twice is executed three times, never before its retry time. `TestExhaustedRunsAreDeadLettered`: exhausted → `DEAD`, permanent → `FAILED`. `TestSweepFailsRunsWhoseWorkerDied`: a run left `RUNNING` by a dead worker becomes `FAILED`.
+- [`engine/replay_db_test.go`](../../server/internal/engine/replay_db_test.go) `TestReplayResumesAtTheFailedStep`: 4 reactions, reaction 2 dead-lettered, cause removed, replay → reaction 1 executed once in total and 2 to 4 `SUCCEEDED`. Replaying again answers 409, another user gets 404.
 
 ## Under the main alternative (sleep in the goroutine)
 

@@ -7,7 +7,7 @@
 | [0003](0003-workflow-engine-broker.md) | Modular monolith, transactional outbox and Redis Streams | Accepted | 2026-11-15 |
 | [0004](0004-typed-nodes.md) | Typed connector nodes and a start-up registry | Accepted | 2026-11-15 |
 | [0005](0005-react-react-native.md) | React for the web, React Native for Android | Accepted | 2026-11-15 |
-| [0006](0006-retries.md) | Bounded retries kept in PostgreSQL | Accepted | 2026-12-04 |
+| [0006](0006-retries.md) | Bounded retries, dead-letter store and replay, kept in PostgreSQL | Accepted | 2026-12-04 |
 
 Each record says why it deserved a record, then gives the context, the decision, the real alternatives and why they were rejected for this project, the accepted consequences, the evidence in the code, and what the product would look like under the main alternative.
 
