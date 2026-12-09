@@ -10,7 +10,7 @@ import { Form } from '@/shared/ui/form';
 import { AuthCard, FormAlert } from '../components/AuthCard';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { InputField } from '../components/InputField';
-import { useGoogleAuthorize } from '../hooks/useGoogleAuth';
+import { useGoogleSignIn } from '../hooks/useGoogleAuth';
 import { useStartSession } from '../hooks/useSessionActions';
 import { authErrorKey, googleCallbackErrorKey } from '../lib/errors';
 import { safeNext } from '../lib/next';
@@ -46,7 +46,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const startSession = useStartSession();
   const login = useLogin();
-  const googleAuthorize = useGoogleAuthorize();
+  const googleSignIn = useGoogleSignIn();
   const callbackError = useCallbackError();
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -55,7 +55,6 @@ export function LoginPage() {
 
   const onSubmit = form.handleSubmit(values => {
     callbackError.clear();
-    googleAuthorize.reset();
     login.mutate(
       { data: values },
       {
@@ -70,17 +69,15 @@ export function LoginPage() {
   const onGoogleSignIn = () => {
     callbackError.clear();
     login.reset();
-    googleAuthorize.mutate(searchParams.get('next'));
+    googleSignIn.start(searchParams.get('next'));
   };
 
   const localAlert = login.error ? t(authErrorKey(login.error)) : null;
-  const googleAlert = googleAuthorize.error
-    ? t(authErrorKey(googleAuthorize.error))
-    : callbackError.errorCode
-      ? t(googleCallbackErrorKey(callbackError.errorCode))
-      : null;
+  const googleAlert = callbackError.errorCode
+    ? t(googleCallbackErrorKey(callbackError.errorCode))
+    : null;
 
-  const isBusy = login.isPending || googleAuthorize.isPending;
+  const isBusy = login.isPending || googleSignIn.isPending;
 
   return (
     <AuthCard title={t('auth.login.title')}>
@@ -121,7 +118,7 @@ export function LoginPage() {
         <FormAlert>{googleAlert}</FormAlert>
         <GoogleSignInButton
           onClick={onGoogleSignIn}
-          isPending={googleAuthorize.isPending}
+          isPending={googleSignIn.isPending}
           disabled={isBusy}
         />
       </div>

@@ -3,8 +3,6 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  mockGoogleCode,
-  mockGoogleState,
   mockPassword,
   mockUnverifiedEmail,
   mockUser,
@@ -13,6 +11,7 @@ import { server } from '@/mocks/node';
 import { i18n } from '@/shared/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
+import { googleStartUrl } from '../lib/googleOidc';
 import { goTo } from '../lib/redirect';
 
 vi.mock('../lib/redirect', () => ({ goTo: vi.fn() }));
@@ -82,6 +81,21 @@ describe('LoginPage', () => {
     );
   });
 
+  it('shows a generic error on HTTP 503 during email login instead of a Google message', async () => {
+    server.use(
+      http.post('*/auth/login', () =>
+        HttpResponse.json({ error: 'service_unavailable' }, { status: 503 }),
+      ),
+    );
+    const { user } = renderRoute('/login');
+
+    await logIn(user, mockUser.email, mockPassword);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Something went wrong. Try again.');
+    expect(alert).not.toHaveTextContent('Google');
+  });
+
   it('returns to the requested page after logging in', async () => {
     const { user } = renderRoute('/login?next=%2Fdoes-not-exist');
 
@@ -101,7 +115,7 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('starts the Google OIDC flow when clicking Sign in with Google', async () => {
+  it('navigates to GET /auth/google/start when clicking Sign in with Google', async () => {
     const { user, container } = renderRoute('/login?next=%2Fservices');
 
     const button = await screen.findByRole('button', {
@@ -112,32 +126,15 @@ describe('LoginPage', () => {
 
     await user.click(button);
 
-    await vi.waitFor(() =>
-      expect(goTo).toHaveBeenCalledWith(
-        `${window.location.origin}/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
-      ),
-    );
+    expect(goTo).toHaveBeenCalledWith(googleStartUrl());
     expect(window.sessionStorage.getItem('area.auth.next')).toBe('/services');
-  });
-
-  it('shows a translated network error if starting Google sign-in fails', async () => {
-    server.use(
-      http.post('*/auth/google/authorize', () => HttpResponse.error()),
-    );
-    const { user } = renderRoute('/login');
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Sign in with Google' }),
-    );
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Cannot reach the server.');
-    expect(goTo).not.toHaveBeenCalled();
   });
 
   it.each([
     ['access_denied', 'Google sign-in was cancelled.'],
     ['unverified_email', 'This Google account cannot be linked automatically'],
+    ['invalid_state', 'The Google sign-in link expired'],
+    ['not_configured', 'Google sign-in is not available'],
     ['something_unexpected', 'Could not sign in with Google.'],
   ])(
     'shows a translated message for callback error %s without raw codes',

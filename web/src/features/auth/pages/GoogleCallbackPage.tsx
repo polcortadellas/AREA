@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { AuthCard } from '../components/AuthCard';
 import { useStartSession } from '../hooks/useSessionActions';
 import { googleErrorCode } from '../lib/errors';
-import { completeGoogleOidc, consumePostLoginNext } from '../lib/googleOidc';
+import { consumePostLoginNext } from '../lib/googleOidc';
 
 function loginErrorUrl(errorCode: string, next: string): string {
   const params = new URLSearchParams({ error: errorCode });
@@ -16,9 +16,9 @@ function loginErrorUrl(errorCode: string, next: string): string {
 }
 
 /**
- * Handles the return from Google OIDC sign-in (/auth/google/callback).
- * Supports both a direct SPA code/state exchange with the API and a
- * server-handled callback that already set the HttpOnly session cookie.
+ * Handles the return from server-side Google OIDC sign-in (/auth/google/callback).
+ * The server validates the callback, sets the HttpOnly session cookie (or
+ * redirects with ?error=...), and sends the browser here.
  */
 export function GoogleCallbackPage() {
   const { t } = useTranslation();
@@ -32,8 +32,6 @@ export function GoogleCallbackPage() {
     startedRef.current = true;
 
     const providerError = searchParams.get('error');
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
     const destination = consumePostLoginNext(searchParams.get('next'));
 
     if (providerError) {
@@ -43,21 +41,8 @@ export function GoogleCallbackPage() {
       return;
     }
 
-    if (code && !state) {
-      void navigate(loginErrorUrl('invalid_state', destination), {
-        replace: true,
-      });
-      return;
-    }
-
     const finish = async () => {
       try {
-        if (code && state) {
-          await completeGoogleOidc({ code, state });
-          await startSession();
-          await navigate(destination, { replace: true });
-          return;
-        }
         const user = await startSession();
         if (user) {
           await navigate(destination, { replace: true });

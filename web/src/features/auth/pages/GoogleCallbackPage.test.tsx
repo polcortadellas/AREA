@@ -2,12 +2,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  mockGoogleCode,
-  mockGoogleState,
-  mockGoogleUnverifiedCode,
-  mockUser,
-} from '@/mocks/handlers/auth';
+import { mockUser } from '@/mocks/handlers/auth';
 import { server } from '@/mocks/node';
 import { i18n } from '@/shared/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
@@ -19,10 +14,9 @@ describe('GoogleCallbackPage', () => {
     window.sessionStorage.clear();
   });
 
-  it('completes Google sign-in, lands on the dashboard, and logs out cleanly', async () => {
-    const { user, container } = renderRoute(
-      `/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
-    );
+  it('completes Google sign-in from the server-set session cookie, lands on the dashboard, and logs out cleanly', async () => {
+    signIn();
+    const { user, container } = renderRoute('/auth/google/callback');
 
     expect(
       await screen.findByRole('heading', { name: 'Your workflows' }),
@@ -40,11 +34,10 @@ describe('GoogleCallbackPage', () => {
   });
 
   it('returns to the saved next page through safeNext after Google sign-in', async () => {
+    signIn();
     rememberPostLoginNext('/does-not-exist');
 
-    renderRoute(
-      `/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
-    );
+    renderRoute('/auth/google/callback');
 
     expect(
       await screen.findByRole('heading', { name: 'Page not found' }),
@@ -53,9 +46,8 @@ describe('GoogleCallbackPage', () => {
   });
 
   it('ignores an unsafe next parameter and lands on the dashboard', async () => {
-    renderRoute(
-      `/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}&next=%2F%2Fevil.example`,
-    );
+    signIn();
+    renderRoute('/auth/google/callback?next=%2F%2Fevil.example');
 
     expect(
       await screen.findByRole('heading', { name: 'Your workflows' }),
@@ -76,9 +68,9 @@ describe('GoogleCallbackPage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows a translated error on HTTP 409 unverified email without raw codes', async () => {
+  it('shows a translated error on unverified_email without raw codes', async () => {
     const { container } = renderRoute(
-      `/auth/google/callback?code=${mockGoogleUnverifiedCode}&state=${mockGoogleState}`,
+      '/auth/google/callback?error=unverified_email',
     );
 
     expect(
@@ -88,17 +80,25 @@ describe('GoogleCallbackPage', () => {
     expect(alert).toHaveTextContent(
       'This Google account cannot be linked automatically',
     );
-    expect(alert).not.toHaveTextContent('409');
     expect(alert).not.toHaveTextContent('unverified_email');
     await expectNoA11yViolations(container);
   });
 
-  it('shows a translated network error when the callback request fails', async () => {
-    server.use(http.post('*/auth/google/callback', () => HttpResponse.error()));
+  it('redirects back to login with a generic Google error when no session cookie was set', async () => {
+    renderRoute('/auth/google/callback');
 
-    renderRoute(
-      `/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
+    expect(
+      await screen.findByRole('heading', { name: 'Log in' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not sign in with Google.',
     );
+  });
+
+  it('shows a translated network error when /auth/me fails to connect', async () => {
+    server.use(http.get('*/auth/me', () => HttpResponse.error()));
+
+    renderRoute('/auth/google/callback');
 
     expect(
       await screen.findByRole('heading', { name: 'Log in' }),
@@ -108,12 +108,10 @@ describe('GoogleCallbackPage', () => {
     );
   });
 
-  it('shows Spanish error text for cancel and 409 when language is ES', async () => {
+  it('shows Spanish error text for unverified_email when language is ES', async () => {
     await i18n.changeLanguage('es');
 
-    renderRoute(
-      `/auth/google/callback?code=${mockGoogleUnverifiedCode}&state=${mockGoogleState}`,
-    );
+    renderRoute('/auth/google/callback?error=unverified_email');
 
     expect(
       await screen.findByRole('heading', { name: 'Iniciar sesión' }),
@@ -121,14 +119,5 @@ describe('GoogleCallbackPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Esta cuenta de Google no se puede vincular automáticamente',
     );
-  });
-
-  it('lands on the dashboard when the server already set the session cookie', async () => {
-    signIn();
-    renderRoute('/auth/google/callback');
-
-    expect(
-      await screen.findByRole('heading', { name: 'Your workflows' }),
-    ).toBeInTheDocument();
   });
 });

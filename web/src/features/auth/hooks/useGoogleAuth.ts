@@ -1,26 +1,20 @@
-import { useMutation } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 
-import {
-  completeGoogleOidc,
-  rememberPostLoginNext,
-  startGoogleOidc,
-} from '../lib/googleOidc';
+import { googleStartUrl, rememberPostLoginNext } from '../lib/googleOidc';
 import { goTo } from '../lib/redirect';
 
-export function useGoogleAuthorize() {
-  return useMutation({
-    mutationFn: async (next: string | null) => {
-      rememberPostLoginNext(next);
-      return startGoogleOidc();
-    },
-    onSuccess: ({ url }) => {
-      goTo(url);
-    },
-  });
-}
+/**
+ * Starts the server-handled Google OIDC flow (GET /auth/google/start) after
+ * saving the requested post-login destination for the callback page.
+ */
+export function useGoogleSignIn() {
+  const [isPending, setIsPending] = useState(false);
 
-export function useGoogleCallback() {
-  return useMutation({
-    mutationFn: completeGoogleOidc,
-  });
+  const start = useCallback((next: string | null) => {
+    setIsPending(true);
+    rememberPostLoginNext(next);
+    goTo(googleStartUrl());
+  }, []);
+
+  return { start, isPending };
 }

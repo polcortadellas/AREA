@@ -20,9 +20,6 @@ export const mockUser: User = {
 export const mockPassword = 'correct-horse';
 export const mockUnverifiedEmail = 'unverified@example.com';
 export const mockVerifyToken = 'valid-token';
-export const mockGoogleCode = 'valid-google-code';
-export const mockGoogleState = 'valid-google-state';
-export const mockGoogleUnverifiedCode = 'unverified-google-code';
 
 const sessionKey = 'area.mock.session';
 
@@ -84,27 +81,13 @@ export const authHandlers = [
     setMockSession(false);
     return new HttpResponse(null, { status: 204 });
   }),
-  http.post('*/auth/google/authorize', () =>
-    HttpResponse.json({
-      url: `${window.location.origin}/auth/google/callback?code=${mockGoogleCode}&state=${mockGoogleState}`,
-    }),
-  ),
-  http.post<PathParams, { code: string; state: string }>(
-    '*/auth/google/callback',
-    async ({ request }) => {
-      const body = await request.json();
-      if (body.state !== mockGoogleState) {
-        return error(400, 'invalid_state');
-      }
-      if (body.code === mockGoogleUnverifiedCode) {
-        return error(409, 'unverified_email');
-      }
-      if (body.code === mockGoogleCode) {
-        return signIn();
-      }
-      return error(400, 'oidc_failed');
-    },
-  ),
+  http.get('*/auth/google/start', () => {
+    setMockSession(true);
+    return HttpResponse.redirect(
+      `${window.location.origin}/auth/google/callback`,
+      302,
+    );
+  }),
   http.get('*/auth/me', () =>
     hasMockSession() ? HttpResponse.json(mockUser) : error(401, 'unauthorized'),
   ),
