@@ -1,0 +1,72 @@
+name: Security
+
+# SEC-DEPS: HIGH and CRITICAL fail the job (docs/security/SEC-DEPS.md)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: govulncheck (server)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: server/go.sum
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  npm-audit:
+    name: npm audit (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --audit-level=high
+
+  trivy:
+    name: Trivy (${{ matrix.app }} image)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: server
+            context: ./server
+            dockerfile: ./server/Dockerfile
+          - app: web
+            context: .
+            dockerfile: ./web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --pull -t area-${{ matrix.app }} -f ${{ matrix.dockerfile }} ${{ matrix.context }}
+      - name: Scan
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.76.2 image --no-progress
+          --severity HIGH,CRITICAL --exit-code 1
+          area-${{ matrix.app }}
