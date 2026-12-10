@@ -34,6 +34,10 @@ type RetryLater struct {
 func (e *RetryLater) Error() string { return e.Err.Error() }
 func (e *RetryLater) Unwrap() error { return e.Err }
 
+// ErrExhausted, wrapped in an Executor's error, marks a transient failure that
+// used up its retries: the run goes to the dead-letter store (DEAD) instead of FAILED.
+var ErrExhausted = errors.New("retries exhausted")
+
 type ExecutorFunc func(ctx context.Context, runID uuid.UUID) error
 
 func (f ExecutorFunc) Execute(ctx context.Context, runID uuid.UUID) error { return f(ctx, runID) }
@@ -45,6 +49,9 @@ type Worker struct {
 	StaleAfter time.Duration
 	// RetryEvery is how often runs whose retry time has come are enqueued again.
 	RetryEvery time.Duration
+	// RunTimeout bounds one execution of a run. A run still RUNNING this long
+	// (plus StaleAfter) after its claim lost its worker, and the sweep fails it.
+	RunTimeout time.Duration
 
 	pool  *pgxpool.Pool
 	redis *redis.Client
@@ -58,6 +65,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, exec Executor, name string) *Wor
 		SweepEvery: 30 * time.Second,
 		StaleAfter: 30 * time.Second,
 		RetryEvery: time.Second,
+		RunTimeout: 5 * time.Minute,
 		pool:       pool,
 		redis:      rdb,
 		queue:      queue.NewStreams(rdb),
@@ -141,11 +149,16 @@ func (w *Worker) handle(ctx context.Context, msg redis.XMessage) {
 		return
 	}
 
-	err = w.exec.Execute(ctx, runID)
+	runCtx, cancel := context.WithTimeout(ctx, w.RunTimeout)
+	err = w.exec.Execute(runCtx, runID)
+	cancel()
 	var later *RetryLater
 	if errors.As(err, &later) {
 		slog.Warn("worker: run will be retried", "run", runID, "at", later.At, "err", err)
 		w.postpone(ctx, runID, later.At)
+	} else if errors.Is(err, ErrExhausted) {
+		slog.Error("worker: run dead-lettered", "run", runID, "err", err)
+		w.finish(ctx, runID, "DEAD", err.Error())
 	} else if err != nil {
 		slog.Error("worker: run failed", "run", runID, "err", err)
 		w.finish(ctx, runID, "FAILED", err.Error())
@@ -157,7 +170,7 @@ func (w *Worker) handle(ctx context.Context, msg redis.XMessage) {
 
 func (w *Worker) claim(ctx context.Context, runID uuid.UUID) (bool, error) {
 	tag, err := w.pool.Exec(ctx,
-		`UPDATE runs SET status = 'RUNNING', started_at = coalesce(started_at, now()) WHERE id = $1 AND status = 'PENDING'`,
+		`UPDATE runs SET status = 'RUNNING', started_at = coalesce(started_at, now()), claimed_at = now() WHERE id = $1 AND status = 'PENDING'`,
 		runID)
 	if err != nil {
 		return false, err
@@ -174,6 +187,41 @@ func (w *Worker) finish(ctx context.Context, runID uuid.UUID, status, errText st
 		`UPDATE runs SET status = $2, error = $3, finished_at = now() WHERE id = $1 AND status = 'RUNNING'`,
 		runID, status, errPtr); err != nil {
 		slog.Error("worker: finish run", "run", runID, "status", status, "err", err)
+	}
+	if status != "SUCCEEDED" {
+		w.failRunningSteps(ctx, `run_id = $1`, runID)
+	}
+}
+
+// failRunningSteps closes the steps left RUNNING by a run that was cut off
+// (timeout, dead worker), so the history does not show them as still running.
+func (w *Worker) failRunningSteps(ctx context.Context, where string, args ...any) {
+	if _, err := w.pool.Exec(ctx, `
+		UPDATE run_steps SET status = 'FAILED', error = coalesce(error, 'interrupted'), finished_at = now()
+		WHERE status = 'RUNNING' AND `+where, args...); err != nil {
+		slog.Error("worker: close running steps", "err", err)
+	}
+}
+
+// failStuck fails the runs whose worker died after the claim: they never
+// finish by themselves, and FAILED lets their owner replay them.
+func (w *Worker) failStuck(ctx context.Context) {
+	rows, err := w.pool.Query(ctx, `
+		UPDATE runs SET status = 'FAILED', error = 'the worker stopped during the run', finished_at = now()
+		WHERE status = 'RUNNING' AND claimed_at < now() - make_interval(secs => $1)
+		RETURNING id`, (w.RunTimeout + w.StaleAfter).Seconds())
+	if err != nil {
+		slog.Error("worker: fail stuck runs", "err", err)
+		return
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		slog.Error("worker: fail stuck runs", "err", err)
+		return
+	}
+	if len(ids) > 0 {
+		slog.Warn("worker: stuck runs failed", "runs", ids)
+		w.failRunningSteps(ctx, `run_id = ANY($1)`, ids)
 	}
 }
 
@@ -226,6 +274,7 @@ func (w *Worker) recover(ctx context.Context) {
 			w.retryDue(ctx)
 		case <-ticker.C:
 			w.sweep(ctx)
+			w.failStuck(ctx)
 			w.reclaim(ctx)
 		}
 	}

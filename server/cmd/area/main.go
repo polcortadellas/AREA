@@ -104,9 +104,12 @@ func runWorker(ctx context.Context) error {
 	}
 	hostname, _ := os.Hostname()
 	w := worker.New(pool, redisClient, exec, fmt.Sprintf("%s-%d", hostname, os.Getpid()))
+	if w.RunTimeout, err = time.ParseDuration(envOr("RUN_TIMEOUT", "5m")); err != nil || w.RunTimeout <= 0 {
+		return fmt.Errorf("RUN_TIMEOUT must be a positive duration such as 5m")
+	}
 
 	slog.Info("worker starting", "concurrency", concurrency, "retry_max_attempts", exec.Retry.MaxAttempts,
-		"retry_base_delay", exec.Retry.BaseDelay, "retry_max_delay", exec.Retry.MaxDelay)
+		"retry_base_delay", exec.Retry.BaseDelay, "retry_max_delay", exec.Retry.MaxDelay, "run_timeout", w.RunTimeout)
 	return w.Run(ctx, concurrency)
 }
 

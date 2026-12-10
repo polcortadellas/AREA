@@ -65,6 +65,8 @@ func newAPIHandler(d apiDeps) (http.Handler, []string) {
 	mux.Handle("POST /workflows/{workflowId}/trigger", d.tokens.RequireAuth(api.TriggerWorkflow(d.pool, d.runQueue)))
 	mux.Handle("GET /workflows/{workflowId}/runs", d.tokens.RequireAuth(api.ListRuns(d.pool)))
 	mux.Handle("GET /runs/{runId}", d.tokens.RequireAuth(api.GetRun(d.pool)))
+	mux.Handle("GET /runs/dead", d.tokens.RequireAuth(api.ListDeadRuns(d.pool)))
+	mux.Handle("POST /runs/{runId}/replay", d.tokens.RequireAuth(api.ReplayRun(d.pool, d.runQueue)))
 	mux.Handle("GET /about.json", api.About(d.registry))
 	mux.Handle("GET /openapi.yaml", api.OpenAPISpec())
 	mux.Handle("GET /docs", api.Docs())

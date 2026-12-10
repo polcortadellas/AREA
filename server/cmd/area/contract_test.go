@@ -107,6 +107,15 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c.call("GET /workflows/{workflowId}/runs", wf+"/runs?limit=0", nil, 400)
 	c.call("GET /runs/{runId}", "/runs/"+run.ID, nil, 200)
 	c.call("GET /runs/{runId}", "/runs/00000000-0000-0000-0000-000000000000", nil, 404)
+	c.call("POST /runs/{runId}/replay", "/runs/"+run.ID+"/replay", nil, 409)
+	c.call("POST /runs/{runId}/replay", "/runs/00000000-0000-0000-0000-000000000000/replay", nil, 404)
+	if _, err := c.pool.Exec(c.t.Context(), `UPDATE runs SET status = 'DEAD' WHERE id = $1`, run.ID); err != nil {
+		t.Fatal(err)
+	}
+	if body := c.call("GET /runs/dead", "/runs/dead", nil, 200); !strings.Contains(string(body), run.ID) {
+		t.Errorf("dead run missing from /runs/dead: %s", body)
+	}
+	c.call("POST /runs/{runId}/replay", "/runs/"+run.ID+"/replay", nil, 202)
 	c.call("DELETE /workflows/{workflowId}", wf, nil, 204)
 	c.call("DELETE /workflows/{workflowId}", wf, nil, 404)
 
@@ -115,6 +124,7 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 
 type contract struct {
 	t        *testing.T
+	pool     *pgxpool.Pool
 	doc      *openapi3.T
 	handler  http.Handler
 	patterns []string
@@ -166,7 +176,7 @@ func newContract(t *testing.T) *contract {
 		registry: registry,
 		runQueue: queue.NewStreams(redisClient),
 	})
-	return &contract{t: t, doc: doc, handler: handler, patterns: patterns, mail: mail, covered: map[string]bool{}}
+	return &contract{t: t, pool: pool, doc: doc, handler: handler, patterns: patterns, mail: mail, covered: map[string]bool{}}
 }
 
 // call sends a request to the API, checks the status, and validates the
