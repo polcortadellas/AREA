@@ -2,6 +2,7 @@ import { http, HttpResponse, type PathParams } from 'msw';
 
 import type {
   AboutNode,
+  DeadRun,
   Field,
   Run,
   RunDetail,
@@ -270,6 +271,66 @@ const initialRuns: RunDetail[] = [
     ],
   },
   {
+    id: 'aaaa3333-3333-4333-8333-333333333333',
+    workflow_id: '11111111-1111-4111-8111-111111111111',
+    status: 'DEAD',
+    trigger_payload: {
+      number: 40,
+      title: 'Login button misaligned on mobile',
+      author: 'polcortadellas',
+    },
+    error: 'node discord_bug_alert: discord webhook returned HTTP 503',
+    created_at: '2026-11-21T09:30:00.000Z',
+    started_at: '2026-11-21T09:30:01.000Z',
+    finished_at: '2026-11-21T09:31:02.000Z',
+    steps: [
+      {
+        node_id: 'issue_trigger',
+        status: 'SUCCEEDED',
+        attempt: 1,
+        output: {
+          number: 40,
+          title: 'Login button misaligned on mobile',
+          author: 'polcortadellas',
+        },
+        error: null,
+        next_retry_at: null,
+        started_at: '2026-11-21T09:30:01.000Z',
+        finished_at: '2026-11-21T09:30:01.020Z',
+      },
+      {
+        node_id: 'is_bug',
+        status: 'SUCCEEDED',
+        attempt: 1,
+        output: { result: true },
+        error: null,
+        next_retry_at: null,
+        started_at: '2026-11-21T09:30:01.030Z',
+        finished_at: '2026-11-21T09:30:01.040Z',
+      },
+      {
+        node_id: 'discord_bug_alert',
+        status: 'FAILED',
+        attempt: 5,
+        output: null,
+        error: 'discord webhook returned HTTP 503: service unavailable',
+        next_retry_at: null,
+        started_at: '2026-11-21T09:30:01.050Z',
+        finished_at: '2026-11-21T09:31:02.000Z',
+      },
+      {
+        node_id: 'echo_other',
+        status: 'SKIPPED',
+        attempt: 0,
+        output: null,
+        error: null,
+        next_retry_at: null,
+        started_at: null,
+        finished_at: null,
+      },
+    ],
+  },
+  {
     id: 'bbbb1111-1111-4111-8111-111111111111',
     workflow_id: '22222222-2222-4222-8222-222222222222',
     status: 'SUCCEEDED',
@@ -307,6 +368,9 @@ let storedWorkflows: Workflow[] = structuredClone(initialWorkflows);
 let storedRuns: RunDetail[] = structuredClone(initialRuns);
 let workflowSeq = 1;
 let runSeq = 1;
+// Replayed runs and when the mock "worker" finishes them.
+const REPLAY_DURATION_MS = 1_000;
+let replayDoneAt = new Map<string, number>();
 
 export function resetMockWorkflows(
   initial: Workflow[] = initialWorkflows,
@@ -316,6 +380,7 @@ export function resetMockWorkflows(
   storedRuns = structuredClone(runs);
   workflowSeq = 1;
   runSeq = 1;
+  replayDoneAt = new Map();
 }
 
 export function getMockWorkflows(): Workflow[] {
@@ -343,6 +408,36 @@ function toRunSummary(run: RunDetail): Run {
     started_at: run.started_at,
     finished_at: run.finished_at,
   };
+}
+
+function toDeadRun(run: RunDetail): DeadRun {
+  const failed = run.steps.find(step => step.status === 'FAILED');
+  return {
+    ...toRunSummary(run),
+    workflow_name:
+      storedWorkflows.find(w => w.id === run.workflow_id)?.name ?? '',
+    failed_node_id: failed?.node_id ?? null,
+    failed_error: failed?.error ?? null,
+    attempts: failed?.attempt ?? 0,
+  };
+}
+
+/** Like the worker: resumes at the failed step and, in the mock, succeeds. */
+function finishReplay(run: RunDetail) {
+  const now = new Date().toISOString();
+  run.status = 'SUCCEEDED';
+  run.finished_at = now;
+  for (const step of run.steps) {
+    if (step.status === 'PENDING') {
+      Object.assign(step, {
+        status: 'SUCCEEDED',
+        attempt: 1,
+        output: { delivered: true },
+        started_at: now,
+        finished_at: now,
+      });
+    }
+  }
 }
 
 function findCatalogNode(
@@ -754,10 +849,54 @@ export const workflowHandlers = [
     return HttpResponse.json(list);
   }),
 
+  // Before */runs/:runId, which would match "dead" as a run ID.
+  http.get('*/runs/dead', () =>
+    HttpResponse.json(
+      storedRuns
+        .filter(r => r.status === 'DEAD')
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(toDeadRun),
+    ),
+  ),
+
+  http.post('*/runs/:runId/replay', ({ params }) => {
+    const run = storedRuns.find(r => r.id === params.runId);
+    if (!run) {
+      return HttpResponse.json({ error: 'not_found' }, { status: 404 });
+    }
+    if (run.status !== 'DEAD' && run.status !== 'FAILED') {
+      return HttpResponse.json(
+        { error: 'run_not_replayable' },
+        { status: 409 },
+      );
+    }
+    run.status = 'PENDING';
+    run.error = null;
+    run.finished_at = null;
+    for (const step of run.steps) {
+      if (step.status === 'FAILED') {
+        Object.assign(step, {
+          status: 'PENDING',
+          attempt: 0,
+          error: null,
+          started_at: null,
+          finished_at: null,
+        });
+      }
+    }
+    replayDoneAt.set(run.id, Date.now() + REPLAY_DURATION_MS);
+    return HttpResponse.json({ id: run.id }, { status: 202 });
+  }),
+
   http.get('*/runs/:runId', ({ params }) => {
     const found = storedRuns.find(r => r.id === params.runId);
     if (!found) {
       return HttpResponse.json({ error: 'not_found' }, { status: 404 });
+    }
+    const doneAt = replayDoneAt.get(found.id);
+    if (doneAt !== undefined && Date.now() >= doneAt) {
+      finishReplay(found);
+      replayDoneAt.delete(found.id);
     }
     return HttpResponse.json(found);
   }),
