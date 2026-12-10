@@ -85,7 +85,7 @@ func call(ctx context.Context, transport http.RoundTripper, token, method, path 
 		if apiErr.Message == "" {
 			apiErr.Message = http.StatusText(resp.StatusCode)
 		}
-		return fmt.Errorf("github: %d %s", resp.StatusCode, apiErr.Message)
+		return node.HTTPError(resp, fmt.Errorf("github: %d %s", resp.StatusCode, apiErr.Message))
 	}
 	if out != nil && json.Unmarshal(data, out) != nil {
 		return errors.New("github: unexpected response")

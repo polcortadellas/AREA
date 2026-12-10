@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"net/url"
 	"os"
 	"strings"
@@ -205,7 +206,7 @@ func waitSucceeded(t *testing.T, pool *pgxpool.Pool, ids []uuid.UUID) {
 func startFast(t *testing.T, pool *pgxpool.Pool, rdb *redis.Client, exec worker.Executor) (stop func()) {
 	t.Helper()
 	w := worker.New(pool, rdb, exec, "test")
-	w.SweepEvery, w.StaleAfter = 200*time.Millisecond, 500*time.Millisecond
+	w.SweepEvery, w.StaleAfter, w.RetryEvery = 200*time.Millisecond, 500*time.Millisecond, 50*time.Millisecond
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- w.Run(ctx, 2) }()
@@ -266,6 +267,46 @@ func TestReclaimsMessagesOfADeadConsumer(t *testing.T) {
 	for _, id := range ids {
 		if n := exec.count(id); n != 1 {
 			t.Fatalf("run %s executed %d times, want 1", id, n)
+		}
+	}
+}
+
+// flaky asks for a retry 300ms later on its first two executions.
+type flaky struct {
+	mu    sync.Mutex
+	calls []time.Time
+}
+
+func (f *flaky) Execute(context.Context, uuid.UUID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, time.Now())
+	if len(f.calls) < 3 {
+		return &worker.RetryLater{At: time.Now().Add(300 * time.Millisecond), Err: errors.New("503")}
+	}
+	return nil
+}
+
+func TestRetryLaterRunsAgainWhenDue(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 1)
+	if err := queue.NewStreams(rdb).Enqueue(t.Context(), ids[0]); err != nil {
+		t.Fatal(err)
+	}
+
+	exec := &flaky{}
+	stop := startFast(t, pool, rdb, exec)
+	waitSucceeded(t, pool, ids)
+	stop()
+
+	exec.mu.Lock()
+	defer exec.mu.Unlock()
+	if len(exec.calls) != 3 {
+		t.Fatalf("executed %d times, want 3", len(exec.calls))
+	}
+	for i := 1; i < len(exec.calls); i++ {
+		if gap := exec.calls[i].Sub(exec.calls[i-1]); gap < 300*time.Millisecond {
+			t.Errorf("attempt %d ran %v after the previous one, before its retry time", i+1, gap)
 		}
 	}
 }

@@ -1021,7 +1021,7 @@ components:
 
     RunStep:
       type: object
-      required: [node_id, status, attempt, output, error, started_at, finished_at]
+      required: [node_id, status, attempt, output, error, next_retry_at, started_at, finished_at]
       properties:
         node_id:
           type: string
@@ -1029,9 +1029,12 @@ components:
         status:
           type: string
           enum: [PENDING, RUNNING, SUCCEEDED, FAILED, SKIPPED]
-          description: "`SKIPPED`: on the branch of the condition that was not taken."
+          description: >-
+            `SKIPPED`: on the branch of the condition that was not taken.
+            `PENDING` with an `error`: a transient failure, the next attempt is at `next_retry_at`.
         attempt:
           type: integer
+          description: Attempts made so far, the first one included. 0 if the step never ran.
         output:
           type: object
           nullable: true
@@ -1039,6 +1042,12 @@ components:
         error:
           type: string
           nullable: true
+          description: Error of the last attempt.
+        next_retry_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When a step waiting to be retried runs again, null otherwise.
         started_at:
           type: string
           format: date-time

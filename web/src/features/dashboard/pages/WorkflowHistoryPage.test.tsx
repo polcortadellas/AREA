@@ -138,6 +138,7 @@ describe('WorkflowHistoryPage', () => {
               attempt: 1,
               output: { ok: true },
               error: null,
+              next_retry_at: null,
               started_at: '2026-11-23T14:19:51.000Z',
               finished_at: '2026-11-23T14:19:52.000Z',
             },
@@ -154,6 +155,43 @@ describe('WorkflowHistoryPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('issue_trigger')).toBeInTheDocument();
+  });
+
+  it('shows the attempt, error and next retry of a step waiting to be retried', async () => {
+    server.use(
+      http.get('*/runs/:runId', () =>
+        HttpResponse.json({
+          id: 'aaaa1111-1111-4111-8111-111111111111',
+          workflow_id: GITHUB_WORKFLOW_ID,
+          status: 'PENDING',
+          trigger_payload: { ok: true },
+          error: null,
+          created_at: '2026-11-23T14:19:50.000Z',
+          started_at: '2026-11-23T14:19:51.000Z',
+          finished_at: null,
+          steps: [
+            {
+              node_id: 'notify',
+              status: 'PENDING',
+              attempt: 2,
+              output: null,
+              error: 'discord: 503 Service Unavailable',
+              next_retry_at: '2026-11-23T14:19:59.000Z',
+              started_at: '2026-11-23T14:19:51.000Z',
+              finished_at: null,
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderRoute(`/workflows/${GITHUB_WORKFLOW_ID}/runs`);
+
+    expect(await screen.findByText('Attempt 2')).toBeInTheDocument();
+    expect(screen.getByText(/^Next retry:/)).toBeInTheDocument();
+    expect(
+      screen.getByText('discord: 503 Service Unavailable'),
+    ).toBeInTheDocument();
   });
 
   it('translates the execution history view to Spanish', async () => {

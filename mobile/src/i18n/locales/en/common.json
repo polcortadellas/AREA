@@ -138,6 +138,7 @@
     "emptyRunSteps": "No steps recorded for this run yet.",
     "stepNumber": "Step {{index}}",
     "attempt": "Attempt {{count}}",
+    "nextRetryAt": "Next retry",
     "notExecuted": "Not executed",
     "output": "Output",
     "noOutput": "No output recorded.",

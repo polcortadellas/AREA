@@ -3,25 +3,29 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/polcortadellas/AREA/server/internal/node"
+	"github.com/polcortadellas/AREA/server/internal/worker"
 )
 
 type Engine struct {
 	// Credentials gives OAuth2 reactions the token of the workflow's owner.
 	// Nil runs every reaction with empty credentials.
 	Credentials node.CredentialSource
+	Retry       RetryPolicy
 
 	pool     *pgxpool.Pool
 	registry *node.Registry
 }
 
 func New(pool *pgxpool.Pool, registry *node.Registry) *Engine {
-	return &Engine{pool: pool, registry: registry}
+	return &Engine{pool: pool, registry: registry, Retry: DefaultRetry}
 }
 
 type run struct {
@@ -32,11 +36,17 @@ type run struct {
 	children map[string][]node.Edge
 	done     map[string]step // also holds the trigger under "trigger"
 	recorded map[string]bool
+	// From earlier attempts of this run, by key: reactions that succeeded are not
+	// executed again, so a retry does not repeat their side effects.
+	attempts  map[string]int
+	succeeded map[string]node.Values
+	nextRetry *time.Time // of the step being recorded
 }
 
 // Execute walks the tree from the trigger. Nodes it never reaches, the branch
 // not taken or everything after a failed step, are recorded as SKIPPED.
-// An error makes the worker mark the run FAILED.
+// A transient reaction failure with attempts left returns *worker.RetryLater,
+// any other error makes the worker mark the run FAILED.
 func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	r := &run{id: runID, done: map[string]step{}, recorded: map[string]bool{}}
 	var workflowID uuid.UUID
@@ -52,6 +62,9 @@ func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	if err := e.loadAttempts(ctx, r); err != nil {
+		return err
+	}
 
 	var schema node.Schema
 	if t, ok := e.registry.Trigger(r.nodes[trigger].Type); ok {
@@ -59,6 +72,10 @@ func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	}
 	r.done["trigger"] = step{outputs: payload, schema: schema}
 	runErr := e.visit(ctx, r, trigger, payload, schema)
+	if errors.As(runErr, new(*worker.RetryLater)) {
+		// The rest of the tree has not run yet, it is not skipped.
+		return runErr
+	}
 
 	for id := range r.nodes {
 		if !r.recorded[id] {
@@ -101,15 +118,33 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 			break
 		}
 		schema = reaction.OutputSchema()
-		var inputs node.Values
+		if prev, ok := r.succeeded[id]; ok {
+			out = prev
+			break
+		}
+		r.attempts[id]++
 		if err := e.record(ctx, r, id, "RUNNING", nil, nil); err != nil {
 			return err
 		}
+		var inputs node.Values
 		if inputs, err = resolve(n.Config, r.done); err == nil {
 			var creds node.Credentials
 			if creds, err = e.registry.CredentialsFor(ctx, e.Credentials, r.userID, reaction); err == nil {
 				out, err = reaction.Execute(ctx, inputs, creds)
 			}
+		}
+		if retry, wait := node.Retryable(err); retry && r.attempts[id] < e.Retry.MaxAttempts {
+			at := time.Now().Add(e.Retry.delay(r.attempts[id], wait))
+			r.nextRetry = &at
+			recErr := e.record(ctx, r, id, "PENDING", nil, err)
+			r.nextRetry = nil
+			if recErr != nil {
+				return recErr
+			}
+			return &worker.RetryLater{At: at, Err: fmt.Errorf("node %s, attempt %d: %w", id, r.attempts[id], err)}
+		}
+		if err != nil && r.attempts[id] > 1 {
+			err = fmt.Errorf("after %d attempts: %w", r.attempts[id], err)
 		}
 	default:
 		err = fmt.Errorf("unknown kind %q", n.Kind)
@@ -121,9 +156,12 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 		}
 		return fmt.Errorf("node %s: %w", id, err)
 	}
-	if err := e.record(ctx, r, id, "SUCCEEDED", out, nil); err != nil {
-		return err
+	if _, again := r.succeeded[id]; !again {
+		if err := e.record(ctx, r, id, "SUCCEEDED", out, nil); err != nil {
+			return err
+		}
 	}
+	r.recorded[id] = true
 	r.done[id] = step{outputs: out, schema: schema}
 
 	for _, edge := range next {
@@ -183,6 +221,32 @@ func (e *Engine) load(ctx context.Context, workflowID uuid.UUID, r *run) (string
 	return trigger, nil
 }
 
+func (e *Engine) loadAttempts(ctx context.Context, r *run) error {
+	r.attempts, r.succeeded = map[string]int{}, map[string]node.Values{}
+	rows, err := e.pool.Query(ctx, `
+		SELECT n.key, n.kind, s.status, s.attempt, s.output
+		FROM run_steps s JOIN nodes n ON n.id = s.node_id WHERE s.run_id = $1`, r.id)
+	if err != nil {
+		return fmt.Errorf("load steps: %w", err)
+	}
+	for rows.Next() {
+		var key, kind, status string
+		var attempt int
+		var output node.Values
+		if err := rows.Scan(&key, &kind, &status, &attempt, &output); err != nil {
+			return fmt.Errorf("load steps: %w", err)
+		}
+		r.attempts[key] = attempt
+		if kind == node.KindReaction && status == "SUCCEEDED" {
+			r.succeeded[key] = output
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("load steps: %w", err)
+	}
+	return nil
+}
+
 func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out node.Values, stepErr error) error {
 	var output []byte
 	if out != nil {
@@ -196,18 +260,23 @@ func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out 
 		s := stepErr.Error()
 		errText = &s
 	}
-	// shortcut: one attempt and no idempotency yet, F-04 retries and F-05 replays reuse this key.
+	// Only reactions are retried, a trigger or condition that ran counts as attempt 1.
+	attempt := max(r.attempts[nodeID], 1)
+	if status == "SKIPPED" {
+		attempt = 0
+	}
+	// shortcut: no idempotency yet, F-05 replays and providers that accept a key reuse this one.
 	// A reaction is written RUNNING first and finished by the second call, which keeps started_at.
+	// PENDING is a reaction waiting for its next attempt at next_retry_at.
 	if _, err := e.pool.Exec(ctx, `
-		INSERT INTO run_steps (run_id, node_id, status, attempt, idempotency_key, output, error, started_at, finished_at)
-		VALUES ($1, $2, $3::text,
-		        CASE WHEN $3::text = 'SKIPPED' THEN 0 ELSE 1 END,
-		        $6, $4, $5,
+		INSERT INTO run_steps (run_id, node_id, status, attempt, idempotency_key, output, error, next_retry_at, started_at, finished_at)
+		VALUES ($1, $2, $3::text, $7, $6, $4, $5, $8,
 		        CASE WHEN $3::text = 'SKIPPED' THEN NULL ELSE now() END,
-		        CASE WHEN $3::text IN ('RUNNING', 'SKIPPED') THEN NULL ELSE now() END)
+		        CASE WHEN $3::text IN ('RUNNING', 'SKIPPED', 'PENDING') THEN NULL ELSE now() END)
 		ON CONFLICT (run_id, node_id) DO UPDATE
-		SET status = EXCLUDED.status, output = EXCLUDED.output, error = EXCLUDED.error, finished_at = EXCLUDED.finished_at`,
-		r.id, r.rowIDs[nodeID], status, output, errText, r.id.String()+":"+r.rowIDs[nodeID]); err != nil {
+		SET status = EXCLUDED.status, attempt = EXCLUDED.attempt, output = EXCLUDED.output,
+		    error = EXCLUDED.error, next_retry_at = EXCLUDED.next_retry_at, finished_at = EXCLUDED.finished_at`,
+		r.id, r.rowIDs[nodeID], status, output, errText, r.id.String()+":"+r.rowIDs[nodeID], attempt, r.nextRetry); err != nil {
 		return fmt.Errorf("record step %s: %w", nodeID, err)
 	}
 	r.recorded[nodeID] = true
