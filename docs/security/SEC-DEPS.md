@@ -87,4 +87,4 @@ On a throwaway branch, add a known-vulnerable package to the web client:
 cd web && npm install lodash@4.17.20 --save-exact
 ```
 
-`npm audit (web)` fails on GHSA-35jh-r3h4-6jhm (high). Link to the failing run: to be added once the branch has run.
+`npm audit (web)` fails on GHSA-35jh-r3h4-6jhm (high): [failing run from draft PR #150](https://github.com/polcortadellas/AREA/actions/runs/48399046461/job/148643352599).
