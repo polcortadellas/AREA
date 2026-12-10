@@ -13,7 +13,8 @@ info:
 
     Authentication: the Android client sends the access token as
     `Authorization: Bearer <token>`. The web client uses the HttpOnly
-    `area_session` cookie set by `/auth/login` and `/auth/verify-email`, so
+    `area_session` cookie set by `/auth/login`, `/auth/verify-email` and
+    `/auth/google/callback`, so
     scripts never see the token; with the cookie, every request that is not
     GET, HEAD or OPTIONS must also send `X-Requested-With`
     (`403 {"error": "csrf_header_required"}` otherwise). Request bodies must be
@@ -28,7 +29,7 @@ tags:
   - name: system
     description: Health check and service discovery.
   - name: auth
-    description: Local accounts with e-mail confirmation (M-08).
+    description: Local accounts with e-mail confirmation (M-08) and Google sign-in (F-02a).
   - name: services
     description: Linking third-party accounts with OAuth2 (M-14).
   - name: workflows
@@ -217,6 +218,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+
+  /auth/google/start:
+    get:
+      tags: [auth]
+      operationId: startGoogleSignIn
+      summary: Start signing in with Google (web client)
+      description: |
+        The web client navigates the browser here (a full page load, not a
+        fetch). Redirects to Google's consent page with OpenID Connect scopes
+        `openid email`, PKCE (S256), a `state` and a `nonce`; the page is valid
+        for 10 minutes and can be used once. GitHub is never a sign-in
+        identity: it is only linked as a service.
+      security: []
+      responses:
+        "302":
+          description: |
+            Redirect to Google's consent page, or to
+            `<web>/auth/google/callback?error=not_configured` when
+            `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is not set.
+          headers:
+            Location:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+            Set-Cookie:
+              description: |
+                Ties the sign-in to this browser; the callback rejects a
+                browser without it.
+              schema:
+                type: string
+                example: area_sso_binding=<random>; Path=/auth/google/callback; Max-Age=600; HttpOnly; SameSite=Lax
+
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      operationId: googleSignInCallback
+      summary: OpenID Connect callback of Google
+      description: |
+        Called by the browser after Google's consent page, not by the clients.
+        Checks `state` and the binding cookie, exchanges the code with the
+        PKCE verifier, and verifies the ID token (signature against Google's
+        keys, issuer, audience, expiry and nonce). The account is then:
+
+        - the one already linked to the Google subject (`sub`), even if the
+          e-mail changed at Google;
+        - else, if Google says the e-mail is verified, the account with that
+          e-mail, which gets linked. If that account was never confirmed, its
+          password and pending confirmation links are dropped, since someone
+          else may have registered the address;
+        - else a new, confirmed account without a password.
+
+        An e-mail Google has not verified never creates nor links an account.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          description: Authorization code, absent if the user refused.
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: Value sent in the consent URL.
+          schema:
+            type: string
+        - name: error
+          in: query
+          description: Set by Google if the user refused or the sign-in failed.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: |
+            Redirect to `<web>/auth/google/callback`. On success the
+            `area_session` cookie is set, as by `/auth/login`, and the URL has
+            no query. Otherwise no session is set and the URL has `?error=`:
+
+            - `access_denied`: the user refused on Google's page;
+            - `unverified_email`: Google has not verified the e-mail, so no
+              account was created or linked;
+            - `invalid_state`: missing, unknown, expired or already used
+              `state`, or a browser without the `area_sso_binding` cookie;
+            - `not_configured`: Google sign-in is not configured on the server;
+            - `oidc_failed`: any other failure (code exchange, invalid ID
+              token, e-mail already linked to another Google account).
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session on success; the binding cookie is deleted once `state` matches.
+              schema:
+                type: string
+                example: area_session=<jwt>; Path=/; Max-Age=3600; HttpOnly; SameSite=Strict
 
   /services:
     get:

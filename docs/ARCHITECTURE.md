@@ -158,6 +158,7 @@ Outbound calls are guarded:
 - Login returns a JWT (`JWT_TTL`: 1 h by default, 12 h in `.env.example`) in two places: the body, as a Bearer token for the mobile client, and an `area_session` HttpOnly cookie for the web.
 - Cookie-authenticated requests that change state must carry the CSRF header, otherwise `403`. A browser cannot add that header cross-site without a CORS preflight, and CORS only allows `CORS_ORIGINS`.
 - There is no refresh token for the session: when the JWT expires, the user logs in again.
+- **Google sign-in** ([`sso/google.go`](../server/internal/sso/google.go)): the browser goes to `GET /auth/google/start` and comes back from Google to `GET /auth/google/callback`, which checks `state`, the binding cookie, PKCE and the ID token (signature, issuer, audience, expiry, nonce), then sets the same `area_session` cookie and redirects to the web client's `/auth/google/callback` (with `?error=<code>` on failure). The account is found by `google_sub`, else by an e-mail Google says is verified, else created; an unverified Google e-mail never creates nor links an account, and linking an account that was never confirmed drops its password. GitHub is never a sign-in identity: it offers OAuth2 but not OIDC.
 
 **Web** (React, TypeScript, Vite, TanStack Query, served by nginx with an SPA fallback and `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy` headers):
 
@@ -173,7 +174,7 @@ PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`]
 
 | Table | Holds | Unique keys that matter |
 |---|---|---|
-| `users` | Accounts (email lowercased, Argon2id hash, `google_sub` for a future OIDC sign-in) | `email`, `google_sub` |
+| `users` | Accounts (email lowercased, Argon2id hash, `google_sub` of the linked Google account) | `email`, `google_sub` |
 | `email_verifications` | Hashes of verification links, never the link itself | `token_hash` |
 | `user_services` | Linked services: tokens, expiry, granted scopes | `(user_id, service)`: one link per service, upserted on relink |
 | `workflows` | Owner, `enabled`, `poll_cursor` | — |
@@ -222,7 +223,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | v1 said | v2 (on `dev`) | Why | Follow-up |
 |---|---|---|---|
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
-| Google OIDC sign-in with account linking on `email_verified` | Sign-in is email and password with email verification. Google and GitHub are only linked as services for their APIs | Local accounts were enough for the MVP, and linking was needed first by connectors | OIDC sign-in in the final plan |
+| Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409 | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | Web button (F-02b), mobile (F-02c) |
 | Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
 | Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web view of the DLQ is not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
