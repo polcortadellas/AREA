@@ -24,6 +24,9 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterService(github.Service)
 	r.RegisterTrigger(github.NewIssue{})
 	r.RegisterTrigger(github.NewPR{})
+	r.RegisterTrigger(github.IssueAssigned{})
+	r.RegisterTrigger(github.ReviewRequested{})
+	r.RegisterTrigger(github.PRMerged{})
 	r.RegisterReaction(github.CreateComment{})
 
 	r.RegisterService(timer.Service)
