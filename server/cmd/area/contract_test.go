@@ -32,6 +32,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
+	"github.com/polcortadellas/AREA/server/internal/sso"
 )
 
 // Routes that serve the documentation itself rather than the API.
@@ -63,6 +64,10 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c.call("GET /auth/me", "/auth/me", nil, 200)
 	c.call("POST /auth/logout", "/auth/logout", nil, 403, func(r *http.Request) { r.Header.Del("X-Requested-With") })
 	c.call("POST /auth/logout", "/auth/logout", nil, 204)
+
+	// Google sign-in: no client is configured here, so both routes send the browser back with an error.
+	c.call("GET /auth/google/start", "/auth/google/start", nil, 302)
+	c.call("GET /auth/google/callback", "/auth/google/callback?state=unknown&code=x", nil, 302)
 
 	// Linked services: no OAuth app is configured here, so linking stops early.
 	c.call("GET /services", "/services", nil, 200)
@@ -168,11 +173,14 @@ func newContract(t *testing.T) *contract {
 	registry := node.NewRegistry()
 	connectors.Register(registry, nil)
 	handler, patterns := newAPIHandler(apiDeps{
-		pool:     pool,
-		redis:    redisClient,
-		tokens:   tokens,
-		auth:     authSvc,
-		linker:   oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
+		pool:   pool,
+		redis:  redisClient,
+		tokens: tokens,
+		auth:   authSvc,
+		linker: oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
+		google: sso.NewGoogle(sso.Config{
+			APIBaseURL: "http://api.test", WebBaseURL: "http://web.test", Endpoints: sso.GoogleEndpoints,
+		}, redisClient, authSvc),
 		registry: registry,
 		runQueue: queue.NewStreams(redisClient),
 	})

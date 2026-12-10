@@ -35,6 +35,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
 	"github.com/polcortadellas/AREA/server/internal/scheduler"
+	"github.com/polcortadellas/AREA/server/internal/sso"
 	"github.com/polcortadellas/AREA/server/internal/worker"
 )
 
@@ -205,6 +206,15 @@ func runAPI(ctx context.Context, addr string) error {
 		<-refreshDone
 	}()
 
+	google := sso.NewGoogle(sso.Config{
+		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		APIBaseURL:   apiBaseURL,
+		WebBaseURL:   webBaseURL,
+		Endpoints:    sso.GoogleEndpoints,
+	}, redisClient, authSvc)
+	slog.Info("google sign-in", "configured", google.Configured())
+
 	registry := node.NewRegistry()
 	connectors.Register(registry, sender)
 
@@ -214,6 +224,7 @@ func runAPI(ctx context.Context, addr string) error {
 		tokens:      tokens,
 		auth:        authSvc,
 		linker:      linker,
+		google:      google,
 		registry:    registry,
 		runQueue:    runQueue,
 		corsOrigins: strings.Split(envOr("CORS_ORIGINS", webBaseURL), ","),

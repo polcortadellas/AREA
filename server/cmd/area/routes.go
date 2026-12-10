@@ -13,6 +13,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
 	"github.com/polcortadellas/AREA/server/internal/scheduler"
+	"github.com/polcortadellas/AREA/server/internal/sso"
 	"github.com/polcortadellas/AREA/server/internal/worker"
 )
 
@@ -22,6 +23,7 @@ type apiDeps struct {
 	tokens      *auth.Tokens
 	auth        *auth.Service
 	linker      *oauth.Service
+	google      *sso.Google
 	registry    *node.Registry
 	runQueue    api.RunQueue
 	corsOrigins []string
@@ -47,6 +49,7 @@ func (m *routeRecorder) HandleFunc(pattern string, h func(http.ResponseWriter, *
 func newAPIHandler(d apiDeps) (http.Handler, []string) {
 	mux := &routeRecorder{ServeMux: http.NewServeMux()}
 	d.auth.Routes(mux)
+	d.google.Routes(mux)
 	d.linker.Routes(mux, d.tokens)
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
