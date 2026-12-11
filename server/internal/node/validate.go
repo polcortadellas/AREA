@@ -118,6 +118,18 @@ func (r *Registry) ValidateWorkflow(w Workflow) error {
 	}
 	if triggerID == "" {
 		bad("", "a workflow needs a trigger")
+	} else {
+		for _, n := range w.Nodes {
+			if n.Kind != KindReaction {
+				continue
+			}
+			re, _ := r.Reaction(n.Type)
+			if lc, ok := re.(LoopChecker); ok {
+				if err := lc.CheckLoop(nodes[triggerID], n.Config); err != nil {
+					bad(n.ID, "%v", err)
+				}
+			}
+		}
 	}
 
 	parent := make(map[string]string, len(w.Nodes))
