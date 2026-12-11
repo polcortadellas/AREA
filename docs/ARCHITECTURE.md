@@ -100,6 +100,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 - A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
+- Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
 
 Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`) and Google (`openid`, `email`, offline access).
 
@@ -176,7 +177,7 @@ PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`]
 |---|---|---|
 | `users` | Accounts (email lowercased, Argon2id hash, `google_sub` of the linked Google account) | `email`, `google_sub` |
 | `email_verifications` | Hashes of verification links, never the link itself | `token_hash` |
-| `user_services` | Linked services: tokens, expiry, granted scopes | `(user_id, service)`: one link per service, upserted on relink |
+| `user_services` | Linked services: tokens encrypted with AES-256-GCM, expiry, granted scopes | `(user_id, service)`: one link per service, upserted on relink |
 | `workflows` | Owner, `enabled`, `poll_cursor` | — |
 | `nodes` | Type, kind, config of each step | `(workflow_id, key)`: the stable key `{{ key.field }}` points to, and the upsert on save |
 | `edges` | Links between nodes, with the branch of a condition | `(from_node_id, to_node_id)` |
@@ -224,7 +225,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 |---|---|---|---|
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
 | Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409 | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | Web button (F-02b), mobile (F-02c) |
-| Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
+| Tokens stored with AES | AES-256-GCM behind `sealToken`/`openToken` (F-03), key from `TOKEN_ENCRYPTION_KEY`, rotation with `make rotate-token-key`. Each token is also bound to its row and column | The binding stops a ciphertext copied into another user's row from decrypting | — |
 | Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web view of the DLQ is not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |

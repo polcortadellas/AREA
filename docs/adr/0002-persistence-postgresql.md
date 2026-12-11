@@ -35,7 +35,8 @@ PostgreSQL, with `jsonb` for per-service configuration.
 - `UNIQUE (workflow_id, external_event_id)` on `runs` makes the same external event start at most one run.
 - Queries are written in SQL and turned into typed Go code by `sqlc` ([`server/internal/db/queries`](../../server/internal/db/queries)).
 - PostgreSQL 17 in Docker Compose and in CI.
-- **Not done yet:** `user_services.access_token_enc` is a `bytea` column ready for AES-GCM, but the encryption (SEC-CRYPTO) and the backups (SYS-BACKUP) are not written yet.
+- The tokens in `user_services` are encrypted in the application with AES-256-GCM and stored in `bytea` columns (F-03, [SEC-CRYPTO](../security/SEC-CRYPTO.md)).
+- **Not done yet:** the backups (SYS-BACKUP).
 
 ## Under the main alternative (MongoDB)
 
