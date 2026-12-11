@@ -50,6 +50,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27"
+          check-latest: true
           cache-dependency-path: server/go.sum
       # golangci-lint v2 also reports gofmt/goimports issues
       - name: Lint
