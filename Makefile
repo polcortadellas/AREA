@@ -1,13 +1,14 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs format format-server format-web format-mobile env up up-back up-front down logs generate android
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs rotate-token-key format format-server format-web format-mobile env up up-back up-front down logs generate android
 
 # Docker Compose
 env:
 	@test ! -f .env || { echo ".env already exists, remove it first"; exit 1; }
 	@while IFS= read -r line; do \
 		case "$$line" in \
+			TOKEN_ENCRYPTION_KEY=change-me) echo "TOKEN_ENCRYPTION_KEY=$$(openssl rand -base64 32)" ;; \
 			*=change-me*) echo "$${line%%=*}=$$(openssl rand -hex 24)" ;; \
 			*) echo "$$line" ;; \
 		esac; \
@@ -28,6 +29,10 @@ up-front:
 
 down:
 	docker compose down
+
+# Re-encrypts every stored token with TOKEN_ENCRYPTION_KEY (docs/security/SEC-CRYPTO.md)
+rotate-token-key:
+	docker compose run --rm api -role reseal
 
 # Backend + Android emulator + debug app with Metro (hot reload) in the foreground.
 # Metro runs on 8082 (see mobile/package.json) because the web app uses 8081.
