@@ -30,20 +30,34 @@ var (
 	ErrNotLinked = errors.New("service not linked")
 	// ErrRelinkRequired means the access token expired and cannot be renewed:
 	// the user has to link the service again.
-	ErrRelinkRequired = errors.New("service must be linked again")
+	ErrRelinkRequired  = errors.New("service must be linked again")
+	ErrTokenUnreadable = errors.New("stored token cannot be decrypted, link the service again")
 )
 
-// sealToken and openToken are the only places tokens are converted for
-// storage. F-03 replaces them with AES-GCM; until then the bytes are the token.
-func sealToken(token string) []byte {
+const (
+	accessToken  = "access"
+	refreshToken = "refresh"
+)
+
+// A ciphertext copied into another row or column fails to open.
+func tokenAD(userID uuid.UUID, service, kind string) []byte {
+	return []byte("user_services|" + userID.String() + "|" + service + "|" + kind)
+}
+
+// sealToken and openToken are the only places tokens are converted for storage.
+func (s *Service) sealToken(userID uuid.UUID, service, kind, token string) []byte {
 	if token == "" {
 		return nil
 	}
-	return []byte(token)
+	return s.keys.Seal([]byte(token), tokenAD(userID, service, kind))
 }
 
-func openToken(b []byte) string {
-	return string(b)
+func (s *Service) openToken(userID uuid.UUID, service, kind string, b []byte) (string, error) {
+	plain, _, err := s.keys.Open(b, tokenAD(userID, service, kind))
+	if err != nil {
+		return "", fmt.Errorf("%w (%s %s token): %w", ErrTokenUnreadable, service, kind, err)
+	}
+	return string(plain), nil
 }
 
 func (s *Service) saveLink(ctx context.Context, userID uuid.UUID, service string, tok *oauth2.Token, requestedScopes string) error {
@@ -51,8 +65,8 @@ func (s *Service) saveLink(ctx context.Context, userID uuid.UUID, service string
 	return s.q.UpsertUserService(ctx, sqlc.UpsertUserServiceParams{
 		UserID:          userID,
 		Service:         service,
-		AccessTokenEnc:  sealToken(tok.AccessToken),
-		RefreshTokenEnc: sealToken(tok.RefreshToken),
+		AccessTokenEnc:  s.sealToken(userID, service, accessToken, tok.AccessToken),
+		RefreshTokenEnc: s.sealToken(userID, service, refreshToken, tok.RefreshToken),
 		ExpiresAt:       expiry(tok),
 		Scopes:          normalizeScopes(granted, requestedScopes),
 	})
@@ -86,7 +100,11 @@ func (s *Service) Credentials(ctx context.Context, userID uuid.UUID, service str
 		return node.Credentials{}, fmt.Errorf("load %s token: %w", service, err)
 	}
 	if !expiresBefore(row, time.Now().Add(expiryLeeway)) {
-		return node.Credentials{AccessToken: openToken(row.AccessTokenEnc)}, nil
+		access, err := s.openToken(row.UserID, row.Service, accessToken, row.AccessTokenEnc)
+		if err != nil {
+			return node.Credentials{}, err
+		}
+		return node.Credentials{AccessToken: access}, nil
 	}
 	access, err := s.refresh(ctx, tx, row)
 	if err := endRefresh(ctx, tx, err); err != nil {
@@ -166,7 +184,10 @@ func (s *Service) refresh(ctx context.Context, tx pgx.Tx, row sqlc.UserService) 
 	if !ok {
 		return "", fmt.Errorf("refresh %s: provider not configured", row.Service)
 	}
-	oldRefresh := openToken(row.RefreshTokenEnc)
+	oldRefresh, err := s.openToken(row.UserID, row.Service, refreshToken, row.RefreshTokenEnc)
+	if err != nil {
+		return "", err
+	}
 	tok, err := p.Config.TokenSource(s.providerCtx(ctx), &oauth2.Token{RefreshToken: oldRefresh}).Token()
 	q := s.q.WithTx(tx)
 	if isInvalidGrant(err) {
@@ -188,7 +209,10 @@ func (s *Service) refresh(ctx context.Context, tx pgx.Tx, row sqlc.UserService) 
 	saveCtx, cancel := persistContext(ctx)
 	defer cancel()
 	if err := q.UpdateUserServiceTokens(saveCtx, sqlc.UpdateUserServiceTokensParams{
-		ID: row.ID, AccessTokenEnc: sealToken(tok.AccessToken), RefreshTokenEnc: sealToken(newRefresh), ExpiresAt: expiry(tok),
+		ID:              row.ID,
+		AccessTokenEnc:  s.sealToken(row.UserID, row.Service, accessToken, tok.AccessToken),
+		RefreshTokenEnc: s.sealToken(row.UserID, row.Service, refreshToken, newRefresh),
+		ExpiresAt:       expiry(tok),
 	}); err != nil {
 		return "", fmt.Errorf("save refreshed %s token: %w", row.Service, err)
 	}

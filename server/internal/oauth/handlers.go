@@ -16,6 +16,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/auth"
 	"github.com/polcortadellas/AREA/server/internal/db/sqlc"
 	"github.com/polcortadellas/AREA/server/internal/httpjson"
+	"github.com/polcortadellas/AREA/server/internal/seal"
 )
 
 const providerTimeout = 10 * time.Second
@@ -25,6 +26,7 @@ type Service struct {
 	q          *sqlc.Queries
 	states     *redis.Client
 	providers  map[string]Provider
+	keys       *seal.Keyring
 	webBaseURL string
 	// The binding cookie is Secure whenever the API is served over HTTPS.
 	secureCookie bool
@@ -32,13 +34,14 @@ type Service struct {
 }
 
 // New takes the web client's URL (where the callback sends the user back) and
-// the API's URL as seen from the browser.
-func New(pool *pgxpool.Pool, states *redis.Client, providers map[string]Provider, webBaseURL, apiBaseURL string) *Service {
+// the API's URL as seen from the browser. keys encrypts the stored tokens.
+func New(pool *pgxpool.Pool, states *redis.Client, providers map[string]Provider, keys *seal.Keyring, webBaseURL, apiBaseURL string) *Service {
 	return &Service{
 		pool:         pool,
 		q:            sqlc.New(pool),
 		states:       states,
 		providers:    providers,
+		keys:         keys,
 		webBaseURL:   strings.TrimRight(webBaseURL, "/"),
 		secureCookie: strings.HasPrefix(apiBaseURL, "https://"),
 		client:       &http.Client{Timeout: providerTimeout},
