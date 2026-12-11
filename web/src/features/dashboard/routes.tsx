@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { DashboardPage } from './pages/DashboardPage';
+import { DeadRunsPage } from './pages/DeadRunsPage';
 import { WorkflowHistoryPage } from './pages/WorkflowHistoryPage';
 
 export const dashboardRoutes: RouteObject[] = [
@@ -15,5 +16,10 @@ export const dashboardRoutes: RouteObject[] = [
   {
     path: 'workflows/:workflowId/runs/:runId',
     Component: WorkflowHistoryPage,
+  },
+  {
+    // One route, so pinning a run in the URL keeps the page and its replay state.
+    path: 'runs/dead/:runId?',
+    Component: DeadRunsPage,
   },
 ];

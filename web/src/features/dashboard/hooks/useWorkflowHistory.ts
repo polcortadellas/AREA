@@ -5,11 +5,46 @@ import {
   type WorkflowSummary,
 } from '@area/shared';
 
-import { useGetRun, useListRuns } from '@/shared/api/generated/runs/runs';
+import { useQueryClient } from '@tanstack/react-query';
+
+import {
+  getGetRunQueryKey,
+  getListDeadRunsQueryKey,
+  useGetRun,
+  useListDeadRuns,
+  useListRuns,
+  useReplayRun,
+} from '@/shared/api/generated/runs/runs';
 import {
   useGetWorkflow,
   useListWorkflows,
 } from '@/shared/api/generated/workflows/workflows';
+
+/** Polls only while a replayed run is active: a dead run never changes on its own. */
+export function useDeadRuns(replayActive: boolean) {
+  return useListDeadRuns({
+    query: {
+      refetchInterval: replayActive ? ACTIVE_RUN_POLL_INTERVAL_MS : false,
+    },
+  });
+}
+
+export function useReplayRunAction() {
+  const queryClient = useQueryClient();
+
+  return useReplayRun({
+    mutation: {
+      // Awaited so the button stays disabled until the run shows as PENDING.
+      onSuccess: (_data, { runId }) =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: getGetRunQueryKey(runId) }),
+          queryClient.invalidateQueries({
+            queryKey: getListDeadRunsQueryKey(),
+          }),
+        ]),
+    },
+  });
+}
 
 export function useWorkflowRuns(workflowId: string, limit: number) {
   return useListRuns(

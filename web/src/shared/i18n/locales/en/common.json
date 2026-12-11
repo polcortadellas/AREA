@@ -17,7 +17,8 @@
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
-    "services": "Services"
+    "services": "Services",
+    "failedRuns": "Failed runs"
   },
   "dashboard": {
     "title": "Your workflows",
@@ -83,7 +84,8 @@
       "notFound": "This workflow or run could not be found.",
       "unauthorized": "Your session expired. Log in again.",
       "network": "Cannot reach the server. Check your connection and try again.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore."
     },
     "history": {
       "backToDashboard": "Back to dashboard",
@@ -141,6 +143,22 @@
         "condition": "Condition",
         "reaction": "Reaction"
       }
+    },
+    "dead": {
+      "title": "Failed runs",
+      "subtitle": "Runs whose step kept failing after all its retries. Fix the cause, then replay them from the failed step.",
+      "loading": "Loading failed runs…",
+      "loadError": "Could not load the failed runs.",
+      "emptyTitle": "No failed runs",
+      "emptyDescription": "When a step keeps failing after all its retries, its run appears here.",
+      "failedStep": "Failed step",
+      "attempts": "Attempts: {{count}}",
+      "replayHint": "Steps that succeeded are not run again: the replay resumes at the failed step.",
+      "replay": "Replay",
+      "replaying": "Replaying…",
+      "replayPending": "Replay started. Waiting for the result…",
+      "replaySucceeded": "Replay succeeded: the run finished.",
+      "replayFailedAgain": "The replay failed again. Check the step error below."
     }
   },
   "builder": {

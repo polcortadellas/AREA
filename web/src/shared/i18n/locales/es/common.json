@@ -17,7 +17,8 @@
     "login": "Iniciar sesión",
     "register": "Registrarse",
     "logout": "Cerrar sesión",
-    "services": "Servicios"
+    "services": "Servicios",
+    "failedRuns": "Ejecuciones fallidas"
   },
   "dashboard": {
     "title": "Tus flujos de trabajo",
@@ -83,7 +84,8 @@
       "notFound": "No se pudo encontrar este flujo de trabajo o ejecución.",
       "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
       "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
-      "unknown": "Algo salió mal. Inténtalo de nuevo."
+      "unknown": "Algo salió mal. Inténtalo de nuevo.",
+      "notReplayable": "Esta ejecución ya no se puede volver a ejecutar: ya no está muerta ni fallida."
     },
     "history": {
       "backToDashboard": "Volver al panel",
@@ -141,6 +143,22 @@
         "condition": "Condición",
         "reaction": "Reacción"
       }
+    },
+    "dead": {
+      "title": "Ejecuciones fallidas",
+      "subtitle": "Ejecuciones cuyo paso siguió fallando tras todos sus reintentos. Corrige la causa y vuelve a ejecutarlas desde el paso que falló.",
+      "loading": "Cargando ejecuciones fallidas…",
+      "loadError": "No se pudieron cargar las ejecuciones fallidas.",
+      "emptyTitle": "No hay ejecuciones fallidas",
+      "emptyDescription": "Cuando un paso sigue fallando tras todos sus reintentos, su ejecución aparece aquí.",
+      "failedStep": "Paso fallido",
+      "attempts": "Intentos: {{count}}",
+      "replayHint": "Los pasos que funcionaron no se repiten: la ejecución continúa en el paso que falló.",
+      "replay": "Volver a ejecutar",
+      "replaying": "Ejecutando de nuevo…",
+      "replayPending": "Ejecución relanzada. Esperando el resultado…",
+      "replaySucceeded": "Ha funcionado: la ejecución ha terminado.",
+      "replayFailedAgain": "Ha vuelto a fallar. Revisa el error del paso más abajo."
     }
   },
   "builder": {
