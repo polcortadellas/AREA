@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -23,6 +24,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/auth"
 	"github.com/polcortadellas/AREA/server/internal/db/dbtest"
 	"github.com/polcortadellas/AREA/server/internal/db/sqlc"
+	"github.com/polcortadellas/AREA/server/internal/seal"
 )
 
 // fakeProvider is an OAuth2 token endpoint that checks PKCE and, like GitHub
@@ -174,7 +176,7 @@ func setup(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := New(pool, rdb, providers, "http://web.test", "http://api.test")
+	svc := New(pool, rdb, providers, testKeyring(t, 7, 0), "http://web.test", "http://api.test")
 	mux := http.NewServeMux()
 	svc.Routes(mux, tokens)
 
@@ -260,19 +262,52 @@ func (e *testEnv) row(t *testing.T, user uuid.UUID, service string) sqlc.UserSer
 	return r
 }
 
+// testKeyring uses keys filled with one byte; old 0 means no old key.
+func testKeyring(t *testing.T, current, old byte) *seal.Keyring {
+	t.Helper()
+	var oldKey []byte
+	if old != 0 {
+		oldKey = bytes.Repeat([]byte{old}, seal.KeySize)
+	}
+	k, err := seal.New(bytes.Repeat([]byte{current}, seal.KeySize), oldKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+func (e *testEnv) withKeys(keys *seal.Keyring) *Service {
+	return New(e.pool, e.rdb, e.svc.providers, keys, "http://web.test", "http://api.test")
+}
+
 // seed stores tokens directly, as if the service had been linked earlier.
 func (e *testEnv) seed(t *testing.T, user uuid.UUID, service, access, refresh string, expiresAt *time.Time) {
 	t.Helper()
-	var rt []byte
-	if refresh != "" {
-		rt = []byte(refresh)
-	}
+	e.seedRaw(t, user, service, e.svc.sealToken(user, service, accessToken, access),
+		e.svc.sealToken(user, service, refreshToken, refresh), expiresAt)
+}
+
+func (e *testEnv) seedRaw(t *testing.T, user uuid.UUID, service string, access, refresh []byte, expiresAt *time.Time) {
+	t.Helper()
 	err := sqlc.New(e.pool).UpsertUserService(context.Background(), sqlc.UpsertUserServiceParams{
-		UserID: user, Service: service, AccessTokenEnc: []byte(access), RefreshTokenEnc: rt, ExpiresAt: expiresAt, Scopes: "repo",
+		UserID: user, Service: service, AccessTokenEnc: access, RefreshTokenEnc: refresh, ExpiresAt: expiresAt, Scopes: "repo",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func (e *testEnv) stored(t *testing.T, r sqlc.UserService, kind string) string {
+	t.Helper()
+	b := r.AccessTokenEnc
+	if kind == refreshToken {
+		b = r.RefreshTokenEnc
+	}
+	v, err := e.svc.openToken(r.UserID, r.Service, kind, b)
+	if err != nil {
+		t.Fatalf("%s %s token: %v", r.Service, kind, err)
+	}
+	return v
 }
 
 func findCookie(cookies []*http.Cookie, name string) *http.Cookie {

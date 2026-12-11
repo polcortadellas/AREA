@@ -32,6 +32,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
+	"github.com/polcortadellas/AREA/server/internal/seal"
 	"github.com/polcortadellas/AREA/server/internal/sso"
 )
 
@@ -170,6 +171,10 @@ func newContract(t *testing.T) *contract {
 	if err != nil {
 		t.Fatal(err)
 	}
+	keys, err := seal.New(bytes.Repeat([]byte{7}, seal.KeySize), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	registry := node.NewRegistry()
 	connectors.Register(registry, nil)
 	handler, patterns := newAPIHandler(apiDeps{
@@ -177,7 +182,7 @@ func newContract(t *testing.T) *contract {
 		redis:  redisClient,
 		tokens: tokens,
 		auth:   authSvc,
-		linker: oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
+		linker: oauth.New(pool, redisClient, map[string]oauth.Provider{}, keys, "http://web.test", "http://api.test"),
 		google: sso.NewGoogle(sso.Config{
 			APIBaseURL: "http://api.test", WebBaseURL: "http://web.test", Endpoints: sso.GoogleEndpoints,
 		}, redisClient, authSvc),
