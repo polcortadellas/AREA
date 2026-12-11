@@ -56,6 +56,19 @@ if [ -f .env ]; then
   fi
 fi
 
+if [ $# -eq 0 ] && docker compose ps --status running --services 2>/dev/null | grep -qx postgres; then
+  docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' >"$values" <<'SQL' || true
+SELECT x FROM user_services,
+  LATERAL (VALUES (access_token_enc), (refresh_token_enc)) AS t(v),
+  LATERAL (VALUES (substr(encode(v, 'hex'), 11, 32)),
+                  (substr(translate(encode(v, 'base64'), E'\n', ''), 9, 32))) AS n(x)
+WHERE v IS NOT NULL AND length(x) >= 16;
+SQL
+  if [ -s "$values" ] && grep -Fq -f "$values" "$logs"; then
+    leak "a stored token (encrypted)" "$(grep -F -f "$values" "$logs" | services_of)"
+  fi
+fi
+
 if [ "$found" -eq 0 ]; then
   echo "No tokens or secrets found in $(wc -l <"$logs" | tr -d ' ') log lines."
 fi
