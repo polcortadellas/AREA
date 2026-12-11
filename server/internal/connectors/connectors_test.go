@@ -15,7 +15,7 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 			t.Errorf("%s is not registered", id)
 		}
 	}
-	for _, id := range []string{"dummy.echo", "discord.send_message", "discord.create_forum_thread", "github.create_comment", "email.send"} {
+	for _, id := range []string{"dummy.echo", "discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "email.send"} {
 		if _, ok := r.Reaction(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
