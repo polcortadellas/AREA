@@ -135,6 +135,7 @@ describe('LoginPage', () => {
     ['unverified_email', 'This Google account cannot be linked automatically'],
     ['invalid_state', 'The Google sign-in link expired'],
     ['not_configured', 'Google sign-in is not available'],
+    ['oidc_failed', 'Could not sign in with Google.'],
     ['something_unexpected', 'Could not sign in with Google.'],
   ])(
     'shows a translated message for callback error %s without raw codes',

@@ -91,7 +91,15 @@ OPENAPI_SPEC=path/to/openapi.yaml npm run api:gen # another location
 
 After regenerating, register the new mock handlers in `src/mocks/handlers.ts` (e.g. `...getWorkflowsMock()`) and commit the generated folder: the web Docker build only sees `web/`, so it cannot read the spec from `server/`. The generated code is excluded from ESLint and Prettier; never edit it by hand.
 
-Hand-written handlers in `src/mocks/handlers/` are listed before the generated ones and take priority, which is also how a test or a dev session overrides a single endpoint. `about.ts` returns a realistic `/about.json`, `auth.ts` behaves like the real auth endpoints (log in with any e-mail and the password `correct-horse`, `unverified@example.com` is not confirmed yet, `/verify-email?token=valid-token` confirms an e-mail, `GET /auth/google/start` sets the mock session and redirects to `/auth/google/callback`, and the session cookie is simulated per browser tab), and `workflows.ts` provides save-time workflow DAG + `{{ node.key }}` HTTP 422 validation mirroring `server/internal/node/validate.go`.
+Hand-written handlers in `src/mocks/handlers/` are listed before the generated ones and take priority, which is also how a test or a dev session overrides a single endpoint. `about.ts` returns a realistic `/about.json`, `auth.ts` behaves like the real auth endpoints (log in with any e-mail and the password `correct-horse`, `unverified@example.com` is not confirmed yet, `/verify-email?token=valid-token` confirms an e-mail, and the session cookie is simulated per browser tab), and `workflows.ts` provides save-time workflow DAG + `{{ node.key }}` HTTP 422 validation mirroring `server/internal/node/validate.go`.
+
+**Google sign-in with mocks:** the button leaves the SPA with a full-page navigation to `GET /auth/google/start`. The service worker only sees navigations to the web client's own origin, so with the default `VITE_API_URL=http://localhost:8080` the click goes to the real API, not to the mock. To use the mock, make the API same-origin; it signs in and returns to `/auth/google/callback`:
+
+```bash
+VITE_API_MOCKING=true VITE_API_URL= npm run dev
+```
+
+To see a failed sign-in while logged out, open `/auth/google/callback?error=<code>` with one of the codes listed for `GET /auth/google/callback` in `openapi.yaml`: `access_denied`, `unverified_email`, `invalid_state`, `not_configured` or `oidc_failed`.
 
 Errors: `apiFetch` throws `ApiError` with `status` and the parsed `body` (e.g. the HTTP 422 validation details), and generated hooks type their `error` as `ApiError`.
 
