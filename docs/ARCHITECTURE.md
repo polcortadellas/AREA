@@ -149,7 +149,7 @@ Outbound calls are guarded:
 
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token.
-- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. `to` must also be the workflow owner's verified e-mail (F-22), checked at save time (HTTP 422) and again before each send, where a refusal fails the step without sending. Otherwise anyone could use the server's SMTP account to send spam once it is a real mail server. We chose this over a per-user hourly limit because a limit still lets each account send some spam, and the owner-only rule needs no counter.
 
 ## 5. Sessions and the clients
 
