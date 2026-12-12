@@ -8,12 +8,7 @@ type Props = {
   testID?: string;
 };
 
-const icons = { info: 'ℹ', success: '✓', error: '✕' } as const;
-
-/**
- * Inline status line announced by TalkBack when it changes. The icon is
- * decorative, so meaning never relies on colour alone.
- */
+/** Inline status line announced by TalkBack when it changes. */
 export function StatusMessage({ tone, message, testID }: Props) {
   const { colors } = useTheme();
   const color =
@@ -35,9 +30,6 @@ export function StatusMessage({ tone, message, testID }: Props) {
         { backgroundColor: colors.surface, borderLeftColor: color },
       ]}
     >
-      <Text importantForAccessibility="no" style={[styles.icon, { color }]}>
-        {icons[tone]}
-      </Text>
       <Text style={[styles.text, { color: colors.text }]}>{message}</Text>
     </View>
   );
@@ -46,11 +38,9 @@ export function StatusMessage({ tone, message, testID }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: spacing.sm,
     padding: spacing.md,
     borderRadius: 8,
     borderLeftWidth: 4,
   },
-  icon: { fontSize: fontSize.body, fontWeight: '700' },
   text: { flex: 1, fontSize: fontSize.body },
 });

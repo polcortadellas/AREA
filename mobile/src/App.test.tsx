@@ -9,16 +9,9 @@ import {
 import App from './App';
 import { i18n } from './i18n';
 import { clearToken, readToken, writeToken } from './storage/tokenStorage';
+import { jsonResponse } from './testUtils';
 
 const SERVER_URL = 'http://10.0.2.2:8080';
-
-function jsonResponse(status: number, body: unknown): Promise<Response> {
-  return Promise.resolve({
-    ok: status >= 200 && status < 300,
-    status,
-    text: () => Promise.resolve(body === undefined ? '' : JSON.stringify(body)),
-  } as Response);
-}
 
 async function submitLogin(email: string, password: string) {
   await fireEvent.changeText(await screen.findByLabelText('Email'), email);
@@ -31,9 +24,21 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await clearToken();
   await i18n.changeLanguage('en');
-  globalThis.fetch = jest.fn(() =>
-    jsonResponse(200, { id: 'user-1', email: 'alice@example.com' }),
-  ) as jest.Mock;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith('/workflows')) {
+      return jsonResponse(200, []);
+    }
+    if (url.endsWith('/about.json')) {
+      return jsonResponse(200, {
+        client: { host: '10.0.2.2' },
+        server: { schema_version: 1, current_time: 0, services: [] },
+      });
+    }
+    if (url.endsWith('/services')) {
+      return jsonResponse(200, []);
+    }
+    return jsonResponse(200, { id: 'user-1', email: 'alice@example.com' });
+  }) as jest.Mock;
 });
 
 describe('App', () => {
@@ -83,10 +88,8 @@ describe('App', () => {
 
     await submitLogin('alice@example.com', 'correct-password');
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Connected to the server.')).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
+    expect(screen.getByText('Connected')).toBeOnTheScreen();
 
     // Verify POST /auth/login used Content-Type: application/json.
     expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -127,10 +130,10 @@ describe('App', () => {
     globalThis.fetch = jest
       .fn()
       .mockResolvedValueOnce(
-        await jsonResponse(401, { error: 'invalid_credentials' }),
+        jsonResponse(401, { error: 'invalid_credentials' }),
       )
       .mockResolvedValueOnce(
-        await jsonResponse(403, { error: 'email_not_verified' }),
+        jsonResponse(403, { error: 'email_not_verified' }),
       ) as jest.Mock;
 
     await render(<App />);
@@ -189,9 +192,7 @@ describe('App', () => {
 
     await render(<App />);
 
-    expect(
-      await screen.findByText('Signed in as alice@example.com'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
 
     const callsBeforeLogout = (globalThis.fetch as jest.Mock).mock.calls.length;
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));

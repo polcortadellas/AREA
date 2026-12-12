@@ -28,7 +28,7 @@ import type {
   RegisterAccepted,
   TokenResponse,
   User
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 
 export const getRegisterResponseMock = (overrideResponse: Partial<Extract<RegisterAccepted, object>> = {}): RegisterAccepted => ({status: faker.helpers.arrayElement(['verification_email_sent'] as const), ...overrideResponse})

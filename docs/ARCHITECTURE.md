@@ -90,13 +90,13 @@ The run is committed as `PENDING` before it is published, so PostgreSQL is the s
 
 A message that cannot be parsed is acknowledged and logged, so it cannot block the group. A claim that fails on the database is not acknowledged, so reclaim delivers it again.
 
-Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED` or `FAILED` and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
+Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED`, `FAILED` or `DEAD` (retries exhausted), or put back to `PENDING` until its next retry, and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
 
 ### 3.3 Credentials
 
 `registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
 
-- A node of a service without `OAuth2` (Discord, timer, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
+- A node of a service without `OAuth2` (Discord, timer, email, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
 - A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
@@ -112,7 +112,7 @@ Linking uses the authorization code flow with PKCE. The state lives in Redis for
 - Each step is written to `run_steps` with its status, output and error, keyed `UNIQUE (run_id, node_id)`.
 - When a step fails, the walk stops. Every node not reached, the branch not taken or what came after the failure, is recorded as `SKIPPED`, and the run becomes `FAILED`.
 
-There are no retries yet: the first failure is final (section 8).
+A reaction that fails with a transient error (timeout, network error, 429, 5xx) is retried with exponential backoff and full jitter, up to `RETRY_MAX_ATTEMPTS` (5) attempts. The step waits as `PENDING` with `next_retry_at`, the run goes back to `PENDING` with `runs.retry_at`, and the worker enqueues it again when due. A retry does not execute reactions that already succeeded. A run whose retries run out ends `DEAD` (the dead-letter store, `GET /runs/dead`), and `POST /runs/{runId}/replay` resumes a `DEAD` or `FAILED` run at the failed step. Policy, replay and the residual duplicate window: [ADR 0006](adr/0006-retries.md).
 
 ## 4. Nodes and connectors
 
@@ -141,13 +141,15 @@ A condition can come after reactions, and a branch can hold another condition, s
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
-| `github` | yes | `new_issue` (outputs include `labels`, comma-separated) | `create_comment` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (the last three read the repository's issue events) | `create_comment` |
 | `timer` | no | `every_interval` | — |
+| `email` | no | — | `send` |
 
 Outbound calls are guarded:
 
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
 
 ## 5. Sessions and the clients
 
@@ -156,6 +158,7 @@ Outbound calls are guarded:
 - Login returns a JWT (`JWT_TTL`: 1 h by default, 12 h in `.env.example`) in two places: the body, as a Bearer token for the mobile client, and an `area_session` HttpOnly cookie for the web.
 - Cookie-authenticated requests that change state must carry the CSRF header, otherwise `403`. A browser cannot add that header cross-site without a CORS preflight, and CORS only allows `CORS_ORIGINS`.
 - There is no refresh token for the session: when the JWT expires, the user logs in again.
+- **Google sign-in** ([`sso/google.go`](../server/internal/sso/google.go)): the browser goes to `GET /auth/google/start` and comes back from Google to `GET /auth/google/callback`, which checks `state`, the binding cookie, PKCE and the ID token (signature, issuer, audience, expiry, nonce), then sets the same `area_session` cookie and redirects to the web client's `/auth/google/callback` (with `?error=<code>` on failure). The account is found by `google_sub`, else by an e-mail Google says is verified, else created; an unverified Google e-mail never creates nor links an account, and linking an account that was never confirmed drops its password. GitHub is never a sign-in identity: it offers OAuth2 but not OIDC.
 
 **Web** (React, TypeScript, Vite, TanStack Query, served by nginx with an SPA fallback and `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy` headers):
 
@@ -171,7 +174,7 @@ PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`]
 
 | Table | Holds | Unique keys that matter |
 |---|---|---|
-| `users` | Accounts (email lowercased, Argon2id hash, `google_sub` for a future OIDC sign-in) | `email`, `google_sub` |
+| `users` | Accounts (email lowercased, Argon2id hash, `google_sub` of the linked Google account) | `email`, `google_sub` |
 | `email_verifications` | Hashes of verification links, never the link itself | `token_hash` |
 | `user_services` | Linked services: tokens, expiry, granted scopes | `(user_id, service)`: one link per service, upserted on relink |
 | `workflows` | Owner, `enabled`, `poll_cursor` | — |
@@ -200,10 +203,12 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Scheduler poll interval (`SCHEDULER_POLL_EVERY`) | 30 s | Fresh enough for a demo, well under GitHub's rate limit |
 | One `Poll` call (`pollTimeout`) | 30 s | One slow service cannot hold up every other workflow |
 | GitHub, Discord and OAuth provider HTTP clients | 10 s | An external API that does not answer fails the step instead of blocking a worker |
-| SMTP send (`mail`) | 10 s | A hung mail server cannot block register or verify-email |
+| SMTP send (`mail`), for register, verify-email and `email.send` | 10 s | A hung mail server cannot block a request, and fails the workflow step instead of blocking a worker |
 | Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
 | Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
-| Worker run execution | no deadline (`WithoutCancel`) | A claimed run finishes even while the worker stops; each external call inside it is bounded by its client's 10 s |
+| Worker retry tick (`RetryEvery`) | 1 s | Due retries are enqueued within a second of their time |
+| Retry backoff (`RETRY_BASE_DELAY`, `RETRY_MAX_DELAY`, `RETRY_MAX_ATTEMPTS`) | 2 s doubling, capped at 1 min, 5 attempts | A short outage or rate limit is absorbed, a permanent one fails within about 30 s ([ADR 0006](adr/0006-retries.md)) |
+| Worker run execution (`RUN_TIMEOUT`) | 5 min (`WithoutCancel`, then this deadline) | A claimed run finishes even while the worker stops, but cannot run forever. A run still `RUNNING` 30 s past it lost its worker and the sweep marks it `FAILED` |
 | Saving refreshed tokens (`persistTimeout`) | 5 s, `WithoutCancel` | The provider has already rotated the token, so the save must not be cancelled with the request, but it cannot hang either |
 | Token refresher tick / window | 1 min / 10 min | Tokens are renewed before they expire, with margin for a missed tick |
 | Token expiry leeway | 1 min | A token about to expire is refreshed before use rather than failing mid-call |
@@ -218,9 +223,9 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | v1 said | v2 (on `dev`) | Why | Follow-up |
 |---|---|---|---|
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
-| Google OIDC sign-in with account linking on `email_verified` | Sign-in is email and password with email verification. Google and GitHub are only linked as services for their APIs | Local accounts were enough for the MVP, and linking was needed first by connectors | OIDC sign-in in the final plan |
+| Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409 | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | Web button (F-02b), mobile (F-02c) |
 | Tokens stored with AES | Stored as bytes behind `sealToken`/`openToken`, the only two conversion points | We moved encryption to F-03 to ship linking first. The columns are `bytea` and every read and write goes through those two functions, so the change stays local | F-03 |
-| Bounded retries with backoff, then a DLQ, then replay | The first failure is final: run `FAILED`, the rest `SKIPPED`. `run_steps.attempt` and `idempotency_key` are stored, and the `DEAD` status exists in the schema | Retries need the DLQ and replay to be safe. All three are planned together | F-04, F-05, F-06 |
+| Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web view of the DLQ is not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-06 |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
 | Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |

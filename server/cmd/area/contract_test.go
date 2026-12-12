@@ -32,6 +32,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
+	"github.com/polcortadellas/AREA/server/internal/sso"
 )
 
 // Routes that serve the documentation itself rather than the API.
@@ -44,6 +45,8 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 
 	c.call("GET /ping", "/ping", nil, 200)
 	c.call("GET /about.json", "/about.json", nil, 200)
+	// The test database has no scheduler holding the lock.
+	c.call("GET /healthz", "/healthz", nil, 503)
 
 	// Accounts
 	c.call("POST /auth/register", "/auth/register", map[string]string{"email": "not-an-email", "password": "long-enough"}, 400)
@@ -61,6 +64,10 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c.call("GET /auth/me", "/auth/me", nil, 200)
 	c.call("POST /auth/logout", "/auth/logout", nil, 403, func(r *http.Request) { r.Header.Del("X-Requested-With") })
 	c.call("POST /auth/logout", "/auth/logout", nil, 204)
+
+	// Google sign-in: no client is configured here, so both routes send the browser back with an error.
+	c.call("GET /auth/google/start", "/auth/google/start", nil, 302)
+	c.call("GET /auth/google/callback", "/auth/google/callback?state=unknown&code=x", nil, 302)
 
 	// Linked services: no OAuth app is configured here, so linking stops early.
 	c.call("GET /services", "/services", nil, 200)
@@ -105,6 +112,15 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c.call("GET /workflows/{workflowId}/runs", wf+"/runs?limit=0", nil, 400)
 	c.call("GET /runs/{runId}", "/runs/"+run.ID, nil, 200)
 	c.call("GET /runs/{runId}", "/runs/00000000-0000-0000-0000-000000000000", nil, 404)
+	c.call("POST /runs/{runId}/replay", "/runs/"+run.ID+"/replay", nil, 409)
+	c.call("POST /runs/{runId}/replay", "/runs/00000000-0000-0000-0000-000000000000/replay", nil, 404)
+	if _, err := c.pool.Exec(c.t.Context(), `UPDATE runs SET status = 'DEAD' WHERE id = $1`, run.ID); err != nil {
+		t.Fatal(err)
+	}
+	if body := c.call("GET /runs/dead", "/runs/dead", nil, 200); !strings.Contains(string(body), run.ID) {
+		t.Errorf("dead run missing from /runs/dead: %s", body)
+	}
+	c.call("POST /runs/{runId}/replay", "/runs/"+run.ID+"/replay", nil, 202)
 	c.call("DELETE /workflows/{workflowId}", wf, nil, 204)
 	c.call("DELETE /workflows/{workflowId}", wf, nil, 404)
 
@@ -113,6 +129,7 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 
 type contract struct {
 	t        *testing.T
+	pool     *pgxpool.Pool
 	doc      *openapi3.T
 	handler  http.Handler
 	patterns []string
@@ -154,16 +171,20 @@ func newContract(t *testing.T) *contract {
 		t.Fatal(err)
 	}
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, nil)
 	handler, patterns := newAPIHandler(apiDeps{
-		pool:     pool,
-		tokens:   tokens,
-		auth:     authSvc,
-		linker:   oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
+		pool:   pool,
+		redis:  redisClient,
+		tokens: tokens,
+		auth:   authSvc,
+		linker: oauth.New(pool, redisClient, map[string]oauth.Provider{}, "http://web.test", "http://api.test"),
+		google: sso.NewGoogle(sso.Config{
+			APIBaseURL: "http://api.test", WebBaseURL: "http://web.test", Endpoints: sso.GoogleEndpoints,
+		}, redisClient, authSvc),
 		registry: registry,
 		runQueue: queue.NewStreams(redisClient),
 	})
-	return &contract{t: t, doc: doc, handler: handler, patterns: patterns, mail: mail, covered: map[string]bool{}}
+	return &contract{t: t, pool: pool, doc: doc, handler: handler, patterns: patterns, mail: mail, covered: map[string]bool{}}
 }
 
 // call sends a request to the API, checks the status, and validates the

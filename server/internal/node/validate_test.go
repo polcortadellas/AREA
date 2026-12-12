@@ -11,7 +11,7 @@ import (
 
 func registry() *node.Registry {
 	r := node.NewRegistry()
-	connectors.Register(r)
+	connectors.Register(r, nil)
 	return r
 }
 

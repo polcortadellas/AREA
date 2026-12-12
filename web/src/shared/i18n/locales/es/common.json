@@ -116,6 +116,7 @@
       "stepNumber": "Paso {{index}}",
       "nodeId": "Nodo",
       "attempt": "Intento {{count}}",
+      "nextRetryAt": "Próximo intento",
       "notExecuted": "No ejecutado",
       "output": "Salida",
       "noOutput": "Sin salida registrada.",

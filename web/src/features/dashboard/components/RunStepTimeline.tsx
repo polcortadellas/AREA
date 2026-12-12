@@ -1,17 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-import type {
-  RunDetail,
-  Workflow,
-  WorkflowNode,
-} from '@/shared/api/generated/model';
 import {
   formatDateTime,
   formatDuration,
   formatJson,
   hasRecordEntries,
   orderRunSteps,
-} from '../lib/format';
+  type RunDetail,
+  type Workflow,
+  type WorkflowNode,
+} from '@area/shared';
 import { RunStatusBadge, StepStatusBadge } from './StatusBadge';
 
 interface RunStepTimelineProps {
@@ -128,6 +126,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                 step.finished_at,
                 i18n.language,
               );
+              const nextRetry = formatDateTime(
+                step.next_retry_at,
+                i18n.language,
+              );
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
@@ -171,6 +173,11 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                               })
                             : t('dashboard.history.notExecuted')}
                         </span>
+                        {nextRetry && (
+                          <span>
+                            {t('dashboard.history.nextRetryAt')}: {nextRetry}
+                          </span>
+                        )}
                         {stepStarted && (
                           <span>
                             {t('dashboard.history.startedAt')}: {stepStarted}

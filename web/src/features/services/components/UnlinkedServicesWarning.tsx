@@ -1,18 +1,9 @@
+import { formatServiceList } from '@area/shared';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { cn } from '@/shared/lib/utils';
-
-function formatServiceList(
-  services: ReadonlyArray<string>,
-  conjunction: string,
-): string {
-  if (services.length <= 1) {
-    return services[0] ?? '';
-  }
-  return `${services.slice(0, -1).join(', ')} ${conjunction} ${services[services.length - 1]}`;
-}
 
 export function UnlinkedServicesWarning({
   services,

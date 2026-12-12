@@ -35,6 +35,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
 	"github.com/polcortadellas/AREA/server/internal/scheduler"
+	"github.com/polcortadellas/AREA/server/internal/sso"
 	"github.com/polcortadellas/AREA/server/internal/worker"
 )
 
@@ -90,13 +91,26 @@ func runWorker(ctx context.Context) error {
 	}
 
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, smtpSender())
 	exec := engine.New(pool, registry)
 	exec.Credentials = tokenSource(pool, redisClient)
+	if exec.Retry.MaxAttempts, err = strconv.Atoi(envOr("RETRY_MAX_ATTEMPTS", "5")); err != nil || exec.Retry.MaxAttempts < 1 {
+		return fmt.Errorf("RETRY_MAX_ATTEMPTS must be a positive integer")
+	}
+	if exec.Retry.BaseDelay, err = time.ParseDuration(envOr("RETRY_BASE_DELAY", "2s")); err != nil || exec.Retry.BaseDelay <= 0 {
+		return fmt.Errorf("RETRY_BASE_DELAY must be a positive duration such as 2s")
+	}
+	if exec.Retry.MaxDelay, err = time.ParseDuration(envOr("RETRY_MAX_DELAY", "1m")); err != nil || exec.Retry.MaxDelay < exec.Retry.BaseDelay {
+		return fmt.Errorf("RETRY_MAX_DELAY must be a duration such as 1m, not below RETRY_BASE_DELAY")
+	}
 	hostname, _ := os.Hostname()
 	w := worker.New(pool, redisClient, exec, fmt.Sprintf("%s-%d", hostname, os.Getpid()))
+	if w.RunTimeout, err = time.ParseDuration(envOr("RUN_TIMEOUT", "5m")); err != nil || w.RunTimeout <= 0 {
+		return fmt.Errorf("RUN_TIMEOUT must be a positive duration such as 5m")
+	}
 
-	slog.Info("worker starting", "concurrency", concurrency)
+	slog.Info("worker starting", "concurrency", concurrency, "retry_max_attempts", exec.Retry.MaxAttempts,
+		"retry_base_delay", exec.Retry.BaseDelay, "retry_max_delay", exec.Retry.MaxDelay, "run_timeout", w.RunTimeout)
 	return w.Run(ctx, concurrency)
 }
 
@@ -124,7 +138,7 @@ func runScheduler(ctx context.Context) error {
 	defer func() { _ = redisClient.Close() }()
 
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, smtpSender())
 
 	s := scheduler.New(pool, registry, queue.NewStreams(redisClient))
 	s.Credentials = tokenSource(pool, redisClient)
@@ -162,10 +176,7 @@ func runAPI(ctx context.Context, addr string) error {
 	if err != nil {
 		return err
 	}
-	sender := mail.SMTP{
-		Addr: net.JoinHostPort(envOr("SMTP_HOST", "localhost"), envOr("SMTP_PORT", "1025")),
-		From: envOr("SMTP_FROM", "AREA <no-reply@area.local>"),
-	}
+	sender := smtpSender()
 	webBaseURL := envOr("WEB_BASE_URL", "http://localhost:8081")
 	authSvc, err := auth.NewService(pool, tokens, sender, webBaseURL)
 	if err != nil {
@@ -195,14 +206,25 @@ func runAPI(ctx context.Context, addr string) error {
 		<-refreshDone
 	}()
 
+	google := sso.NewGoogle(sso.Config{
+		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		APIBaseURL:   apiBaseURL,
+		WebBaseURL:   webBaseURL,
+		Endpoints:    sso.GoogleEndpoints,
+	}, redisClient, authSvc)
+	slog.Info("google sign-in", "configured", google.Configured())
+
 	registry := node.NewRegistry()
-	connectors.Register(registry)
+	connectors.Register(registry, sender)
 
 	handler, _ := newAPIHandler(apiDeps{
 		pool:        pool,
+		redis:       redisClient,
 		tokens:      tokens,
 		auth:        authSvc,
 		linker:      linker,
+		google:      google,
 		registry:    registry,
 		runQueue:    runQueue,
 		corsOrigins: strings.Split(envOr("CORS_ORIGINS", webBaseURL), ","),
@@ -231,6 +253,13 @@ func runAPI(ctx context.Context, addr string) error {
 		return err
 	}
 	return nil
+}
+
+func smtpSender() mail.SMTP {
+	return mail.SMTP{
+		Addr: net.JoinHostPort(envOr("SMTP_HOST", "localhost"), envOr("SMTP_PORT", "1025")),
+		From: envOr("SMTP_FROM", "AREA <no-reply@area.local>"),
+	}
 }
 
 func envOr(key, fallback string) string {

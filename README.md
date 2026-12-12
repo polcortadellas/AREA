@@ -18,6 +18,7 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 
 - [Updated plan, change analysis and catalogue lock](planning/M-25-plan-update-and-change-analysis.md)
 - [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
+- [MVP demo workflow](#mvp-demo-a-bug-report-reaches-discord-and-e-mail)
 
 ## Repository layout
 
@@ -78,6 +79,27 @@ make logs      # follow the logs of every container
 make down      # stop the stack (data volumes are kept)
 docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
+
+## MVP demo: a bug report reaches Discord and e-mail
+
+A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only leaves a note in the run history.
+
+You need:
+
+- a GitHub OAuth app, with `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env` and the callback URL `http://localhost:8080/services/github/callback`;
+- a GitHub repository you can open issues on;
+- a Discord webhook URL (channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL). It is a secret: paste it only in the builder.
+
+1. Start the stack (`make env`, then `make up`), sign up at http://localhost:8081 and confirm the account from the e-mail in Mailpit (http://localhost:8025).
+2. In **Services**, click **Link github** and accept on GitHub.
+3. Create a workflow:
+   - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
+   - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
+   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to any address, subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
+   - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
+4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
+5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.
+6. Open an issue without the label: only the False branch runs.
 
 ## Testing
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
@@ -205,7 +207,7 @@ func waitSucceeded(t *testing.T, pool *pgxpool.Pool, ids []uuid.UUID) {
 func startFast(t *testing.T, pool *pgxpool.Pool, rdb *redis.Client, exec worker.Executor) (stop func()) {
 	t.Helper()
 	w := worker.New(pool, rdb, exec, "test")
-	w.SweepEvery, w.StaleAfter = 200*time.Millisecond, 500*time.Millisecond
+	w.SweepEvery, w.StaleAfter, w.RetryEvery = 200*time.Millisecond, 500*time.Millisecond, 50*time.Millisecond
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- w.Run(ctx, 2) }()
@@ -267,5 +269,97 @@ func TestReclaimsMessagesOfADeadConsumer(t *testing.T) {
 		if n := exec.count(id); n != 1 {
 			t.Fatalf("run %s executed %d times, want 1", id, n)
 		}
+	}
+}
+
+// flaky asks for a retry 300ms later on its first two executions.
+type flaky struct {
+	mu    sync.Mutex
+	calls []time.Time
+}
+
+func (f *flaky) Execute(context.Context, uuid.UUID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, time.Now())
+	if len(f.calls) < 3 {
+		return &worker.RetryLater{At: time.Now().Add(300 * time.Millisecond), Err: errors.New("503")}
+	}
+	return nil
+}
+
+func TestRetryLaterRunsAgainWhenDue(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 1)
+	if err := queue.NewStreams(rdb).Enqueue(t.Context(), ids[0]); err != nil {
+		t.Fatal(err)
+	}
+
+	exec := &flaky{}
+	stop := startFast(t, pool, rdb, exec)
+	waitSucceeded(t, pool, ids)
+	stop()
+
+	exec.mu.Lock()
+	defer exec.mu.Unlock()
+	if len(exec.calls) != 3 {
+		t.Fatalf("executed %d times, want 3", len(exec.calls))
+	}
+	for i := 1; i < len(exec.calls); i++ {
+		if gap := exec.calls[i].Sub(exec.calls[i-1]); gap < 300*time.Millisecond {
+			t.Errorf("attempt %d ran %v after the previous one, before its retry time", i+1, gap)
+		}
+	}
+}
+
+func waitStatus(t *testing.T, pool *pgxpool.Pool, id uuid.UUID, want string) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for statusOf(t, pool, id) != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("run %s is %s, want %s", id, statusOf(t, pool, id), want)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func TestExhaustedRunsAreDeadLettered(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 2)
+	q := queue.NewStreams(rdb)
+	for _, id := range ids {
+		if err := q.Enqueue(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exhausted := ids[0]
+	stop := startFast(t, pool, rdb, worker.ExecutorFunc(func(_ context.Context, id uuid.UUID) error {
+		if id == exhausted {
+			return fmt.Errorf("%w after 3 attempts: discord: 503", worker.ErrExhausted)
+		}
+		return errors.New("discord: 400 bad request")
+	}))
+	waitStatus(t, pool, ids[0], "DEAD")
+	waitStatus(t, pool, ids[1], "FAILED")
+	stop()
+}
+
+// A worker that died after the claim leaves the run RUNNING: the sweep fails it so it can be replayed.
+func TestSweepFailsRunsWhoseWorkerDied(t *testing.T) {
+	pool, rdb := environment(t)
+	ids := pendingRuns(t, pool, 2)
+	if _, err := pool.Exec(t.Context(),
+		`UPDATE runs SET status = 'RUNNING', started_at = now(), claimed_at = now() - interval '1 hour' WHERE id = $1`, ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(),
+		`UPDATE runs SET status = 'RUNNING', started_at = now(), claimed_at = now() WHERE id = $1`, ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	stop := startFast(t, pool, rdb, &counter{runs: map[uuid.UUID]int{}})
+	waitStatus(t, pool, ids[0], "FAILED")
+	stop()
+	if s := statusOf(t, pool, ids[1]); s != "RUNNING" {
+		t.Errorf("a run claimed just now = %s, want RUNNING", s)
 	}
 }

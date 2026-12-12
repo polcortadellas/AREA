@@ -4,35 +4,51 @@ import { useColorScheme } from 'react-native';
  * Colour tokens for light and dark mode. Every text/background pair used by the
  * components meets WCAG AA (4.5:1 for body text, 3:1 for borders and icons):
  *
- * light  text #111827 on #FFFFFF 17.7:1 · muted #4B5563 on #FFFFFF 7.6:1
+ * light  text #0F172A on #FFFFFF 17.9:1 · muted #475569 on #FFFFFF 7.6:1
  *        primary #1D4ED8 on #FFFFFF 6.7:1 · onPrimary #FFFFFF on #1D4ED8 6.7:1
- *        danger #B91C1C on #FFFFFF 6.5:1  · success #15803D on #FFFFFF 5.0:1
- * dark   text #F9FAFB on #0B1220 17.9:1 · muted #CBD5E1 on #0B1220 12.6:1
+ *        primary #1D4ED8 on #DBEAFE 5.6:1 · danger #B91C1C on #FEE2E2 5.4:1
+ *        success #166534 on #DCFCE7 6.3:1 · warning #92400E on #FEF3C7 6.4:1
+ * dark   text #F8FAFC on #0B1220 17.9:1 · muted #CBD5E1 on #0B1220 12.6:1
  *        primary #93C5FD on #0B1220 10.4:1 · onPrimary #0B1220 on #93C5FD 10.4:1
- *        danger #FCA5A5 on #0B1220 9.9:1  · success #86EFAC on #0B1220 13.3:1
+ *        danger #FCA5A5 on #3B181C 7.4:1  · success #86EFAC on #143326 9.4:1
+ *        warning #FDE68A on #3B2A10 9.8:1
  */
 const light = {
-  background: '#FFFFFF',
-  surface: '#F3F4F6',
-  text: '#111827',
-  textMuted: '#4B5563',
+  background: '#F8FAFC',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F1F5F9',
+  cardBorder: '#E2E8F0',
+  text: '#0F172A',
+  textMuted: '#475569',
   border: '#6B7280',
   primary: '#1D4ED8',
   onPrimary: '#FFFFFF',
+  primarySoft: '#DBEAFE',
   danger: '#B91C1C',
-  success: '#15803D',
+  dangerSoft: '#FEE2E2',
+  success: '#166534',
+  successSoft: '#DCFCE7',
+  warning: '#92400E',
+  warningSoft: '#FEF3C7',
 } as const;
 
 const dark: Record<keyof typeof light, string> = {
   background: '#0B1220',
-  surface: '#1F2937',
-  text: '#F9FAFB',
+  surface: '#162032',
+  surfaceMuted: '#1E293B',
+  cardBorder: '#283548',
+  text: '#F8FAFC',
   textMuted: '#CBD5E1',
   border: '#94A3B8',
   primary: '#93C5FD',
   onPrimary: '#0B1220',
+  primarySoft: '#1E3A5F',
   danger: '#FCA5A5',
+  dangerSoft: '#3B181C',
   success: '#86EFAC',
+  successSoft: '#143326',
+  warning: '#FDE68A',
+  warningSoft: '#3B2A10',
 };
 
 export type Colors = Record<keyof typeof light, string>;

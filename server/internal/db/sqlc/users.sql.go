@@ -11,6 +11,31 @@ import (
 	"github.com/google/uuid"
 )
 
+const createGoogleUser = `-- name: CreateGoogleUser :one
+INSERT INTO users (email, google_sub, email_verified_at)
+VALUES ($1, $2::text, now())
+RETURNING id, email, password_hash, google_sub, email_verified_at, created_at
+`
+
+type CreateGoogleUserParams struct {
+	Email     string
+	GoogleSub string
+}
+
+func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createGoogleUser, arg.Email, arg.GoogleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash)
 VALUES ($1, $2)
@@ -54,6 +79,24 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
+SELECT id, email, password_hash, google_sub, email_verified_at, created_at FROM users WHERE google_sub = $1::text
+`
+
+func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByGoogleSub, googleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, password_hash, google_sub, email_verified_at, created_at FROM users WHERE id = $1
 `
@@ -70,6 +113,26 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const linkGoogleAccount = `-- name: LinkGoogleAccount :exec
+UPDATE users
+SET google_sub        = $1::text,
+    password_hash     = CASE WHEN email_verified_at IS NULL THEN NULL ELSE password_hash END,
+    email_verified_at = COALESCE(email_verified_at, now())
+WHERE id = $2
+`
+
+type LinkGoogleAccountParams struct {
+	GoogleSub string
+	ID        uuid.UUID
+}
+
+// Google has confirmed the address. A password set while it was unconfirmed
+// may belong to someone else, so it is dropped.
+func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) error {
+	_, err := q.db.Exec(ctx, linkGoogleAccount, arg.GoogleSub, arg.ID)
+	return err
 }
 
 const markEmailVerified = `-- name: MarkEmailVerified :exec

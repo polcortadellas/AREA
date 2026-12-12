@@ -35,7 +35,7 @@ import type {
   WorkflowInput,
   WorkflowPatch,
   WorkflowSummary
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import {
   getCreateWorkflowResponseMock,

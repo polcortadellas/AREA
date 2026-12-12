@@ -26,7 +26,7 @@ import {
 
 import type {
   About
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 
 export const getPingResponseMock = (): string => (faker.word.sample())

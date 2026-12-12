@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import type { RunStatus, RunStepStatus } from '@/shared/api/generated/model';
+import type { RunStatus, RunStepStatus } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 
 const badgeBase =

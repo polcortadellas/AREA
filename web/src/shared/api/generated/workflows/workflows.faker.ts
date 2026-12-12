@@ -27,10 +27,10 @@ import {
 import type {
   Workflow,
   WorkflowSummary
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 
-export const getListWorkflowsResponseMock = (overrideResponse?: WorkflowSummary[]): WorkflowSummary[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), enabled: faker.datatype.boolean(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
+export const getListWorkflowsResponseMock = (): WorkflowSummary[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), enabled: faker.datatype.boolean(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 
 export const getCreateWorkflowResponseMock = (): Workflow => ({...{id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), enabled: faker.datatype.boolean(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'},...{nodes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), kind: faker.helpers.arrayElement(['trigger','reaction','condition'] as const), type: faker.string.alpha({length: {min: 10, max: 20}}), config: {
         [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.float({fractionDigits: 2}),faker.datatype.boolean(),])

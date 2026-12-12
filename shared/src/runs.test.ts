@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunStep, Workflow } from '@/shared/api/generated/model';
+import type { RunStep, Workflow } from './model';
 import {
   formatDateTime,
   formatDuration,
   hasRecordEntries,
+  isActiveRunStatus,
   orderRunSteps,
   shortId,
-} from './format';
+} from './runs';
 
-describe('dashboard format helpers', () => {
+describe('shared run format helpers', () => {
+  it('detects active run statuses', () => {
+    expect(isActiveRunStatus('PENDING')).toBe(true);
+    expect(isActiveRunStatus('RUNNING')).toBe(true);
+    expect(isActiveRunStatus('SUCCEEDED')).toBe(false);
+    expect(isActiveRunStatus('FAILED')).toBe(false);
+    expect(isActiveRunStatus('DEAD')).toBe(false);
+  });
+
   it('formats valid ISO timestamps and returns null for missing/invalid values', () => {
     expect(formatDateTime('2026-11-23T14:20:00.000Z', 'en')).toBeTruthy();
     expect(formatDateTime(null, 'en')).toBeNull();
@@ -62,6 +71,7 @@ describe('dashboard format helpers', () => {
         attempt: 0,
         output: null,
         error: null,
+        next_retry_at: null,
         started_at: null,
         finished_at: null,
       },
@@ -71,6 +81,7 @@ describe('dashboard format helpers', () => {
         attempt: 1,
         output: { ok: true },
         error: null,
+        next_retry_at: null,
         started_at: '2026-11-23T14:00:02.000Z',
         finished_at: '2026-11-23T14:00:03.000Z',
       },
@@ -80,6 +91,7 @@ describe('dashboard format helpers', () => {
         attempt: 1,
         output: { count: 1 },
         error: null,
+        next_retry_at: null,
         started_at: '2026-11-23T14:00:00.000Z',
         finished_at: '2026-11-23T14:00:01.000Z',
       },
@@ -89,6 +101,7 @@ describe('dashboard format helpers', () => {
         attempt: 1,
         output: { result: true },
         error: null,
+        next_retry_at: null,
         started_at: '2026-11-23T14:00:01.000Z',
         finished_at: '2026-11-23T14:00:01.500Z',
       },
@@ -110,6 +123,7 @@ describe('dashboard format helpers', () => {
         attempt: 0,
         output: null,
         error: null,
+        next_retry_at: null,
         started_at: null,
         finished_at: null,
       },
@@ -119,6 +133,7 @@ describe('dashboard format helpers', () => {
         attempt: 1,
         output: null,
         error: null,
+        next_retry_at: null,
         started_at: '2026-11-23T14:00:02.000Z',
         finished_at: '2026-11-23T14:00:03.000Z',
       },
@@ -128,6 +143,7 @@ describe('dashboard format helpers', () => {
         attempt: 1,
         output: null,
         error: null,
+        next_retry_at: null,
         started_at: '2026-11-23T14:00:01.000Z',
         finished_at: '2026-11-23T14:00:01.500Z',
       },

@@ -20,21 +20,20 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type { RunStepOutput } from './runStepOutput';
-import type { RunStepStatus } from './runStepStatus';
+import type { Run } from './run';
 
-export interface RunStep {
-  /** ID of the node in the workflow. */
-  node_id: string;
-  /** `SKIPPED`: on the branch of the condition that was not taken. */
-  status: RunStepStatus;
-  attempt: number;
-  /** @nullable */
-  output: RunStepOutput;
-  /** @nullable */
-  error: string | null;
-  /** @nullable */
-  started_at: string | null;
-  /** @nullable */
-  finished_at: string | null;
-}
+export type DeadRun = Run & ({
+  workflow_name: string;
+  /**
+     * ID of the node whose step failed.
+     * @nullable
+     */
+  failed_node_id: string | null;
+  /**
+     * Error of the failed step's last attempt.
+     * @nullable
+     */
+  failed_error: string | null;
+  /** Attempts the failed step made. */
+  attempts: number;
+});

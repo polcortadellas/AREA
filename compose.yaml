@@ -14,6 +14,7 @@ x-server: &server
     REDIS_URL: redis://:${REDIS_PASSWORD:?copy .env.example to .env}@redis:6379/0
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
+    SMTP_FROM: ${SMTP_FROM:-AREA <no-reply@area.local>}
     # Every role that hands out linked-account tokens may need to refresh them.
     GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
@@ -30,7 +31,6 @@ services:
       API_ADDR: ":8080"
       JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
       JWT_TTL: ${JWT_TTL:-1h}
-      SMTP_FROM: ${SMTP_FROM:-AREA <no-reply@area.local>}
       WEB_BASE_URL: ${PUBLIC_WEB_URL:-http://localhost:8081}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
       API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:8080}
@@ -51,6 +51,10 @@ services:
       <<: *server-env
       ROLE: worker
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-5}
+      RETRY_BASE_DELAY: ${RETRY_BASE_DELAY:-2s}
+      RETRY_MAX_DELAY: ${RETRY_MAX_DELAY:-1m}
+      RUN_TIMEOUT: ${RUN_TIMEOUT:-5m}
 
   # Infrastructure
   postgres:
@@ -91,7 +95,8 @@ services:
   # Clients
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     restart: unless-stopped
@@ -101,7 +106,9 @@ services:
       - ./dist:/usr/share/nginx/apk:ro
 
   android-builder:
-    build: ./mobile
+    build:
+      context: .
+      dockerfile: mobile/Dockerfile
     # The Android NDK and aapt2 only exist for x86_64 Linux
     platform: linux/amd64
     restart: "no"

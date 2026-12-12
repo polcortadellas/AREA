@@ -1,7 +1,7 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets format format-server format-web format-mobile env up up-back up-front down logs generate
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs format format-server format-web format-mobile env up up-back up-front down logs generate android
 
 # Docker Compose
 env:
@@ -28,6 +28,31 @@ up-front:
 
 down:
 	docker compose down
+
+# Backend + Android emulator + debug app with Metro (hot reload) in the foreground.
+# Metro runs on 8082 (see mobile/package.json) because the web app uses 8081.
+# Defaults cap llvmpipe software-renderer threads, emulator RAM/CPU, scheduling
+# priority (nice -n 10), and Gradle workers (--active-arch-only, --max-workers=2)
+# so the desktop compositor never freezes during emulator boot or NDK builds.
+ANDROID_HOME ?= $(HOME)/Android/Sdk
+AVD ?= area
+EMU_GPU ?= auto
+EMU_MEM ?= 2560
+EMU_CORES ?= 2
+EMU_FLAGS ?= -gpu $(EMU_GPU) -memory $(EMU_MEM) -cores $(EMU_CORES) -no-boot-anim -no-audio -no-snapshot
+EMULATOR_LOG = /tmp/area-emulator.log
+android: export ANDROID_HOME := $(ANDROID_HOME)
+android: export PATH := $(ANDROID_HOME)/platform-tools:$(ANDROID_HOME)/emulator:$(PATH)
+android: up-back
+	@if ! adb get-state >/dev/null 2>&1; then \
+		echo "Booting emulator $(AVD) (log: $(EMULATOR_LOG))"; \
+		LP_NUM_THREADS=2 nice -n 10 setsid emulator -avd $(AVD) $(EMU_FLAGS) >$(EMULATOR_LOG) 2>&1 & pid=$$!; \
+		until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do \
+			kill -0 $$pid 2>/dev/null || { echo "Emulator failed to start:"; tail -n 5 $(EMULATOR_LOG); exit 1; }; \
+			sleep 2; \
+		done; \
+	fi
+	cd mobile && { npm start & nice -n 10 npm run android -- --no-packager --active-arch-only --extra-params "--max-workers=2"; wait; }
 
 logs:
 	docker compose logs -f
@@ -61,6 +86,16 @@ lint-api:
 # Same scan as CI: full git history, rules and allowlists in .gitleaks.toml
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
+
+# Security workflow gates, without Trivy
+audit:
+	cd server && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+	cd web && npm audit --audit-level=high
+	cd mobile && npm audit --audit-level=high
+
+# Run after a full demo: fails on leaked tokens or secrets
+check-logs:
+	scripts/check-logs.sh
 
 format: format-server format-web format-mobile
 

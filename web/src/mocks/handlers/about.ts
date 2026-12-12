@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-import type { About } from '@/shared/api/generated/model';
+import type { About } from '@area/shared';
 
 export const mockAbout: About = {
   client: { host: '127.0.0.1' },

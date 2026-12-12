@@ -123,7 +123,7 @@ func post(ctx context.Context, transport http.RoundTripper, webhookURL string, m
 		if apiErr.Message == "" {
 			apiErr.Message = http.StatusText(resp.StatusCode)
 		}
-		return posted{}, fmt.Errorf("discord: %d %s", resp.StatusCode, apiErr.Message)
+		return posted{}, node.HTTPError(resp, fmt.Errorf("discord: %d %s", resp.StatusCode, apiErr.Message))
 	}
 	var out posted
 	if err := json.Unmarshal(data, &out); err != nil || out.ID == "" {

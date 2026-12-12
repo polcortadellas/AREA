@@ -13,11 +13,23 @@ React Native 0.88 + TypeScript app for Android. The server address is chosen at 
 
 Requirements: Node.js 22.11+, JDK 17, Android SDK (Android Studio) with an emulator or a device with USB debugging.
 
+From the repo root, one command starts the backend, boots the `area` emulator, installs the debug app and runs Metro with hot reload (Ctrl+C stops Metro):
+
+```bash
+make android                 # other emulator: make android AVD=<name>; SDK elsewhere: ANDROID_HOME=<path>
+```
+
+By default `make android` starts the emulator with `-gpu auto` (lavapipe/swangle), capped software-renderer and CPU/RAM usage (`LP_NUM_THREADS=2`, `EMU_MEM=2560`, `EMU_CORES=2`, `nice -n 10`), and builds only the active device ABI (`--active-arch-only`) with `--max-workers=2` so the desktop stays responsive on Linux laptops. Override any of `EMU_GPU`, `EMU_MEM`, or `EMU_CORES` on the command line if needed (e.g. `make android EMU_GPU=host`).
+
+Or step by step, from `mobile/` (needs `ANDROID_HOME` set and `adb` on the `PATH`):
+
 ```bash
 npm ci
 npm start          # Metro bundler
 npm run android    # build a debug APK and install it on the running emulator/device
 ```
+
+Metro runs on port 8082, not React Native's default 8081, because the web app uses 8081.
 
 | Script                                  | What it does                                                |
 | --------------------------------------- | ----------------------------------------------------------- |
@@ -68,7 +80,8 @@ src/
   features/<name>/    one folder per feature
     auth/             local login screen, auth context, login API
     server/           server address: parsing, persistence, connection check, settings screen
-    home/             home screen (workflow list comes with F-01)
+    home/             home screen: account status and workflow list
+    workflows/        read-only workflow list (name and active state)
   components/         accessible building blocks: Button, TextField, Heading/Body, StatusMessage, Screen, LanguageSwitcher
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens

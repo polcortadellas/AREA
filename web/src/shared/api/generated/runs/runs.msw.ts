@@ -30,18 +30,21 @@ import type {
 } from 'msw';
 
 import type {
+  DeadRun,
   Run,
   RunAccepted,
   RunDetail
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import {
   getGetRunResponseMock,
+  getListDeadRunsResponseMock,
   getListRunsResponseMock,
+  getReplayRunResponseMock,
   getTriggerWorkflowResponseMock
 } from './runs.faker';
 
-export { getTriggerWorkflowResponseMock, getListRunsResponseMock, getGetRunResponseMock } from './runs.faker';
+export { getTriggerWorkflowResponseMock, getListRunsResponseMock, getListDeadRunsResponseMock, getReplayRunResponseMock, getGetRunResponseMock } from './runs.faker';
 
 
 export const getTriggerWorkflowMockHandler = (overrideResponse?: RunAccepted | ((info: Parameters<HttpResponseResolver<{ workflowId: string }>>[0]) => Promise<RunAccepted> | RunAccepted), options?: RequestHandlerOptions) => {
@@ -68,6 +71,30 @@ export const getListRunsMockHandler = (overrideResponse?: Run[] | ((info: Parame
   }, options)
 }
 
+export const getListDeadRunsMockHandler = (overrideResponse?: DeadRun[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DeadRun[]> | DeadRun[]), options?: RequestHandlerOptions) => {
+  return http.get('*/runs/dead', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListDeadRunsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReplayRunMockHandler = (overrideResponse?: RunAccepted | ((info: Parameters<HttpResponseResolver<{ runId: string }>>[0]) => Promise<RunAccepted> | RunAccepted), options?: RequestHandlerOptions) => {
+  return http.post<{ runId: string }>('*/runs/:runId/replay', async (info: Parameters<HttpResponseResolver<{ runId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReplayRunResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
 export const getGetRunMockHandler = (overrideResponse?: RunDetail | ((info: Parameters<HttpResponseResolver<{ runId: string }>>[0]) => Promise<RunDetail> | RunDetail), options?: RequestHandlerOptions) => {
   return http.get<{ runId: string }>('*/runs/:runId', async (info: Parameters<HttpResponseResolver<{ runId: string }>>[0]) => {
 
@@ -82,5 +109,7 @@ export const getGetRunMockHandler = (overrideResponse?: RunDetail | ((info: Para
 export const getRunsMock = () => [
   getTriggerWorkflowMockHandler(),
   getListRunsMockHandler(),
+  getListDeadRunsMockHandler(),
+  getReplayRunMockHandler(),
   getGetRunMockHandler()
 ]

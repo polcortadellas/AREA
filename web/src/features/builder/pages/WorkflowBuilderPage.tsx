@@ -13,7 +13,7 @@ import {
   findServiceByName,
   reactionServices,
   triggerServices,
-} from '@/features/builder/lib/catalogue';
+} from '@area/shared';
 import {
   emptyWorkflowErrors,
   extractWorkflowProblems,
@@ -42,11 +42,7 @@ import {
   findUnlinkedWorkflowServices,
   UnlinkedServicesWarning,
 } from '@/features/services';
-import type {
-  About,
-  LinkedService,
-  Workflow,
-} from '@/shared/api/generated/model';
+import type { About, LinkedService, Workflow } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
 import { useGetAbout } from '@/shared/api/generated/system/system';
 import {

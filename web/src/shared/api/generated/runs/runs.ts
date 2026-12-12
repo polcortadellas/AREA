@@ -41,13 +41,15 @@ import type {
 
 import type {
   BadRequestResponse,
+  DeadRun,
+  Error,
   ListRunsParams,
   NotFoundResponse,
   Run,
   RunAccepted,
   RunDetail,
   UnauthorizedResponse
-} from '../model';
+} from '../../../../../../shared/src/model';
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
@@ -266,7 +268,213 @@ export function useListRuns<TData = Awaited<ReturnType<typeof listRuns>>, TError
 
 
 
-export const getGetRunUrl = (runId: string,) => {
+export const getListDeadRunsUrl = () => {
+
+
+
+
+  return `/runs/dead`
+}
+
+/**
+ * The dead-letter store: runs whose step kept failing with a transient
+ * error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+ * Each one can be inspected with `GET /runs/{runId}` and replayed.
+ * @summary List the caller's dead-lettered runs
+ */
+export const listDeadRuns = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DeadRun[]> => {
+
+  return apiFetch<DeadRun[]>(getListDeadRunsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeadRunsQueryKey = () => {
+    return [
+    `/runs/dead`
+    ] as const;
+    }
+
+
+export const getListDeadRunsQueryOptions = <TData = Awaited<ReturnType<typeof listDeadRuns>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeadRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeadRuns>>> = ({ signal }) => listDeadRuns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeadRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeadRuns>>>
+export type ListDeadRunsQueryError = ErrorType<UnauthorizedResponse>
+
+
+/**
+ * The dead-letter store: runs whose step kept failing with a transient
+ * error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+ * Each one can be inspected with `GET /runs/{runId}` and replayed.
+ * @summary List the caller's dead-lettered runs
+ */
+export function useListDeadRuns<TData = Awaited<ReturnType<typeof listDeadRuns>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeadRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listDeadRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The dead-letter store: runs whose step kept failing with a transient
+ * error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+ * Each one can be inspected with `GET /runs/{runId}` and replayed.
+ * @summary List the caller's dead-lettered runs
+ */
+export function useListDeadRuns<TData = Awaited<ReturnType<typeof listDeadRuns>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeadRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listDeadRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The dead-letter store: runs whose step kept failing with a transient
+ * error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+ * Each one can be inspected with `GET /runs/{runId}` and replayed.
+ * @summary List the caller's dead-lettered runs
+ */
+export function useListDeadRuns<TData = Awaited<ReturnType<typeof listDeadRuns>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The dead-letter store: runs whose step kept failing with a transient
+ * error until it used up `RETRY_MAX_ATTEMPTS`. Newest first, at most 100.
+ * Each one can be inspected with `GET /runs/{runId}` and replayed.
+ * @summary List the caller's dead-lettered runs
+ */
+export function useListDeadRuns<TData = Awaited<ReturnType<typeof listDeadRuns>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeadRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeadRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getReplayRunUrl = (runId: string,) => {
+
+
+
+
+  return `/runs/${runId}/replay`
+}
+
+/**
+ * Puts the run back to PENDING with the workflow as it is now. Steps that
+ * SUCCEEDED are not executed again, their outputs are reused for
+ * `{{ node.key }}` references, and the run resumes at the failed step
+ * with fresh attempts. Like a trigger, the run is kept even if publishing
+ * to the queue fails.
+ * @summary Replay a DEAD or FAILED run from the step that failed
+ */
+export const replayRun = async (runId: string, options?: Parameters<typeof apiFetch>[1]): Promise<RunAccepted> => {
+
+  return apiFetch<RunAccepted>(getReplayRunUrl(runId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReplayRunMutationKey = () => ['replayRun'] as const;
+
+export const getReplayRunMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replayRun>>, TError,ReplayRunMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replayRun>>, TError,ReplayRunMutationVariables, TContext> => {
+
+const mutationKey = getReplayRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replayRun>>, ReplayRunMutationVariables> = (props) => {
+          const {runId} = props ?? {};
+
+          return  replayRun(runId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplayRunMutationResult = NonNullable<Awaited<ReturnType<typeof replayRun>>>
+
+    export type ReplayRunMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>
+    export type ReplayRunMutationVariables = {runId: string}
+
+    /**
+ * Puts the run back to PENDING with the workflow as it is now. Steps that
+ * SUCCEEDED are not executed again, their outputs are reused for
+ * `{{ node.key }}` references, and the run resumes at the failed step
+ * with fresh attempts. Like a trigger, the run is kept even if publishing
+ * to the queue fails.
+ * @summary Replay a DEAD or FAILED run from the step that failed
+ */
+export const useReplayRun = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replayRun>>, TError,ReplayRunMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replayRun>>,
+        TError,
+        ReplayRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplayRunMutationOptions(options), queryClient);
+    }
+    export const getGetRunUrl = (runId: string,) => {
 
 
 

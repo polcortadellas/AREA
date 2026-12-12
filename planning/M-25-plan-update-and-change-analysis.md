@@ -45,10 +45,10 @@ We keep the target of `docs/FEATURES.md` §1 (5 services, 13 Actions + REActions
 | Change | Evidence | Cost | Consequence |
 |---|---|---|---|
 | Timer service added (M-29, #101) | An internal trigger with no OAuth and no third party makes a demo that cannot fail because of an external API, and enables digest workflows | 1 day | ✓ (#124). Not counted toward the service quota until the evaluator answers the per-service question (3.3), since it only has a trigger. F-21 daily summary (#112) builds on it |
-| Email service added (`email.send`, M-32, #104) | The MVP demo needs two reactions, and the SMTP sender already existed for email verification | 1–2 days | In progress (#104). Free recipient for the MVP, limited before a real SMTP server is used (F-22, #113) |
+| Email service added (`email.send`, M-32, #104) | The MVP demo needs two reactions, and the SMTP sender already existed for email verification | 1–2 days | ✓ (#132). Free recipient for the MVP, limited before a real SMTP server is used (F-22, #113) |
 | `contains` condition operator and `labels` output (M-31, #103) | The plan listed `contains`, but it was missing; the demo filters issues by label | 1–2 days | ✓ (#125). Section 4 of ARCHITECTURE is updated with it |
 | GitHub components expanded (F-07a split into #54 New PR, #108 assigned/review requested/merged, #109 CI failed, #110 Create Issue with loop protection) | The team wants to use AREA on its own repository (F-20 dogfooding, #111). "Create Issue" on the watched repo would loop forever | More GitHub work for Edu Dec 1–4 | Create Issue only ships with save-time loop protection (422 when the reaction targets the watched repo) |
-| Conditions extended (F-23, #127): a condition can follow reactions and nest, with new `contains_all` and `contains_any` operators | Testing the demo: the builder put the condition right after the trigger, so it could compare only trigger outputs, and one comparison cannot say "bug and urgent" | Server: the one-condition limit removed, with tests; web: the builder edits a tree | In progress (#128). Widens the "≤ 1 if/else" of `docs/FEATURES.md`, which stays met |
+| Conditions extended (F-23, #127): a condition can follow reactions and nest, with new `contains_all` and `contains_any` operators | Testing the demo: the builder put the condition right after the trigger, so it could compare only trigger outputs, and one comparison cannot say "bug and urgent" | Server: the one-condition limit removed, with tests; web: the builder edits a tree | ✓ (#128). Widens the "≤ 1 if/else" of `docs/FEATURES.md`, which stays met |
 | Gmail first in F-07b (#55) | Gmail needs the `gmail.readonly` scope, which forces users to link Google again | Users relink once | Done-when reordered |
 
 ### 1.4 Catalogue work moved forward
@@ -62,6 +62,7 @@ We moved the cheapest catalogue work earlier, so that the MVP shows more than on
 | SEC-DEPS (#59) moved to Dec 1–3, after the lockfiles (#106) | `npm audit` needs committed lockfiles to be reproducible | Adds a weekly scheduled scan (criterion 5) |
 | SYS-HEALTH (#50) moved from Dec 11–12 to Dec 1–2 | Free slot before F-04 | — |
 | ARCHITECTURE v2 (#107) | The v1 plan and the code diverged on points above | ✓. v1 kept unchanged for comparison |
+| Mobile F-01 (#45) delivered on Nov 30 instead of Dec 2–4 | Keigan had room once mobile login (#117) and the read-only list (#118) were merged | ✓ (#133). Keigan's Dec 1–7 load drops to #47 |
 
 ### 1.5 Ownership
 
@@ -83,18 +84,18 @@ Dates are the board's "Start date" and "Target date" (GitHub Project "AREA").
 | #98 M-28 APK served by the web client | Achille | Nov 28 | ✓ (#99, #116) |
 | #102 M-30 Unlinked-service warning | Keigan | Nov 29 | ✓ (#119) |
 | #107 M-35 ARCHITECTURE v2 | Pol | Nov 29–30 | ✓ (#114) |
-| #54 F-07a New PR opened | Edu | Nov 28–29 | In progress (#54) |
+| #54 F-07a New PR opened | Edu | Nov 28–29 | ✓ (#131) |
 | #101 M-29 Timer | Achille | Nov 29 | ✓ (#124) |
 | #106 M-34 Lockfiles + `npm ci` | Achille | Nov 29 | ✓ (#120) |
 | #103 M-31 `labels` + `contains` | Edu | Nov 29–30 | ✓ (#125) |
-| #104 M-32 Email reaction | Achille | Nov 29–30 | In progress (#104) |
+| #104 M-32 Email reaction | Achille | Nov 29–30 | ✓ (#132) |
 | #65 F-16 HOWTOCONTRIBUTE + rehearsal | Pol | Nov 29–30 | ✓ (#123) |
 | #115 M-36 Gitleaks | Pol | Nov 29–30 | ✓ (#121) |
 | #117 M-37 Mobile login | Keigan | Nov 29–30 (merged by Sun 12:00) | ✓ (#122) |
 | #42 M-24 Integration tests + rehearsal | Pol | Nov 29–30 | In progress (#42) |
-| #43 M-25 This document | Pol | Nov 29–30 | In progress (#43) |
-| #105 M-33 Demo workflow | Pol | Nov 30 | In progress (#105, needs #104 or the fallback in 2.4) |
-| #118 M-38 Mobile read-only list (conditional) | Keigan | Nov 30 | Can start (#117 is merged); conditional, does not block the MVP |
+| #43 M-25 This document | Pol | Nov 29–30 | ✓ (#129) |
+| #105 M-33 Demo workflow | Pol | Nov 30 | In progress (#105; #103 and #104 are merged) |
+| #118 M-38 Mobile read-only list (conditional) | Keigan | Nov 30 | ✓ (#130) |
 
 ### 2.2 First final week (Dec 1–7)
 
@@ -102,7 +103,7 @@ Priority order, applied when something slips:
 
 1. Whatever of the MVP weekend is not merged by Dec 1, demo path first (#103, #104, #105).
 2. The cheap catalogue points that bring us to 9 ≥ 8: #115 SYS-SECRETS, #50 SYS-HEALTH, #59 SEC-DEPS (after #106).
-3. What we still owe for the final: #46 OIDC backend, then #47 OIDC web; #45 mobile F-01.
+3. What we still owe for the final: #46 OIDC backend, then #47 OIDC web. Mobile F-01 (#45) is already merged (#133).
 4. #49 SEC-CRYPTO (before backups) and #51 retries.
 5. Service expansion: #108–#111, #55, #113.
 
@@ -113,7 +114,7 @@ Load per person, in board days (issues overlap, so a total above 7 means paralle
 | Edu | #108 (1–2), #59 with Achille (1–3), #109 (2–3), #110 (3), #111 (4), #55 (4–6) | 12 | Highest load |
 | Achille | #59 with Edu (1–3), #46 (2–4), #49 (3–5), #113 (5) | 10 | |
 | Pol | #50 (1–2), #51 (2–4), #52 (5–8) | 9 | Plus #42 and #105 if they slip |
-| Keigan | #45 (2–4), #47 (5–6) | 5 | Has room: proposed to take #111 or Edu's half of #59 |
+| Keigan | #47 (5–6) | 2 | #45 merged early (#133); has room: proposed to take #111 or Edu's half of #59 |
 
 ### 2.3 Rest of the final track (Dec 8 – Jan 3)
 
@@ -131,7 +132,7 @@ Load per person, in board days (issues overlap, so a total above 7 means paralle
 | Most MVP weekend issues had no pull request on Nov 29 (list in 2.1) | Priority 1 in 2.2: the demo path first; anything not merged by Dec 1 is shown as in progress at the review |
 | Edu carries the most work in Dec 1–7 (12 board days) and GitHub, Gmail, Spotify, OpenWeather and GitLab overall | GitHub work is split into small issues; Keigan takes #111 or half of #59; GitLab stays a contingency only |
 | #44 F-12 OpenAPI conformance in CI was past its dates (Nov 25–28) | Resolved: the contract test (#126) checks every response and route against `openapi.yaml` in CI |
-| The email reaction (#104) has no pull request on Nov 30, and the demo (#105) needs a second reaction | If #104 is not merged by Dec 1, the demo uses `github.create_comment`, already on `dev`, as its second reaction |
+| The email reaction (#104) had no pull request on Nov 30 morning, and the demo (#105) needs a second reaction | Resolved: merged the same day (#132). The fallback, `github.create_comment` as the second reaction, was not needed |
 | Holidays Dec 22 – Jan 3 overlap the last two weeks before the defense | Feature work ends Dec 21; that window holds only documentation, rehearsal and the defense deck. Each member states their availability before Dec 15 |
 | Accessibility and i18n are only partly checked | Web: 9 page tests run axe-core (WCAG 2.0 A/AA, 2.1 AA), but colour contrast is skipped because jsdom computes no styles. Mobile: a test enforces identical EN/ES keys with no empty strings, but there is no Accessibility Scanner pass yet. Neither client has a lint rule against hard-coded strings. #62 and #63 close these in Dec 15–21 |
 | A fresh clone fails if an older `area_postgres-data` volume exists (found in the #42 rehearsal: `compose.yaml` fixes `name: area`, so every clone shares the volume and `make env` generates a new password) | Document `docker compose down -v` before a clean-clone run in the README |
@@ -227,9 +228,9 @@ Found while testing the MVP. Each one is either already in an issue, or recorded
 | The subject asks for | Where it is shown | State |
 |---|---|---|
 | A reproducibly deployable product | `make env && make up` from a clean clone, `.env.example`; lockfiles and `npm ci` | ✓ compose, `.env.example`, lockfiles and `npm ci` (#120) |
-| A workflow running end to end with a trigger, ≥ 2 reactions and one condition | Demo workflow: GitHub issue labelled `bug` → Discord + email, documented in the README | In progress (#105; #103 is merged, #104 or the fallback in 2.4) |
+| A workflow running end to end with a trigger, ≥ 2 reactions and one condition | Demo workflow: GitHub issue labelled `bug` → Discord + email, documented in the README | In progress (#105; #103 and #104 are merged) |
 | A first technical documentation of the core architecture | `docs/ARCHITECTURE.md` v2, 5 ADRs, OpenAPI at `/docs` | ✓ (#107) |
-| An updated plan and a written analysis of meaningful changes | This document | In progress (#43) |
+| An updated plan and a written analysis of meaningful changes | This document | ✓ (#129) |
 | Observable progress on ≥ 1/3 of the catalogue points (5 of 15) | Section 3.2 | ✓ 6 points on `dev` (#123) |
 | Optionally, an updated catalogue selection (last chance) | Section 3.3 | Selection kept and locked |
 | Tests cover important behaviours | Go unit and integration tests against real Postgres and Redis, web tests with Vitest | ✓ tests; In progress (#42) clean-clone rehearsal |
