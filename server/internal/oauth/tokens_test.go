@@ -54,8 +54,8 @@ func TestCredentialsRefreshesAnExpiredTokenOnce(t *testing.T) {
 		t.Errorf("%d refreshes, want 1", n)
 	}
 	r := e.row(t, e.user, "github")
-	if string(r.RefreshTokenEnc) != "rt-1" || r.ExpiresAt == nil || time.Until(*r.ExpiresAt) < 59*time.Minute {
-		t.Errorf("stored refresh token %q, expires_at %v", r.RefreshTokenEnc, r.ExpiresAt)
+	if got := e.stored(t, r, refreshToken); got != "rt-1" || r.ExpiresAt == nil || time.Until(*r.ExpiresAt) < 59*time.Minute {
+		t.Errorf("stored refresh token %q, expires_at %v", got, r.ExpiresAt)
 	}
 }
 
@@ -93,7 +93,7 @@ func TestRefreshDueRefreshesOnlyTokensExpiringSoon(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("refreshed %d, %v; want 1", n, err)
 	}
-	if string(e.row(t, e.user, "github").AccessTokenEnc) != "at-1" || string(e.row(t, other, "github").AccessTokenEnc) != "later" {
+	if e.stored(t, e.row(t, e.user, "github"), accessToken) != "at-1" || e.stored(t, e.row(t, other, "github"), accessToken) != "later" {
 		t.Error("wrong tokens refreshed")
 	}
 }
@@ -148,8 +148,8 @@ func TestRefreshDueKeepsTheRefreshTokenWhenTheProviderIsDown(t *testing.T) {
 	if err != nil || n != 0 {
 		t.Fatalf("refreshed %d, %v; want 0", n, err)
 	}
-	if r := e.row(t, e.user, "github"); string(r.RefreshTokenEnc) != "rt-seed" {
-		t.Errorf("refresh token = %q, want rt-seed kept for the next sweep", r.RefreshTokenEnc)
+	if got := e.stored(t, e.row(t, e.user, "github"), refreshToken); got != "rt-seed" {
+		t.Errorf("refresh token = %q, want rt-seed kept for the next sweep", got)
 	}
 
 	e.fake.setUnavailable(false)

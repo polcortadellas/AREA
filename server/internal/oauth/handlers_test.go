@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -71,8 +72,11 @@ func TestCallbackStoresTokensAndRedirectsToWebClient(t *testing.T) {
 		t.Errorf("binding cookie not cleared: %+v", c)
 	}
 	r := e.row(t, e.user, "github")
-	if string(r.AccessTokenEnc) != "at-1" || string(r.RefreshTokenEnc) != "rt-1" || r.Scopes != "repo read:user" {
-		t.Errorf("stored %q / %q / scopes %q", r.AccessTokenEnc, r.RefreshTokenEnc, r.Scopes)
+	if bytes.Contains(r.AccessTokenEnc, []byte("at-1")) || bytes.Contains(r.RefreshTokenEnc, []byte("rt-1")) {
+		t.Error("tokens stored in clear")
+	}
+	if e.stored(t, r, accessToken) != "at-1" || e.stored(t, r, refreshToken) != "rt-1" || r.Scopes != "repo read:user" {
+		t.Errorf("stored tokens do not decrypt to at-1 / rt-1, scopes %q", r.Scopes)
 	}
 	if r.ExpiresAt == nil || time.Until(*r.ExpiresAt) < 59*time.Minute {
 		t.Errorf("expires_at = %v, want about an hour from now", r.ExpiresAt)

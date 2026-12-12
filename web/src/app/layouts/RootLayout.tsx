@@ -66,6 +66,19 @@ export function RootLayout() {
                     {t('nav.services')}
                   </NavLink>
                 </li>
+                <li>
+                  <NavLink
+                    to="/runs/dead"
+                    className={({ isActive }) =>
+                      cn(
+                        'hover:underline',
+                        isActive && 'font-semibold underline',
+                      )
+                    }
+                  >
+                    {t('nav.failedRuns')}
+                  </NavLink>
+                </li>
               </ul>
             </nav>
           )}
