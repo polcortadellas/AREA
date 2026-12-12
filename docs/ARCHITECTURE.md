@@ -142,7 +142,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
-| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (the last three read the repository's issue events) | `create_comment` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment` |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
 
@@ -226,7 +226,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
 | Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409 | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | Web button (F-02b), mobile (F-02c) |
 | Tokens stored with AES | AES-256-GCM behind `sealToken`/`openToken` (F-03), key from `TOKEN_ENCRYPTION_KEY`, rotation with `make rotate-token-key`. Each token is also bound to its row and column | The binding stops a ciphertext copied into another user's row from decrypting | — |
-| Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web view of the DLQ is not there yet | Retries came first, the DLQ and replay build on the stored attempts | F-06 |
+| Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web lists dead runs at `/runs/dead` with their step timeline and a Replay button (F-06) | Retries came first, the DLQ and replay build on the stored attempts | — |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
 | Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |
