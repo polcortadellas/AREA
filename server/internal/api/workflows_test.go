@@ -285,6 +285,34 @@ func TestInvalidWorkflowIsNotSaved(t *testing.T) {
 	}
 }
 
+func TestEmailIsSavedOnlyToTheOwnersAddress(t *testing.T) {
+	pool := triggerPool(t)
+	address := uuid.NewString() + "@example.com"
+	var user uuid.UUID
+	if err := pool.QueryRow(t.Context(),
+		`INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id`, address,
+	).Scan(&user); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(t, pool, user)
+	sendTo := func(to string) string {
+		return `{"name":"Mail","nodes":[{"id":"start","kind":"trigger","type":"dummy.counter","config":{}},
+			{"id":"mail","kind":"reaction","type":"email.send","config":{"to":"` + to + `","subject":"Hi","body":"{{ start.count }}"}}],
+			"edges":[{"from":"start","to":"mail"}]}`
+	}
+
+	if code := c.do(http.MethodPost, "/workflows", sendTo("eve@example.com"), nil); code != http.StatusUnprocessableEntity {
+		t.Fatalf("create to another address: %d, want 422", code)
+	}
+	var wf workflowBody
+	if code := c.do(http.MethodPost, "/workflows", sendTo(address), &wf); code != http.StatusCreated {
+		t.Fatalf("create to the owner: %d, want 201", code)
+	}
+	if code := c.do(http.MethodPut, "/workflows/"+wf.ID, sendTo("eve@example.com"), nil); code != http.StatusUnprocessableEntity {
+		t.Fatalf("replace to another address: %d, want 422", code)
+	}
+}
+
 func TestUpdateWorkflowRejectsBadPatches(t *testing.T) {
 	pool := triggerPool(t)
 	c := newClient(t, pool, newUser(t, pool))
