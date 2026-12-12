@@ -239,8 +239,15 @@
       "title": "Iniciar sesión",
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión…",
+      "or": "o",
       "noAccount": "¿Aún no tienes cuenta?",
       "register": "Registrarse"
+    },
+    "google": {
+      "button": "Iniciar sesión con Google",
+      "redirecting": "Abriendo Google…",
+      "callbackTitle": "Inicio de sesión con Google",
+      "completing": "Iniciando sesión con Google…"
     },
     "register": {
       "title": "Crea tu cuenta",
@@ -269,6 +276,11 @@
       "invalidToken": "Este enlace no es válido, ya se ha usado o ha caducado. Regístrate de nuevo para recibir otro.",
       "invalidEmail": "Introduce un correo electrónico válido.",
       "weakPassword": "Usa entre 8 y 128 caracteres.",
+      "googleCancelled": "Se canceló el inicio de sesión con Google. Inténtalo de nuevo o inicia sesión con correo y contraseña.",
+      "googleUnverifiedEmail": "Esta cuenta de Google no se puede vincular automáticamente porque su correo electrónico no está verificado. Verifícalo en Google o inicia sesión con correo y contraseña.",
+      "googleInvalidState": "El enlace de inicio de sesión con Google ha caducado o se inició en otro navegador. Inténtalo de nuevo.",
+      "googleNotConfigured": "El inicio de sesión con Google aún no está disponible en este servidor.",
+      "googleFailed": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
       "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "unknown": "Algo salió mal. Inténtalo de nuevo."
     }

@@ -81,6 +81,13 @@ export const authHandlers = [
     setMockSession(false);
     return new HttpResponse(null, { status: 204 });
   }),
+  http.get('*/auth/google/start', () => {
+    setMockSession(true);
+    return HttpResponse.redirect(
+      `${window.location.origin}/auth/google/callback`,
+      302,
+    );
+  }),
   http.get('*/auth/me', () =>
     hasMockSession() ? HttpResponse.json(mockUser) : error(401, 'unauthorized'),
   ),
