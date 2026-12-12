@@ -35,6 +35,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
 	"github.com/polcortadellas/AREA/server/internal/scheduler"
+	"github.com/polcortadellas/AREA/server/internal/seal"
 	"github.com/polcortadellas/AREA/server/internal/sso"
 	"github.com/polcortadellas/AREA/server/internal/worker"
 )
@@ -47,7 +48,7 @@ func main() {
 }
 
 func run() error {
-	role := flag.String("role", envOr("ROLE", "api"), "runtime role: api, scheduler or worker")
+	role := flag.String("role", envOr("ROLE", "api"), "runtime role: api, scheduler, worker, or reseal (one-shot token re-encryption)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -55,19 +56,27 @@ func run() error {
 
 	slog.Info("starting", "role", *role)
 
+	keys, err := seal.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
+	slog.Info("token encryption", "key_id", keys.KeyID(), "old_key", keys.HasOldKey())
+
 	switch *role {
 	case "api":
-		return runAPI(ctx, envOr("API_ADDR", ":8080"))
+		return runAPI(ctx, envOr("API_ADDR", ":8080"), keys)
 	case "worker":
-		return runWorker(ctx)
+		return runWorker(ctx, keys)
 	case "scheduler":
-		return runScheduler(ctx)
+		return runScheduler(ctx, keys)
+	case "reseal":
+		return runReseal(ctx, keys)
 	default:
-		return fmt.Errorf("unknown role %q (want api, scheduler or worker)", *role)
+		return fmt.Errorf("unknown role %q (want api, scheduler, worker or reseal)", *role)
 	}
 }
 
-func runWorker(ctx context.Context) error {
+func runWorker(ctx context.Context, keys *seal.Keyring) error {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		return errors.New("DATABASE_URL is not set")
@@ -93,7 +102,7 @@ func runWorker(ctx context.Context) error {
 	registry := node.NewRegistry()
 	connectors.Register(registry, smtpSender())
 	exec := engine.New(pool, registry)
-	exec.Credentials = tokenSource(pool, redisClient)
+	exec.Credentials = tokenSource(pool, redisClient, keys)
 	if exec.Retry.MaxAttempts, err = strconv.Atoi(envOr("RETRY_MAX_ATTEMPTS", "5")); err != nil || exec.Retry.MaxAttempts < 1 {
 		return fmt.Errorf("RETRY_MAX_ATTEMPTS must be a positive integer")
 	}
@@ -114,12 +123,35 @@ func runWorker(ctx context.Context) error {
 	return w.Run(ctx, concurrency)
 }
 
-func tokenSource(pool *pgxpool.Pool, redisClient *redis.Client) *oauth.Service {
+func tokenSource(pool *pgxpool.Pool, redisClient *redis.Client, keys *seal.Keyring) *oauth.Service {
 	apiBaseURL := envOr("API_BASE_URL", "http://localhost:8080")
-	return oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), envOr("WEB_BASE_URL", "http://localhost:8081"), apiBaseURL)
+	return oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), keys, envOr("WEB_BASE_URL", "http://localhost:8081"), apiBaseURL)
 }
 
-func runScheduler(ctx context.Context) error {
+func runReseal(ctx context.Context, keys *seal.Keyring) error {
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		return errors.New("DATABASE_URL is not set")
+	}
+	pool, err := pgxpool.New(ctx, dbURL)
+	if err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	defer pool.Close()
+
+	rep, err := oauth.New(pool, nil, nil, keys, "", "").Reseal(ctx)
+	slog.Info("tokens resealed", "key_id", keys.KeyID(), "resealed", rep.Resealed,
+		"plaintext", rep.Plaintext, "current", rep.Current, "unreadable", rep.Unreadable)
+	if err != nil {
+		return err
+	}
+	if rep.Unreadable > 0 {
+		return fmt.Errorf("%d tokens could not be decrypted and were left as they are: set %s if they use the previous key, otherwise their users must link the service again", rep.Unreadable, seal.EnvOldKey)
+	}
+	return nil
+}
+
+func runScheduler(ctx context.Context, keys *seal.Keyring) error {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		return errors.New("DATABASE_URL is not set")
@@ -141,7 +173,7 @@ func runScheduler(ctx context.Context) error {
 	connectors.Register(registry, smtpSender())
 
 	s := scheduler.New(pool, registry, queue.NewStreams(redisClient))
-	s.Credentials = tokenSource(pool, redisClient)
+	s.Credentials = tokenSource(pool, redisClient, keys)
 	if s.RetryEvery, err = time.ParseDuration(envOr("SCHEDULER_LOCK_RETRY", "500ms")); err != nil || s.RetryEvery <= 0 {
 		return fmt.Errorf("SCHEDULER_LOCK_RETRY must be a positive duration such as 500ms")
 	}
@@ -153,7 +185,7 @@ func runScheduler(ctx context.Context) error {
 	return s.Run(ctx)
 }
 
-func runAPI(ctx context.Context, addr string) error {
+func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		return errors.New("DATABASE_URL is not set")
@@ -192,7 +224,7 @@ func runAPI(ctx context.Context, addr string) error {
 	runQueue := queue.NewStreams(redisClient)
 
 	apiBaseURL := envOr("API_BASE_URL", "http://localhost:8080")
-	linker := oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), webBaseURL, apiBaseURL)
+	linker := oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), keys, webBaseURL, apiBaseURL)
 	slog.Info("oauth providers", "configured", linker.Configured())
 	// Stopped and awaited before the deferred closes of the pool and Redis.
 	refreshCtx, stopRefresh := context.WithCancel(ctx)
