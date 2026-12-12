@@ -1,7 +1,7 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets format format-server format-web format-mobile env up up-back up-front down logs generate android
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs format format-server format-web format-mobile env up up-back up-front down logs generate android
 
 # Docker Compose
 env:
@@ -86,6 +86,16 @@ lint-api:
 # Same scan as CI: full git history, rules and allowlists in .gitleaks.toml
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
+
+# Security workflow gates, without Trivy
+audit:
+	cd server && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+	cd web && npm audit --audit-level=high
+	cd mobile && npm audit --audit-level=high
+
+# Run after a full demo: fails on leaked tokens or secrets
+check-logs:
+	scripts/check-logs.sh
 
 format: format-server format-web format-mobile
 
