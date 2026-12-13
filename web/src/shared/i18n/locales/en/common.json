@@ -133,7 +133,6 @@
       "output": "Output",
       "noOutput": "No output recorded.",
       "stepError": "Step error",
-      "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
       "runStatus": {
         "PENDING": "Pending",
         "RUNNING": "Running",
@@ -152,6 +151,21 @@
         "trigger": "Trigger",
         "condition": "Condition",
         "reaction": "Reaction"
+      },
+      "pausedNotice": "Paused. Polling is stopped, but you can still inspect past runs.",
+      "copyRunId": "Copy run ID",
+      "copied": "Copied",
+      "deadTitle": "Dead-lettered: retries exhausted",
+      "deadTitleAttempt": "Dead-lettered: retries exhausted (attempt {{count}})",
+      "deadResume": "Replay resumes from {{step}}. Steps that already succeeded won’t run again.",
+      "replayFailedSteps": "Replay failed steps",
+      "routedTrue": "Routed to the True branch",
+      "routedFalse": "Routed to the False branch",
+      "skippedBranch": "Skipped: branch not taken",
+      "skippedFailed": "Skipped: an earlier step failed",
+      "branch": {
+        "true": "True branch",
+        "false": "False branch"
       }
     },
     "dead": {

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
@@ -8,6 +7,7 @@ import { isActiveRunStatus, type RunStatus } from '@area/shared';
 import { getListDeadRunsQueryKey } from '@/shared/api/generated/runs/runs';
 import { useGetWorkflow } from '@/shared/api/generated/workflows/workflows';
 import { Button } from '@/shared/ui/button';
+import { DeadRunBanner } from '../components/DeadRunBanner';
 import { DeadRunListItem } from '../components/DeadRunListItem';
 import { RunStepTimeline } from '../components/RunStepTimeline';
 import {
@@ -80,7 +80,9 @@ export function DeadRunsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{t('dashboard.dead.title')}</h1>
+        <h1 className="text-[28px] leading-9 font-semibold">
+          {t('dashboard.dead.title')}
+        </h1>
         <p className="text-sm text-muted-foreground">
           {t('dashboard.dead.subtitle')}
         </p>
@@ -119,8 +121,11 @@ export function DeadRunsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-          <section aria-labelledby="dead-runs-heading" className="space-y-3">
+        <div className="flex flex-wrap items-start gap-6">
+          <section
+            aria-labelledby="dead-runs-heading"
+            className="max-w-full min-w-0 flex-[1_1_300px] space-y-3 min-[900px]:max-w-[340px]"
+          >
             <h2 id="dead-runs-heading" className="text-base font-semibold">
               {t('dashboard.history.runsHeading')}
             </h2>
@@ -143,7 +148,7 @@ export function DeadRunsPage() {
 
           <section
             aria-label={t('dashboard.history.runHeading')}
-            className="space-y-4"
+            className="min-w-0 flex-[999_1_560px] space-y-4"
           >
             {runDetailQuery.isLoading ? (
               <p
@@ -164,22 +169,14 @@ export function DeadRunsPage() {
               </div>
             ) : run ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    {t('dashboard.dead.replayHint')}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={isReplaying || !isReplayable(run.status)}
-                    onClick={() => handleReplay(run.id)}
-                  >
-                    <RotateCcw aria-hidden="true" />
-                    {isReplaying
-                      ? t('dashboard.dead.replaying')
-                      : t('dashboard.dead.replay')}
-                  </Button>
-                </div>
+                <DeadRunBanner
+                  run={run}
+                  workflow={workflowQuery.data}
+                  actionLabel={t('dashboard.dead.replay')}
+                  replaying={isReplaying}
+                  disabled={!isReplayable(run.status)}
+                  onReplay={() => handleReplay(run.id)}
+                />
 
                 <div role="status" aria-live="polite">
                   {replayFeedback && (

@@ -133,7 +133,6 @@
       "output": "Salida",
       "noOutput": "Sin salida registrada.",
       "stepError": "Error del paso",
-      "skippedNotice": "Omitido porque esta rama no se ejecutó o falló un paso anterior.",
       "runStatus": {
         "PENDING": "Pendiente",
         "RUNNING": "En curso",
@@ -152,6 +151,21 @@
         "trigger": "Disparador",
         "condition": "Condición",
         "reaction": "Reacción"
+      },
+      "pausedNotice": "En pausa. El sondeo está detenido, pero puedes revisar las ejecuciones anteriores.",
+      "copyRunId": "Copiar el ID de la ejecución",
+      "copied": "Copiado",
+      "deadTitle": "Sin más reintentos",
+      "deadTitleAttempt": "Sin más reintentos (intento {{count}})",
+      "deadResume": "La nueva ejecución empieza en {{step}}. Los pasos que ya funcionaron no se repiten.",
+      "replayFailedSteps": "Repetir los pasos fallidos",
+      "routedTrue": "Enviado a la rama verdadera",
+      "routedFalse": "Enviado a la rama falsa",
+      "skippedBranch": "Omitido: rama no tomada",
+      "skippedFailed": "Omitido: un paso anterior falló",
+      "branch": {
+        "true": "Rama verdadera",
+        "false": "Rama falsa"
       }
     },
     "dead": {

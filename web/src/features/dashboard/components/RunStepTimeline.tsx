@@ -1,15 +1,32 @@
+import {
+  Check,
+  CircleMinus,
+  Clock,
+  Copy,
+  Loader2,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
   formatDateTime,
   formatDuration,
-  formatJson,
   hasRecordEntries,
+  nodeTitle,
   orderRunSteps,
+  orderWorkflowNodes,
   type RunDetail,
+  type RunStep,
+  type RunStepStatus,
   type Workflow,
   type WorkflowNode,
 } from '@area/shared';
+import { useGetAbout } from '@/shared/api/generated/system/system';
+import { cn } from '@/shared/lib/utils';
+import { CodeJsonBlock } from '@/shared/ui/code-json-block';
+import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
 import { StatusBadge } from './StatusBadge';
 
 interface RunStepTimelineProps {
@@ -17,23 +34,108 @@ interface RunStepTimelineProps {
   workflow?: Workflow | null;
 }
 
+const NODES: Record<
+  RunStepStatus,
+  { icon: LucideIcon; className: string; spin?: boolean }
+> = {
+  SUCCEEDED: { icon: Check, className: 'border-success bg-success text-card' },
+  FAILED: {
+    icon: X,
+    className: 'border-destructive bg-destructive text-destructive-foreground',
+  },
+  RUNNING: {
+    icon: Loader2,
+    className: 'border-info bg-info-soft text-info',
+    spin: true,
+  },
+  PENDING: {
+    icon: Clock,
+    className: 'border-dashed border-input bg-card text-skipped',
+  },
+  SKIPPED: {
+    icon: CircleMinus,
+    className: 'border-dashed border-input bg-card text-skipped',
+  },
+};
+
+/** Which branch each node sits in, from the workflow's edges. */
+function branchesOf(workflow?: Workflow | null) {
+  const map = new Map<string, 'true' | 'false'>();
+  if (!workflow) return map;
+  for (const { node, branch } of orderWorkflowNodes(
+    workflow.nodes,
+    workflow.edges,
+  )) {
+    if (branch) map.set(node.id, branch);
+  }
+  return map;
+}
+
+function CopyRunId({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <button
+      type="button"
+      title={t('dashboard.history.copyRunId')}
+      onClick={() => {
+        void navigator.clipboard
+          .writeText(id)
+          .then(() => setCopied(true))
+          .catch(() => {});
+      }}
+      className="group inline-flex max-w-full items-center gap-2 rounded-md text-left font-mono text-[13px] [overflow-wrap:anywhere] hover:text-primary"
+    >
+      <span className="sr-only">{t('dashboard.history.runId')}: </span>
+      {id}
+      <Copy
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+      />
+      <span aria-live="polite" className="font-sans text-xs text-success">
+        {copied ? t('dashboard.history.copied') : ''}
+      </span>
+    </button>
+  );
+}
+
 export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
   const { t, i18n } = useTranslation();
+  const about = useGetAbout().data;
 
   const nodeIndex = new Map<string, WorkflowNode>(
     (workflow?.nodes ?? []).map(node => [node.id, node]),
   );
+  const branches = branchesOf(workflow);
   const orderedSteps = orderRunSteps(run.steps, workflow);
+  const anyFailed = run.steps.some(step => step.status === 'FAILED');
 
-  const created = formatDateTime(run.created_at, i18n.language);
-  const started = formatDateTime(run.started_at, i18n.language);
-  const finished = formatDateTime(run.finished_at, i18n.language);
-  const duration = formatDuration(run.started_at, run.finished_at);
   const na = t('dashboard.history.notAvailable');
+  const timings = [
+    ['createdAt', formatDateTime(run.created_at, i18n.language)],
+    ['startedAt', formatDateTime(run.started_at, i18n.language)],
+    ['finishedAt', formatDateTime(run.finished_at, i18n.language)],
+    ['duration', formatDuration(run.started_at, run.finished_at)],
+  ] as const;
+
+  const routedNote = (step: RunStep) => {
+    const result = (step.output as { result?: unknown } | null)?.result;
+    if (typeof result !== 'boolean') return null;
+    return t(
+      result ? 'dashboard.history.routedTrue' : 'dashboard.history.routedFalse',
+    );
+  };
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border bg-card p-5 shadow-xs">
+      <section className="space-y-4 rounded-lg border bg-card p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">
             {t('dashboard.history.runHeading')}
@@ -41,63 +143,41 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
           <StatusBadge kind="run" status={run.status} size="md" />
         </div>
 
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div className="sm:col-span-2 lg:col-span-3">
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t('dashboard.history.runId')}
-            </dt>
-            <dd className="mt-0.5 font-mono text-xs break-all">{run.id}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t('dashboard.history.createdAt')}
-            </dt>
-            <dd className="mt-0.5">{created ?? na}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t('dashboard.history.startedAt')}
-            </dt>
-            <dd className="mt-0.5">{started ?? na}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t('dashboard.history.finishedAt')}
-            </dt>
-            <dd className="mt-0.5">{finished ?? na}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t('dashboard.history.duration')}
-            </dt>
-            <dd className="mt-0.5">{duration ?? na}</dd>
-          </div>
+        <CopyRunId id={run.id} />
+
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-4">
+          {timings.map(([key, value]) => (
+            <div key={key} className="bg-muted px-3 py-2.5">
+              <dt className="text-xs font-medium text-muted-foreground">
+                {t(`dashboard.history.${key}`)}
+              </dt>
+              <dd className="mt-0.5 text-sm tabular-nums">{value ?? na}</dd>
+            </div>
+          ))}
         </dl>
 
         {run.error && (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
+            className="flex gap-2.5 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
           >
-            <p className="font-medium">{t('dashboard.history.runError')}</p>
-            <p className="mt-1 font-mono text-xs break-words">{run.error}</p>
+            <X aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-medium">{t('dashboard.history.runError')}</p>
+              <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">
+                {run.error}
+              </p>
+            </div>
           </div>
         )}
 
-        <div className="mt-4 border-t pt-4">
-          <h3 className="text-sm font-medium">
-            {t('dashboard.history.triggerPayload')}
-          </h3>
-          {hasRecordEntries(run.trigger_payload) ? (
-            <pre className="mt-2 overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs">
-              <code>{formatJson(run.trigger_payload)}</code>
-            </pre>
-          ) : (
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {t('dashboard.history.emptyPayload')}
-            </p>
-          )}
-        </div>
+        <CodeJsonBlock
+          title={t('dashboard.history.triggerPayload')}
+          data={
+            hasRecordEntries(run.trigger_payload) ? run.trigger_payload : null
+          }
+          emptyText={t('dashboard.history.emptyPayload')}
+        />
       </section>
 
       <section className="space-y-3">
@@ -115,9 +195,16 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
             {t('dashboard.history.emptySteps')}
           </div>
         ) : (
-          <ol className="space-y-3">
+          <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[13px] before:w-0.5 before:bg-border">
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
+              const title = nodeMeta ? nodeTitle(about, nodeMeta) : undefined;
+              const branch = branches.get(step.node_id);
+              const node = NODES[step.status];
+              const NodeIcon = node.icon;
+              const skipped = step.status === 'SKIPPED';
+              const failed = step.status === 'FAILED';
+              const finalAttempt = failed && run.status === 'DEAD';
               const stepStarted = formatDateTime(
                 step.started_at,
                 i18n.language,
@@ -134,101 +221,162 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                 step.started_at,
                 step.finished_at,
               );
-              const hasOutput =
-                step.output !== null && step.output !== undefined;
+              const routed =
+                nodeMeta?.kind === 'condition' ? routedNote(step) : null;
 
               return (
-                <li
-                  key={step.node_id}
-                  className="rounded-lg border bg-card p-4 shadow-xs"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                          {t('dashboard.history.stepNumber', {
-                            index: index + 1,
-                          })}
-                        </span>
-                        {nodeMeta && (
-                          <span className="inline-flex rounded border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                            {t(`dashboard.history.nodeKind.${nodeMeta.kind}`)}
+                <li key={step.node_id} className="relative flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'relative z-10 mt-3 flex size-7 shrink-0 items-center justify-center rounded-full border-2',
+                      node.className,
+                    )}
+                  >
+                    <NodeIcon
+                      className={cn('size-3.5', node.spin && 'animate-spin')}
+                    />
+                  </span>
+
+                  <div
+                    className={cn(
+                      'min-w-0 flex-1 rounded-lg border p-4',
+                      skipped
+                        ? 'border-dashed bg-transparent'
+                        : 'bg-card shadow-xs',
+                      failed && 'border-destructive',
+                    )}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium">
+                            {t('dashboard.history.stepNumber', {
+                              index: index + 1,
+                            })}
                           </span>
-                        )}
-                        <code className="text-sm font-semibold">
-                          {step.node_id}
-                        </code>
-                        {nodeMeta && nodeMeta.type !== step.node_id && (
-                          <code className="text-xs text-muted-foreground">
-                            ({nodeMeta.type})
+                          {nodeMeta && (
+                            <span
+                              className={cn(
+                                'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium',
+                                nodeMeta.kind === 'trigger'
+                                  ? 'bg-info-soft text-info'
+                                  : nodeMeta.kind === 'condition'
+                                    ? 'bg-skipped-soft text-skipped'
+                                    : 'bg-accent text-primary',
+                              )}
+                            >
+                              {t(`dashboard.history.nodeKind.${nodeMeta.kind}`)}
+                            </span>
+                          )}
+                          {branch && (
+                            <span
+                              className={cn(
+                                'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium',
+                                branch === 'true'
+                                  ? 'bg-success-soft text-success'
+                                  : 'bg-branch-false-soft text-branch-false',
+                              )}
+                            >
+                              {t(`dashboard.history.branch.${branch}`)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          {title?.service ? (
+                            <ServiceBadge service={title.service} />
+                          ) : nodeMeta?.kind === 'condition' ? (
+                            <ConditionBadge />
+                          ) : null}
+                          {title?.service && (
+                            <span className="text-sm font-medium">
+                              {title.title}
+                            </span>
+                          )}
+                          <code className="font-mono text-xs text-muted-foreground">
+                            {step.node_id}
                           </code>
-                        )}
+                        </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <StatusBadge kind="step" status={step.status} />
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+                      <span
+                        className={cn(
+                          finalAttempt && 'font-medium text-destructive',
+                        )}
+                      >
+                        {step.attempt > 0
+                          ? t('dashboard.history.attempt', {
+                              count: step.attempt,
+                            })
+                          : t('dashboard.history.notExecuted')}
+                      </span>
+                      {nextRetry && (
                         <span>
-                          {step.attempt > 0
-                            ? t('dashboard.history.attempt', {
-                                count: step.attempt,
-                              })
-                            : t('dashboard.history.notExecuted')}
+                          {t('dashboard.history.nextRetryAt')}: {nextRetry}
                         </span>
-                        {nextRetry && (
-                          <span>
-                            {t('dashboard.history.nextRetryAt')}: {nextRetry}
-                          </span>
+                      )}
+                      {stepStarted && (
+                        <span>
+                          {t('dashboard.history.startedAt')}: {stepStarted}
+                        </span>
+                      )}
+                      {stepFinished && (
+                        <span>
+                          {t('dashboard.history.finishedAt')}: {stepFinished}
+                        </span>
+                      )}
+                      {stepDuration && (
+                        <span>
+                          {t('dashboard.history.duration')}: {stepDuration}
+                        </span>
+                      )}
+                    </div>
+
+                    {routed && (
+                      <p className="mt-2 text-sm font-medium">{routed}</p>
+                    )}
+
+                    {skipped && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {t(
+                          anyFailed
+                            ? 'dashboard.history.skippedFailed'
+                            : 'dashboard.history.skippedBranch',
                         )}
-                        {stepStarted && (
-                          <span>
-                            {t('dashboard.history.startedAt')}: {stepStarted}
-                          </span>
-                        )}
-                        {stepFinished && (
-                          <span>
-                            {t('dashboard.history.finishedAt')}: {stepFinished}
-                          </span>
-                        )}
-                        {stepDuration && (
-                          <span>
-                            {t('dashboard.history.duration')}: {stepDuration}
-                          </span>
-                        )}
+                      </p>
+                    )}
+
+                    {step.error && (
+                      <div
+                        role="alert"
+                        className="mt-3 flex gap-2.5 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
+                      >
+                        <X
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-medium">
+                            {t('dashboard.history.stepError')}
+                          </p>
+                          <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">
+                            {step.error}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    <StatusBadge kind="step" status={step.status} />
-                  </div>
-
-                  {step.status === 'SKIPPED' && (
-                    <p className="mt-3 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                      {t('dashboard.history.skippedNotice')}
-                    </p>
-                  )}
-
-                  {step.error && (
-                    <div
-                      role="alert"
-                      className="mt-3 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-xs text-destructive"
-                    >
-                      <p className="font-medium">
-                        {t('dashboard.history.stepError')}
-                      </p>
-                      <p className="mt-1 font-mono break-words">{step.error}</p>
-                    </div>
-                  )}
-
-                  <div className="mt-3 border-t pt-3">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {t('dashboard.history.output')}
-                    </p>
-                    {hasOutput ? (
-                      <pre className="mt-1.5 overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs">
-                        <code>{formatJson(step.output)}</code>
-                      </pre>
-                    ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard.history.noOutput')}
-                      </p>
+                    {!skipped && (
+                      <CodeJsonBlock
+                        className="mt-3"
+                        title={t('dashboard.history.output')}
+                        data={step.output}
+                        emptyText={t('dashboard.history.noOutput')}
+                      />
                     )}
                   </div>
                 </li>

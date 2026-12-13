@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Pencil, Play, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Pause, Pencil, Play, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/shared/ui/button';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
+import { DeadRunBanner } from '../components/DeadRunBanner';
 import { RunListItem } from '../components/RunListItem';
 import { RunStepTimeline } from '../components/RunStepTimeline';
 import { StatusBadge } from '../components/StatusBadge';
@@ -13,6 +14,7 @@ import {
   useTriggerWorkflowAction,
 } from '../hooks/useWorkflowDashboard';
 import {
+  useReplayRunAction,
   useRunDetail,
   useWorkflowContext,
   useWorkflowRuns,
@@ -39,6 +41,7 @@ export function WorkflowHistoryPage() {
 
   const toggleMutation = useToggleWorkflowStatus();
   const triggerMutation = useTriggerWorkflowAction();
+  const replay = useReplayRunAction();
 
   const workflowName = summary?.name ?? t('dashboard.history.fallbackName');
   const isPaused = summary ? !summary.enabled : false;
@@ -110,34 +113,17 @@ export function WorkflowHistoryPage() {
           {t('dashboard.history.backToDashboard')}
         </Link>
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold">{workflowName}</h1>
-              {summary && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="text-[26px] leading-[34px] font-semibold [overflow-wrap:anywhere]">
+              {workflowName}
+            </h1>
+            {summary && (
+              <>
                 <StatusBadge
                   kind="workflow"
                   status={summary.enabled ? 'active' : 'paused'}
                 />
-              )}
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {t('dashboard.history.subtitle')}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {summary && (
-              <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {toggleMutation.isPending
-                    ? summary.enabled
-                      ? t('dashboard.card.pausing')
-                      : t('dashboard.card.resuming')
-                    : summary.enabled
-                      ? t('dashboard.card.pause')
-                      : t('dashboard.card.resume')}
-                </span>
                 <ToggleSwitch
                   checked={summary.enabled}
                   onCheckedChange={handleToggle}
@@ -146,14 +132,15 @@ export function WorkflowHistoryPage() {
                   })}
                   pending={toggleMutation.isPending}
                 />
-              </div>
+              </>
             )}
+          </div>
 
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="outline"
-              size="sm"
               disabled={isPaused || triggerMutation.isPending}
+              aria-busy={triggerMutation.isPending || undefined}
               title={
                 isPaused ? t('dashboard.card.runNowDisabledPaused') : undefined
               }
@@ -168,8 +155,10 @@ export function WorkflowHistoryPage() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={runsQuery.isFetching || runDetailQuery.isFetching}
+              aria-busy={
+                runsQuery.isFetching || runDetailQuery.isFetching || undefined
+              }
               onClick={handleRefresh}
             >
               <RefreshCw
@@ -183,7 +172,7 @@ export function WorkflowHistoryPage() {
               {t('dashboard.refresh')}
             </Button>
 
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" asChild>
               <Link to={`/workflows/${workflowId}/edit`}>
                 <Pencil aria-hidden="true" />
                 {t('dashboard.card.edit')}
@@ -194,8 +183,9 @@ export function WorkflowHistoryPage() {
       </div>
 
       {isPaused && (
-        <p className="rounded-md border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm text-warning">
-          {t('dashboard.card.pausedNotice')}
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Pause aria-hidden="true" className="size-4 text-warning" />
+          {t('dashboard.history.pausedNotice')}
         </p>
       )}
 
@@ -251,8 +241,8 @@ export function WorkflowHistoryPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-          <section className="space-y-3">
+        <div className="flex flex-wrap items-start gap-6">
+          <section className="max-w-full min-w-0 flex-[1_1_300px] space-y-3 min-[900px]:max-w-[340px]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2">
                 <h2 className="text-base font-semibold">
@@ -271,7 +261,7 @@ export function WorkflowHistoryPage() {
                   aria-label={t('dashboard.history.limitLabel')}
                   value={limit}
                   onChange={event => setLimit(Number(event.target.value))}
-                  className="rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground"
+                  className="h-8 rounded-md border border-input bg-card px-2 text-xs text-foreground"
                 >
                   {LIMIT_OPTIONS.map(option => (
                     <option key={option} value={option}>
@@ -294,7 +284,10 @@ export function WorkflowHistoryPage() {
             </ul>
           </section>
 
-          <section aria-label={t('dashboard.history.runHeading')}>
+          <section
+            aria-label={t('dashboard.history.runHeading')}
+            className="min-w-0 flex-[999_1_560px] space-y-4"
+          >
             {!selectedRunId ? (
               <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                 {t('dashboard.history.selectRunPrompt')}
@@ -325,7 +318,33 @@ export function WorkflowHistoryPage() {
                 </Button>
               </div>
             ) : runDetailQuery.data ? (
-              <RunStepTimeline run={runDetailQuery.data} workflow={workflow} />
+              <>
+                {runDetailQuery.data.status === 'DEAD' && (
+                  <DeadRunBanner
+                    run={runDetailQuery.data}
+                    workflow={workflow}
+                    actionLabel={t('dashboard.history.replayFailedSteps')}
+                    replaying={replay.isPending}
+                    onReplay={() =>
+                      replay.mutate(
+                        { runId: runDetailQuery.data!.id },
+                        {
+                          onSuccess: () => {
+                            setFeedback(t('dashboard.dead.replayPending'));
+                            void runsQuery.refetch();
+                          },
+                          onError: err =>
+                            setActionError(t(dashboardErrorKey(err))),
+                        },
+                      )
+                    }
+                  />
+                )}
+                <RunStepTimeline
+                  run={runDetailQuery.data}
+                  workflow={workflow}
+                />
+              </>
             ) : null}
           </section>
         </div>
