@@ -338,5 +338,16 @@
     "minLength": "Too short",
     "passwordLength": "Use 8 to 128 characters",
     "passwordMismatch": "Passwords do not match"
+  },
+  "ui": {
+    "codeBlock": {
+      "fieldCount_one": "{{count}} field",
+      "fieldCount_other": "{{count}} fields",
+      "empty": "empty",
+      "copy": "Copy",
+      "copyLabel": "Copy {{title}}",
+      "copied": "Copied",
+      "copyFailed": "Could not copy"
+    }
   }
 }
