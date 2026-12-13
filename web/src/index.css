@@ -1,56 +1,114 @@
+/*
+ * AREA Design System · web/src/index.css
+ * Generated from the AREA Design System canvas (token map artboard).
+ * OKLCH values are converted from the HEX masters shown in the trailing comments,
+ * so web and Android render the same colours.
+ *
+ * Fonts: npm i @fontsource-variable/geist @fontsource-variable/geist-mono
+ * (self-hosted: no request to Google Fonts at runtime).
+ *
+ * Existing shadcn variable names are unchanged, so bg-card, text-muted-foreground,
+ * border-input, ring-ring etc. keep working. New semantic tokens:
+ * success / warning / info / skipped / branch-true / branch-false (+ -soft fills),
+ * primary-hover, destructive-foreground, destructive-soft.
+ */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: oklch(0.974 0.005 275); /* #F5F6FA */
+  --foreground: oklch(0.179 0.033 274.5); /* #0D1020 */
+  --card: oklch(1 0 0); /* #FFFFFF */
+  --card-foreground: oklch(0.179 0.033 274.5); /* #0D1020 */
+  --popover: oklch(1 0 0); /* #FFFFFF */
+  --popover-foreground: oklch(0.179 0.033 274.5); /* #0D1020 */
+  --primary: oklch(0.506 0.25 269.1); /* #3346F0 */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF */
+  --primary-hover: oklch(0.438 0.227 268.8); /* #2635CC */
+  --secondary: oklch(0.952 0.008 271.3); /* #EDEFF5 */
+  --secondary-foreground: oklch(0.179 0.033 274.5); /* #0D1020 */
+  --muted: oklch(0.952 0.008 271.3); /* #EDEFF5 */
+  --muted-foreground: oklch(0.457 0.043 272.9); /* #4F5670 */
+  --accent: oklch(0.953 0.023 280.6); /* #ECEEFF */
+  --accent-foreground: oklch(0.506 0.25 269.1); /* #3346F0 */
+  --destructive: oklch(0.531 0.195 24.3); /* #C4222D */
+  --destructive-foreground: oklch(1 0 0); /* #FFFFFF */
+  --destructive-soft: oklch(0.95 0.025 14.6); /* #FFE8E9 */
+  --border: oklch(0.915 0.013 266.7); /* #DFE3EC */
+  --input: oklch(0.637 0.033 268.9); /* #838BA0 */
+  --ring: oklch(0.506 0.25 269.1); /* #3346F0 */
+  --success: oklch(0.505 0.116 157.8); /* #08784A */
+  --success-soft: oklch(0.951 0.032 161.3); /* #DDF6E8 */
+  --warning: oklch(0.507 0.121 57.9); /* #975000 */
+  --warning-soft: oklch(0.96 0.038 81.5); /* #FFF0D6 */
+  --info: oklch(0.508 0.096 225.9); /* #06708F */
+  --info-soft: oklch(0.952 0.027 217.1); /* #DCF4FB */
+  --skipped: oklch(0.493 0.041 272.6); /* #596079 */
+  --skipped-soft: oklch(0.955 0.007 268.5); /* #EEF0F5 */
+  --branch-true: oklch(0.505 0.116 157.8); /* #08784A */
+  --branch-true-soft: oklch(0.951 0.032 161.3); /* #DDF6E8 */
+  --branch-false: oklch(0.518 0.184 356.8); /* #B3266A */
+  --branch-false-soft: oklch(0.948 0.027 348.3); /* #FDE7F1 */
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: oklch(0.156 0.017 273.4); /* #0A0C14 */
+  --foreground: oklch(0.95 0.011 274.9); /* #ECEEF6 */
+  --card: oklch(0.199 0.025 273.2); /* #121521 */
+  --card-foreground: oklch(0.95 0.011 274.9); /* #ECEEF6 */
+  --popover: oklch(0.199 0.025 273.2); /* #121521 */
+  --popover-foreground: oklch(0.95 0.011 274.9); /* #ECEEF6 */
+  --primary: oklch(0.72 0.146 275.7); /* #8C9BFF */
+  --primary-foreground: oklch(0.156 0.017 273.4); /* #0A0C14 */
+  --primary-hover: oklch(0.792 0.106 277.2); /* #AAB5FF */
+  --secondary: oklch(0.238 0.03 272.5); /* #1A1E2D */
+  --secondary-foreground: oklch(0.95 0.011 274.9); /* #ECEEF6 */
+  --muted: oklch(0.238 0.03 272.5); /* #1A1E2D */
+  --muted-foreground: oklch(0.743 0.034 272.1); /* #A4ABC2 */
+  --accent: oklch(0.278 0.082 274.1); /* #1D2350 */
+  --accent-foreground: oklch(0.72 0.146 275.7); /* #8C9BFF */
+  --destructive: oklch(0.755 0.148 15.6); /* #FF8590 */
+  --destructive-foreground: oklch(0.156 0.017 273.4); /* #0A0C14 */
+  --destructive-soft: oklch(0.251 0.056 14.9); /* #381519 */
+  --border: oklch(0.297 0.034 272.2); /* #272C3E */
+  --input: oklch(0.565 0.043 270.5); /* #6C7590 */
+  --ring: oklch(0.72 0.146 275.7); /* #8C9BFF */
+  --success: oklch(0.802 0.153 159.6); /* #4FDC9B */
+  --success-soft: oklch(0.265 0.046 161.3); /* #0D2C1E */
+  --warning: oklch(0.834 0.147 76); /* #FFBA4A */
+  --warning-soft: oklch(0.263 0.036 74.2); /* #2F2210 */
+  --info: oklch(0.807 0.121 216.4); /* #4ED3F2 */
+  --info-soft: oklch(0.255 0.041 232.4); /* #0B2633 */
+  --skipped: oklch(0.717 0.032 270.9); /* #9CA3B8 */
+  --skipped-soft: oklch(0.251 0.029 272.6); /* #1D2130 */
+  --branch-true: oklch(0.802 0.153 159.6); /* #4FDC9B */
+  --branch-true-soft: oklch(0.265 0.046 161.3); /* #0D2C1E */
+  --branch-false: oklch(0.771 0.141 350.7); /* #F78DC0 */
+  --branch-false-soft: oklch(0.257 0.056 345.9); /* #361729 */
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans:
+    'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono:
+    'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
+  --radius-sm: calc(var(--radius) - 6px); /* 6px  chips, tokens */
+  --radius-md: calc(var(--radius) - 4px); /* 8px  buttons, inputs */
+  --radius-lg: var(--radius); /* 12px cards */
+  --radius-xl: calc(var(--radius) + 4px); /* 16px dialogs, sheets */
+
+  --shadow-popover:
+    0 12px 32px rgb(10 12 20 / 0.16), 0 2px 6px rgb(10 12 20 / 0.08);
+  --shadow-dialog: 0 16px 40px rgb(10 12 20 / 0.18);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -59,6 +117,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -66,9 +125,23 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-skipped: var(--skipped);
+  --color-skipped-soft: var(--skipped-soft);
+  --color-branch-true: var(--branch-true);
+  --color-branch-true-soft: var(--branch-true-soft);
+  --color-branch-false: var(--branch-false);
+  --color-branch-false-soft: var(--branch-false-soft);
 }
 
 @layer base {
@@ -76,6 +149,33 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    @apply font-mono;
+  }
+  /* Focus ring: 2px primary, 2px offset, at least 3:1 on every surface. */
+  :where(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    [role='switch'],
+    [tabindex]
+  ):focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
