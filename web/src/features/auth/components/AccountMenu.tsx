@@ -1,6 +1,9 @@
+import { ChevronDown, LogOut } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useEndSession } from '../hooks/useSessionActions';
@@ -9,6 +12,21 @@ export function AccountMenu() {
   const { t } = useTranslation();
   const { data: user, isPending } = useCurrentUser();
   const endSession = useEndSession();
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const firstItemRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    firstItemRef.current?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
 
   if (isPending) return null;
 
@@ -25,14 +43,74 @@ export function AccountMenu() {
     );
   }
 
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-muted-foreground hidden text-sm sm:inline">
-        {t('auth.signedInAs', { email: user.email })}
-      </span>
-      <Button variant="outline" size="sm" onClick={endSession}>
-        {t('nav.logout')}
-      </Button>
+    <div
+      ref={rootRef}
+      className="relative"
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={t('layout.accountMenu', { email: user.email })}
+        onClick={() => setOpen(value => !value)}
+        className="inline-flex h-10 max-w-64 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-sm transition-colors hover:bg-muted"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-primary uppercase"
+        >
+          {user.email.charAt(0)}
+        </span>
+        <span className="hidden truncate sm:inline">{user.email}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground transition-transform',
+            open && 'rotate-180',
+          )}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute top-full right-0 z-40 mt-2 w-64 rounded-lg border bg-card p-1.5 shadow-popover">
+          <p className="truncate px-2.5 py-2 text-xs text-muted-foreground">
+            {t('auth.signedInAs', { email: user.email })}
+          </p>
+          <div
+            id={menuId}
+            role="menu"
+            aria-label={t('layout.accountMenu', { email: user.email })}
+          >
+            <button
+              ref={firstItemRef}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                endSession();
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted"
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              {t('nav.logout')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

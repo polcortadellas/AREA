@@ -34,7 +34,9 @@ describe('LoginPage', () => {
       await screen.findByRole('heading', { name: 'Your workflows' }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(`Signed in as ${mockUser.email}`),
+      await screen.findByRole('button', {
+        name: `Account menu for ${mockUser.email}`,
+      }),
     ).toBeInTheDocument();
   });
 

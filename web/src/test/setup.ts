@@ -17,6 +17,7 @@ beforeEach(async () => {
   setMockSession(false);
   setMockLinks([]);
   window.localStorage.clear();
+  document.documentElement.classList.remove('dark');
   resetMockWorkflows();
   await i18n.changeLanguage('en');
 });

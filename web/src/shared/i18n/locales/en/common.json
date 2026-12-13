@@ -9,7 +9,12 @@
     "skipToContent": "Skip to main content",
     "mainNav": "Main",
     "loading": "Loading…",
-    "downloadApk": "Download the Android app (APK)"
+    "downloadApk": "Download the Android app (APK)",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme",
+    "accountMenu": "Account menu for {{email}}",
+    "tagline": "AREA · Action → REAction",
+    "home": "AREA, go to the dashboard"
   },
   "nav": {
     "dashboard": "Dashboard",

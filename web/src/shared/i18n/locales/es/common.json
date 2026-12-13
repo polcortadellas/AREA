@@ -9,7 +9,12 @@
     "skipToContent": "Saltar al contenido principal",
     "mainNav": "Principal",
     "loading": "Cargando…",
-    "downloadApk": "Descargar la app de Android (APK)"
+    "downloadApk": "Descargar la app de Android (APK)",
+    "themeToDark": "Cambiar al tema oscuro",
+    "themeToLight": "Cambiar al tema claro",
+    "accountMenu": "Menú de la cuenta de {{email}}",
+    "tagline": "AREA · Action → REAction",
+    "home": "AREA, ir al panel"
   },
   "nav": {
     "dashboard": "Panel",

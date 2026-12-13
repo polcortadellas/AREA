@@ -11,14 +11,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="sr-only">
         {t('language.label')}
       </label>
       <select
         id={id}
         value={current}
         onChange={e => void i18n.changeLanguage(e.target.value)}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="h-9 rounded-md border border-input bg-card px-2 text-sm"
       >
         {supportedLanguages.map(lng => (
           <option key={lng} value={lng} lang={lng}>
