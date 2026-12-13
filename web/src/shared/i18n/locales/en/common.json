@@ -245,7 +245,8 @@
     },
     "keyMap": {
       "insertLabel": "Insert output key into {{field}}",
-      "placeholder": "Insert {{ node.key }}…"
+      "placeholder": "Insert {{ node.key }}…",
+      "insert": "Insert variable"
     },
     "actions": {
       "save": "Save workflow",
@@ -260,6 +261,19 @@
       "unauthorized": "You must be signed in to save a workflow.",
       "network": "Cannot reach the server.",
       "unknown": "Could not save the workflow. Please try again."
+    },
+    "step": {
+      "problems_one": "{{count}} problem",
+      "problems_other": "{{count}} problems"
+    },
+    "picker": {
+      "title": "Insert variable",
+      "filterLabel": "Filter variables",
+      "filterPlaceholder": "Filter variables…",
+      "listLabel": "Upstream outputs",
+      "footer": "Only steps that run before this one are listed.",
+      "empty": "No variable matches “{{query}}”.",
+      "none": "No earlier step declares an output yet."
     }
   },
   "auth": {

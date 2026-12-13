@@ -245,7 +245,8 @@
     },
     "keyMap": {
       "insertLabel": "Insertar clave de salida en {{field}}",
-      "placeholder": "Insertar {{ node.key }}…"
+      "placeholder": "Insertar {{ node.key }}…",
+      "insert": "Insertar variable"
     },
     "actions": {
       "save": "Guardar flujo de trabajo",
@@ -260,6 +261,19 @@
       "unauthorized": "Debes iniciar sesión para guardar un flujo de trabajo.",
       "network": "No se puede conectar con el servidor.",
       "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo."
+    },
+    "step": {
+      "problems_one": "{{count}} problema",
+      "problems_other": "{{count}} problemas"
+    },
+    "picker": {
+      "title": "Insertar variable",
+      "filterLabel": "Filtrar variables",
+      "filterPlaceholder": "Filtrar variables…",
+      "listLabel": "Salidas anteriores",
+      "footer": "Solo aparecen los pasos que se ejecutan antes de este.",
+      "empty": "Ninguna variable coincide con «{{query}}».",
+      "none": "Ningún paso anterior declara salidas todavía."
     }
   },
   "auth": {
