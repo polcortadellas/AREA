@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { History, Pencil, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { UnlinkedServicesWarning } from '@/features/services';
 import { formatDateTime, type WorkflowSummary } from '@area/shared';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDelete } from '@/shared/ui/confirm-delete';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
 import { StatusBadge } from './StatusBadge';
 
@@ -32,6 +33,16 @@ export function WorkflowCard({
 }: WorkflowCardProps) {
   const { t, i18n } = useTranslation();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const [refocusDelete, setRefocusDelete] = useState(false);
+
+  // The Delete button is unmounted while confirming: focus it again on cancel.
+  useEffect(() => {
+    if (refocusDelete && !confirmingDelete) {
+      deleteButtonRef.current?.focus();
+      setRefocusDelete(false);
+    }
+  }, [refocusDelete, confirmingDelete]);
 
   const updatedLabel = formatDateTime(workflow.updated_at, i18n.language);
   const createdLabel = formatDateTime(workflow.created_at, i18n.language);
@@ -96,8 +107,9 @@ export function WorkflowCard({
       )}
 
       <UnlinkedServicesWarning
+        variant="compact"
         services={unlinkedServices}
-        className="mt-3 text-xs"
+        className="mt-3"
       />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5">
@@ -137,6 +149,7 @@ export function WorkflowCard({
 
         {!confirmingDelete && (
           <Button
+            ref={deleteButtonRef}
             type="button"
             variant="ghost"
             size="sm"
@@ -151,44 +164,17 @@ export function WorkflowCard({
       </div>
 
       {confirmingDelete && (
-        <div
-          role="region"
-          aria-label={t('dashboard.card.deleteConfirmTitle', {
-            name: workflow.name,
-          })}
-          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive-soft p-3"
-        >
-          <div className="space-y-0.5 text-sm">
-            <p className="font-medium text-destructive">
-              {t('dashboard.card.deleteConfirmTitle', { name: workflow.name })}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t('dashboard.card.deleteConfirmDescription')}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isDeleting}
-              onClick={() => setConfirmingDelete(false)}
-            >
-              {t('dashboard.card.deleteCancel')}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              disabled={isDeleting}
-              onClick={() => onDelete(workflow)}
-            >
-              {isDeleting
-                ? t('dashboard.card.deleting')
-                : t('dashboard.card.deleteConfirm')}
-            </Button>
-          </div>
-        </div>
+        <ConfirmDelete
+          variant="inline"
+          workflowName={workflow.name}
+          deleting={isDeleting}
+          onConfirm={() => onDelete(workflow)}
+          onCancel={() => {
+            setConfirmingDelete(false);
+            setRefocusDelete(true);
+          }}
+          className="mt-3"
+        />
       )}
     </article>
   );

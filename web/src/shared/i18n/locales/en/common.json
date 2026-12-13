@@ -316,8 +316,12 @@
       "unknown": "Something went wrong. Try again."
     },
     "unlinkedWarning": {
-      "message_one": "This workflow uses {{services}}, which is not linked to your account yet. It will not run until you link it.",
-      "message_other": "This workflow uses {{services}}, which are not linked to your account yet. It will not run until you link them.",
+      "compact_one": "<0>{{services}}</0> isn’t linked. This workflow won’t run until it is.",
+      "compact_other": "<0>{{services}}</0> aren’t linked. This workflow won’t run until they are.",
+      "title_one": "This workflow uses {{services}}, which isn’t linked to your account yet.",
+      "title_other": "This workflow uses {{services}}, which aren’t linked to your account yet.",
+      "text_one": "It won’t run until you link it.",
+      "text_other": "It won’t run until you link them.",
       "conjunction": "and",
       "link": "Link services"
     }
@@ -348,6 +352,14 @@
       "copyLabel": "Copy {{title}}",
       "copied": "Copied",
       "copyFailed": "Could not copy"
+    },
+    "confirmDelete": {
+      "dialogTitle": "Delete “{{name}}”?",
+      "dialogText": "This permanently deletes the workflow and all of its execution history. This can’t be undone.",
+      "inlineText": "Delete “{{name}}” and all its execution history? This can’t be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete workflow",
+      "deleting": "Deleting…"
     }
   }
 }

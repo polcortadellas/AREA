@@ -12,6 +12,13 @@ import type { About, WorkflowInput } from '@area/shared';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
 
+/** Finds `text` inside a live region; the page can show several at once. */
+async function findStatus(text: string) {
+  const element = await screen.findByText(text);
+  expect(element.closest('[role="status"]')).not.toBeNull();
+  return element;
+}
+
 describe('WorkflowBuilderPage', () => {
   beforeEach(signIn);
 
@@ -233,9 +240,9 @@ describe('WorkflowBuilderPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Workflow validated and saved.',
-    );
+    expect(
+      await findStatus('Workflow validated and saved.'),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/workflows/wf-demo/edit');
     expect(submitted).toEqual({
       name: 'GitHub issue router',
@@ -363,9 +370,9 @@ describe('WorkflowBuilderPage', () => {
     await expectNoA11yViolations(container);
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Workflow validated and saved.',
-    );
+    expect(
+      await findStatus('Workflow validated and saved.'),
+    ).toBeInTheDocument();
     expect(submitted?.edges).toEqual([
       { from: 'start', to: 'reaction_1' },
       { from: 'reaction_1', to: 'condition' },
@@ -556,9 +563,9 @@ describe('WorkflowBuilderPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Edit workflow' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Workflow validated and saved.',
-    );
+    expect(
+      await findStatus('Workflow validated and saved.'),
+    ).toBeInTheDocument();
 
     const createdId = getMockWorkflows()[0]?.id;
     expect(createdId).toBeTruthy();
@@ -578,9 +585,9 @@ describe('WorkflowBuilderPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Workflow validated and saved.',
-    );
+    expect(
+      await findStatus('Workflow validated and saved.'),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/workflows/${createdId}/edit`);
     expect(calls).toHaveLength(2);
     expect(calls[1]).toMatchObject({
@@ -612,7 +619,7 @@ describe('WorkflowBuilderPage', () => {
 
     const warning = await screen.findByTestId('unlinked-services-warning');
     expect(warning).toHaveTextContent(
-      'This workflow uses github, which is not linked to your account yet.',
+      'This workflow uses GitHub, which isn’t linked to your account yet.',
     );
     expect(
       within(warning).getByRole('link', { name: 'Link services' }),
@@ -620,7 +627,7 @@ describe('WorkflowBuilderPage', () => {
 
     await user.selectOptions(screen.getByLabelText('Language'), 'es');
     expect(warning).toHaveTextContent(
-      'Este flujo usa github, que aún no está vinculado a tu cuenta.',
+      'Este flujo usa GitHub, que aún no está vinculado a tu cuenta.',
     );
     expect(
       within(warning).getByRole('link', { name: 'Vincular servicios' }),
@@ -648,7 +655,7 @@ describe('WorkflowBuilderPage', () => {
     );
     expect(
       await screen.findByTestId('unlinked-services-warning'),
-    ).toHaveTextContent('Este flujo usa github');
+    ).toHaveTextContent('Este flujo usa GitHub');
   });
 
   it('hides the unlinked-service warning in the builder when the OAuth2 service is linked', async () => {

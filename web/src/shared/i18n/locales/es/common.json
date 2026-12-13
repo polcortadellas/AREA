@@ -316,8 +316,12 @@
       "unknown": "Algo salió mal. Inténtalo de nuevo."
     },
     "unlinkedWarning": {
-      "message_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta. No se ejecutará hasta que lo vincules.",
-      "message_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta. No se ejecutará hasta que los vincules.",
+      "compact_one": "<0>{{services}}</0> no está vinculado. Este flujo no se ejecutará hasta que lo esté.",
+      "compact_other": "<0>{{services}}</0> no están vinculados. Este flujo no se ejecutará hasta que lo estén.",
+      "title_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta.",
+      "title_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta.",
+      "text_one": "No se ejecutará hasta que lo vincules.",
+      "text_other": "No se ejecutará hasta que los vincules.",
       "conjunction": "y",
       "link": "Vincular servicios"
     }
@@ -348,6 +352,14 @@
       "copyLabel": "Copiar {{title}}",
       "copied": "Copiado",
       "copyFailed": "No se pudo copiar"
+    },
+    "confirmDelete": {
+      "dialogTitle": "¿Eliminar «{{name}}»?",
+      "dialogText": "Se eliminarán para siempre el flujo y todo su historial de ejecución. Esta acción no se puede deshacer.",
+      "inlineText": "¿Eliminar «{{name}}» y todo su historial de ejecución? Esta acción no se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar flujo",
+      "deleting": "Eliminando…"
     }
   }
 }

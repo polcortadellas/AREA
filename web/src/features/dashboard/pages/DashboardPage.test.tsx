@@ -164,14 +164,20 @@ describe('DashboardPage', () => {
     const card = heading.closest('article')!;
 
     await user.click(within(card).getByRole('button', { name: 'Delete' }));
+    const confirm = within(card).getByRole('alertdialog', {
+      name: 'Delete “Echo counter updates” and all its execution history? This can’t be undone.',
+    });
+    // Focus starts on Cancel; Esc cancels and gives focus back.
     expect(
-      within(card).getByText('Delete “Echo counter updates”?'),
-    ).toBeInTheDocument();
+      within(confirm).getByRole('button', { name: 'Cancel' }),
+    ).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(within(card).queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Delete' })).toHaveFocus();
 
+    await user.click(within(card).getByRole('button', { name: 'Delete' }));
     await user.click(within(card).getByRole('button', { name: 'Cancel' }));
-    expect(
-      within(card).queryByText('Delete “Echo counter updates”?'),
-    ).not.toBeInTheDocument();
+    expect(within(card).queryByRole('alertdialog')).not.toBeInTheDocument();
 
     await user.click(within(card).getByRole('button', { name: 'Delete' }));
     await user.click(
@@ -330,13 +336,13 @@ describe('DashboardPage', () => {
     );
 
     expect(warning1).toHaveTextContent(
-      'This workflow uses github, which is not linked to your account yet.',
+      'GitHub isn’t linked. This workflow won’t run until it is.',
     );
     expect(
       within(warning1).getByRole('link', { name: 'Link services' }),
     ).toHaveAttribute('href', '/services');
     expect(warning2).toHaveTextContent(
-      'This workflow uses github, which is not linked to your account yet.',
+      'GitHub isn’t linked. This workflow won’t run until it is.',
     );
     expect(
       within(warning2).getByRole('link', { name: 'Link services' }),
@@ -347,7 +353,7 @@ describe('DashboardPage', () => {
 
     await user.selectOptions(screen.getByLabelText('Language'), 'es');
     expect(warning1).toHaveTextContent(
-      'Este flujo usa github, que aún no está vinculado a tu cuenta.',
+      'GitHub no está vinculado. Este flujo no se ejecutará hasta que lo esté.',
     );
     expect(
       within(warning1).getByRole('link', { name: 'Vincular servicios' }),
