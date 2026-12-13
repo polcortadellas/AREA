@@ -19,7 +19,7 @@ import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
 import { runStatusTone } from './WorkflowDetailScreen';
 
@@ -388,17 +388,17 @@ const styles = StyleSheet.create({
   },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metaGrid: { gap: spacing.xs },
-  meta: { fontSize: fontSize.small },
-  metaLabel: { fontWeight: '600' },
-  mono: { fontFamily: 'monospace' },
+  meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
+  metaLabel: { fontFamily: fontFamily.semibold },
+  mono: { fontFamily: fontFamily.mono },
   subSection: { gap: spacing.xs, paddingTop: spacing.xs },
-  subHeading: { fontSize: fontSize.small, fontWeight: '600' },
+  subHeading: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   codeBox: {
     borderWidth: 1,
     borderRadius: 6,
     padding: spacing.sm,
   },
-  codeText: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  codeText: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
   stepsList: { gap: spacing.sm },
   stepCard: {
     borderWidth: 1,
@@ -409,8 +409,8 @@ const styles = StyleSheet.create({
   stepTitleBlock: { gap: spacing.xs },
   serviceLabel: {
     fontSize: fontSize.body,
-    fontWeight: '700',
+    fontFamily: fontFamily.semibold,
     textTransform: 'capitalize',
   },
-  stepNodeId: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  stepNodeId: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
 });

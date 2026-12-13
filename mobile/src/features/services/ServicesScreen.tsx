@@ -14,7 +14,7 @@ import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
 import { useServicesCatalog } from './useServices';
 
 export function ServicesScreen() {
@@ -269,9 +269,9 @@ const styles = StyleSheet.create({
   serviceName: { textTransform: 'capitalize' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metaGroup: { gap: spacing.xs },
-  metaText: { fontSize: fontSize.small },
+  metaText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   nodeGroup: { gap: spacing.xs, paddingTop: spacing.xs },
-  groupHeading: { fontSize: fontSize.small, fontWeight: '700' },
+  groupHeading: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   nodeList: { gap: spacing.xs },
   nodeRow: {
     borderWidth: 1,
@@ -286,6 +286,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.xs,
   },
-  nodeName: { fontSize: fontSize.small, fontWeight: '600' },
-  nodeType: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  nodeName: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
+  nodeType: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
 });

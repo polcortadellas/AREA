@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../theme/theme';
 
 type Props = {
   tone: 'info' | 'success' | 'error';
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderLeftWidth: 4,
   },
-  text: { flex: 1, fontSize: fontSize.body },
+  text: { flex: 1, fontSize: fontSize.body, fontFamily: fontFamily.regular },
 });

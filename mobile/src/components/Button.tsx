@@ -1,6 +1,12 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../theme/theme';
 
 type Props = {
   label: string;
@@ -74,7 +80,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + spacing.xs,
     flexGrow: 1,
   },
-  label: { fontSize: fontSize.body, fontWeight: '600' },
+  label: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
   compactLabel: { fontSize: fontSize.small },
   dimmed: { opacity: 0.7 },
 });

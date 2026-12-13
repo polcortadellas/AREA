@@ -18,7 +18,13 @@ import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 import { useWorkflowDetail } from './useWorkflowDetail';
 import { WorkflowStepsCard } from './WorkflowStepsCard';
 
@@ -375,14 +381,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  meta: { fontSize: fontSize.small },
+  meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningBox: {
     borderLeftWidth: 4,
     borderRadius: 8,
     padding: spacing.md,
     gap: spacing.sm,
   },
-  warningText: { fontSize: fontSize.small },
+  warningText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   runsHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -390,7 +396,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   emptyBox: { gap: spacing.xs },
-  emptyTitle: { fontWeight: '600' },
+  emptyTitle: { fontFamily: fontFamily.semibold },
   runsList: { gap: spacing.sm },
   runCard: {
     minHeight: minTouchTarget,
@@ -408,13 +414,12 @@ const styles = StyleSheet.create({
   },
   runId: {
     fontSize: fontSize.body,
-    fontWeight: '600',
-    fontFamily: 'monospace',
+    fontFamily: fontFamily.mono,
   },
   runMetaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
   },
-  runError: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  runError: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
 });

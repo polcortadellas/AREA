@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../theme/theme';
 
 export type BadgeTone = 'success' | 'danger' | 'warning' | 'info' | 'muted';
 
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
   },
-  text: { fontSize: fontSize.small, fontWeight: '600' },
+  text: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
 });

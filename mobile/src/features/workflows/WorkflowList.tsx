@@ -14,7 +14,13 @@ import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 
 export type { WorkflowSummary };
 
@@ -341,7 +347,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterText: { fontSize: fontSize.small, fontWeight: '600' },
+  filterText: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   list: { gap: spacing.sm + 2 },
   card: {
     borderWidth: 1,
@@ -361,7 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs + 2,
   },
-  name: { fontWeight: '600' },
+  name: { fontFamily: fontFamily.semibold },
   badgeRow: { flexDirection: 'row', alignItems: 'center' },
   switchWrapper: {
     minWidth: minTouchTarget,
@@ -369,14 +375,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pausedNotice: { fontSize: fontSize.small },
+  pausedNotice: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningBox: {
     borderLeftWidth: 3,
     borderRadius: 8,
     padding: spacing.sm + 2,
     gap: spacing.xs,
   },
-  warningText: { fontSize: fontSize.small },
+  warningText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningAction: {
     minHeight: minTouchTarget,
     justifyContent: 'center',
@@ -384,7 +390,7 @@ const styles = StyleSheet.create({
   },
   warningLink: {
     fontSize: fontSize.small,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
     textDecorationLine: 'underline',
   },
 });

@@ -7,7 +7,13 @@ import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import type { RootScreenProps } from '../../navigation/types';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 import { useAuth, type CurrentUser } from '../auth';
 import { useServerConfig } from '../server';
 import { useServicesCatalog } from '../services';
@@ -237,16 +243,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: fontSize.body, fontWeight: '700' },
+  avatarText: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
   accountInfo: { flex: 1, gap: 2 },
-  email: { fontSize: fontSize.body, fontWeight: '600' },
+  email: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  caption: { fontSize: fontSize.small },
+  caption: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   serverUrl: { flexShrink: 1 },
   logoutButton: {
     minHeight: minTouchTarget,
@@ -254,7 +260,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoutText: { fontSize: fontSize.small, fontWeight: '600' },
+  logoutText: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   errorBlock: { gap: spacing.sm },
   servicesCard: {
     minHeight: minTouchTarget,
@@ -269,7 +275,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   servicesText: { flex: 1, gap: 2 },
-  servicesTitle: { fontSize: fontSize.body, fontWeight: '600' },
-  browseText: { fontSize: fontSize.small, fontWeight: '600' },
+  servicesTitle: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  browseText: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   pressed: { opacity: 0.7 },
 });

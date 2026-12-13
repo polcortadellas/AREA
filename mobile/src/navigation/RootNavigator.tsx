@@ -13,7 +13,13 @@ import { RunDetailScreen, WorkflowDetailScreen } from '../features/history';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
 import { ServicesScreen } from '../features/services';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../theme/theme';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -80,7 +86,11 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
-      <Stack.Navigator>
+      <Stack.Navigator
+        screenOptions={{
+          headerTitleStyle: { fontFamily: fontFamily.semibold },
+        }}
+      >
         {!serverUrl ? (
           <Stack.Screen
             name="ServerSetup"
@@ -149,5 +159,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerButtonPressed: { opacity: 0.6 },
-  headerButtonText: { fontSize: fontSize.small, fontWeight: '600' },
+  headerButtonText: {
+    fontSize: fontSize.small,
+    fontFamily: fontFamily.semibold,
+  },
 });

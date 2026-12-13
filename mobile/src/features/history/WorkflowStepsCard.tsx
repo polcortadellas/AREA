@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '../../components/Badge';
 import { Body, Heading } from '../../components/Typography';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
 
 type WorkflowStepsCardProps = {
   workflow: Workflow;
@@ -135,17 +135,17 @@ const styles = StyleSheet.create({
   titleBlock: { gap: spacing.xs },
   serviceLabel: {
     fontSize: fontSize.body,
-    fontWeight: '700',
+    fontFamily: fontFamily.semibold,
     textTransform: 'capitalize',
   },
-  nodeId: { fontSize: fontSize.small, fontFamily: 'monospace' },
-  meta: { fontSize: fontSize.small },
+  nodeId: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   configBox: {
     borderWidth: 1,
     borderRadius: 6,
     padding: spacing.sm,
     gap: spacing.xs,
   },
-  configTitle: { fontSize: fontSize.small, fontWeight: '600' },
-  configRow: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  configTitle: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
+  configRow: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
 });
