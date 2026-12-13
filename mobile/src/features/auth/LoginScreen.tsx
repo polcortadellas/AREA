@@ -12,6 +12,7 @@ import { spacing } from '../../theme/theme';
 import { useServerConfig } from '../server';
 import { useAuth } from './AuthContext';
 import { loginErrorKey, type AuthErrorKey } from './authApi';
+import { useGoogleSignIn } from './google/useGoogleSignIn';
 
 const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,6 +23,7 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
   const { t } = useTranslation();
   const { serverUrl } = useServerConfig();
   const { login, sessionExpired } = useAuth();
+  const google = useGoogleSignIn();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -126,6 +128,14 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           />
         ) : null}
 
+        {google.error ? (
+          <StatusMessage
+            testID="login-google-error"
+            tone="error"
+            message={t(google.error)}
+          />
+        ) : null}
+
         <View style={styles.actions}>
           <Button
             testID="login-submit"
@@ -134,6 +144,15 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
             }
             busy={submitting}
             onPress={() => onSubmit()}
+          />
+          <Button
+            testID="login-google"
+            variant="secondary"
+            label={t('auth.google.signIn')}
+            accessibilityHint={t('auth.google.signInHint')}
+            busy={google.busy}
+            disabled={submitting}
+            onPress={() => google.signIn()}
           />
           <Button
             testID="login-open-settings"

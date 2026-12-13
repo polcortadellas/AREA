@@ -33,6 +33,14 @@
       "timeout": "El servidor no respondió a tiempo. Comprueba la dirección y que el teléfono esté en la misma red.",
       "network": "No se pudo contactar con el servidor. Comprueba la dirección y que el servidor esté en marcha.",
       "unknown": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "google": {
+      "signIn": "Iniciar sesión con Google",
+      "signInHint": "Abre Google en tu navegador",
+      "cancelled": "Se canceló el inicio de sesión con Google.",
+      "failed": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
+      "notConfigured": "El inicio de sesión con Google no está configurado en este servidor.",
+      "unverified": "El correo de tu cuenta de Google no está verificado."
     }
   },
   "home": {

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { Token } from '@area/shared';
 
 import { clearToken, readToken, writeToken } from '../../storage/tokenStorage';
 import { useServerConfig } from '../server';
@@ -21,6 +22,8 @@ type AuthContextValue = {
   /** True when the user was signed out automatically because an API call returned 401. */
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
+  /** Saves a session the server issued outside the password form, like `login` does. */
+  storeSession: (session: Token) => Promise<void>;
   /** Deletes the token on the device (the server cannot revoke a stateless JWT). */
   logout: () => Promise<void>;
   /** Called by the API client on any 401: deletes the token and flags session expiry. */
@@ -66,23 +69,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [serverUrl, serverLoaded]);
 
+  const storeSession = useCallback(async (session: Token) => {
+    if (!session?.access_token) {
+      throw new Error('Missing access token in sign-in response');
+    }
+    const saved = await writeToken(session.access_token);
+    if (!saved) {
+      throw new TokenStorageError();
+    }
+    setSessionExpired(false);
+    setToken(session.access_token);
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       if (!serverUrl) {
         throw new Error('Server URL is not configured');
       }
-      const res = await loginRequest(serverUrl, email, password);
-      if (!res?.access_token) {
-        throw new Error('Missing access token in login response');
-      }
-      const saved = await writeToken(res.access_token);
-      if (!saved) {
-        throw new TokenStorageError();
-      }
-      setSessionExpired(false);
-      setToken(res.access_token);
+      await storeSession(await loginRequest(serverUrl, email, password));
     },
-    [serverUrl],
+    [serverUrl, storeSession],
   );
 
   const logout = useCallback(async () => {
@@ -103,10 +109,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loaded,
       sessionExpired,
       login,
+      storeSession,
       logout,
       handleUnauthorized,
     }),
-    [token, loaded, sessionExpired, login, logout, handleUnauthorized],
+    [
+      token,
+      loaded,
+      sessionExpired,
+      login,
+      storeSession,
+      logout,
+      handleUnauthorized,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
