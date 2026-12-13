@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { formatDateTime, shortId, type DeadRun } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
+import { StatusBadge } from './StatusBadge';
 
 interface DeadRunListItemProps {
   run: DeadRun;
@@ -19,22 +20,23 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
         to={`/runs/dead/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3.5 transition-colors',
+          'block rounded-lg border p-3 transition-colors',
           isSelected
-            ? 'border-primary bg-accent/60 shadow-xs'
-            : 'bg-card hover:bg-accent/40',
+            ? 'border-2 border-primary bg-accent p-[11px]'
+            : 'bg-card hover:bg-muted',
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium">
+          <span className="min-w-0 truncate text-sm font-medium">
             {run.workflow_name}
           </span>
-          <code className="text-xs text-muted-foreground">
+          <code className="shrink-0 font-mono text-xs text-muted-foreground">
             #{shortId(run.id)}
           </code>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+          <StatusBadge kind="run" status={run.status} />
           <span>{created ?? t('dashboard.history.notAvailable')}</span>
           <span>{t('dashboard.dead.attempts', { count: run.attempts })}</span>
         </div>
@@ -42,7 +44,9 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
         {run.failed_node_id && (
           <p className="mt-1.5 text-xs text-muted-foreground">
             {t('dashboard.dead.failedStep')}:{' '}
-            <code className="text-foreground">{run.failed_node_id}</code>
+            <code className="font-mono text-foreground">
+              {run.failed_node_id}
+            </code>
           </p>
         )}
         {run.failed_error && (

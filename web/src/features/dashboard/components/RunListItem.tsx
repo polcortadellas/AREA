@@ -27,28 +27,26 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
         to={`/workflows/${workflowId}/runs/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3.5 transition-colors',
+          'block rounded-lg border p-3 transition-colors',
           isSelected
-            ? 'border-primary bg-accent/60 shadow-xs'
-            : 'bg-card hover:bg-accent/40',
+            ? 'border-2 border-primary bg-accent p-[11px]'
+            : 'bg-card hover:bg-muted',
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <StatusBadge kind="run" status={run.status} />
-          <code className="text-xs text-muted-foreground">
+          <code className="font-mono text-xs text-muted-foreground">
             #{shortId(run.id)}
           </code>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{created ?? t('dashboard.history.notAvailable')}</span>
-          {duration && <span>{duration}</span>}
-        </div>
+        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+          {created ?? t('dashboard.history.notAvailable')}
+          {duration && <> · {duration}</>}
+        </p>
 
         {run.error && (
-          <p className="mt-1.5 truncate text-xs text-destructive">
-            {run.error}
-          </p>
+          <p className="mt-1 truncate text-xs text-destructive">{run.error}</p>
         )}
       </Link>
     </li>
