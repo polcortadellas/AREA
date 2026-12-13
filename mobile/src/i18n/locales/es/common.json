@@ -80,7 +80,11 @@
       "message_other": "Usa {{services}}, que aún no están vinculados. Vincúlalos desde la aplicación web para que pueda ejecutarse.",
       "conjunction": "y",
       "viewServices": "Ver servicios"
-    }
+    },
+    "searchPlaceholder": "Buscar flujos",
+    "searchLabel": "Buscar flujos por nombre",
+    "clearSearch": "Borrar la búsqueda",
+    "noNewRuns": "Sin ejecuciones nuevas"
   },
   "services": {
     "title": "Servicios",

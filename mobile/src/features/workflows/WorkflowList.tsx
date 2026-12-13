@@ -6,7 +6,15 @@ import {
   type WorkflowSummary,
 } from '@area/shared';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Check, ChevronRight, Search, X } from 'lucide-react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage, type QueryState } from '../../api';
@@ -14,11 +22,12 @@ import { Button } from '../../components/Button';
 import { StatusBadge } from '../../components/StatusBadge';
 import { StatusMessage } from '../../components/StatusMessage';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
-import { Body, Heading } from '../../components/Typography';
+import { Body } from '../../components/Typography';
 import {
   fontFamily,
   fontSize,
   minTouchTarget,
+  radius,
   spacing,
   useTheme,
 } from '../../theme/theme';
@@ -60,6 +69,7 @@ export function WorkflowList({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [filter, setFilter] = useState<WorkflowStatusFilter>('all');
+  const [query, setQuery] = useState('');
   const [togglingIds, setTogglingIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -71,8 +81,8 @@ export function WorkflowList({
   );
   const stats = useMemo(() => computeWorkflowStats(workflows), [workflows]);
   const filteredWorkflows = useMemo(
-    () => filterWorkflows(workflows, { status: filter }),
-    [workflows, filter],
+    () => filterWorkflows(workflows, { status: filter, query }),
+    [workflows, filter, query],
   );
 
   const filterLabel = (option: WorkflowStatusFilter) => {
@@ -116,8 +126,6 @@ export function WorkflowList({
 
   return (
     <View style={styles.section}>
-      <Heading>{t('workflows.title')}</Heading>
-
       {feedback ? (
         <StatusMessage
           testID="workflows-feedback"
@@ -152,9 +160,46 @@ export function WorkflowList({
       ) : (
         <>
           <View
+            style={[
+              styles.search,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Search size={20} color={colors.textMuted} />
+            <TextInput
+              testID="workflows-search"
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('workflows.searchPlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel={t('workflows.searchLabel')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: colors.text }]}
+            />
+            {query ? (
+              <Pressable
+                testID="workflows-search-clear"
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel={t('workflows.clearSearch')}
+                style={styles.clearButton}
+              >
+                <X size={20} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
             accessibilityRole="radiogroup"
             accessibilityLabel={t('workflows.filters.label')}
-            style={styles.filters}
+            contentContainerStyle={styles.filters}
           >
             {FILTER_OPTIONS.map(option => {
               const selected = filter === option;
@@ -169,19 +214,20 @@ export function WorkflowList({
                     styles.filterChip,
                     selected
                       ? {
-                          backgroundColor: colors.primary,
-                          borderColor: colors.primary,
+                          backgroundColor: colors.primarySoft,
+                          borderColor: colors.primarySoft,
                         }
                       : {
                           backgroundColor: colors.surface,
-                          borderColor: colors.cardBorder,
+                          borderColor: colors.border,
                         },
                   ]}
                 >
+                  {selected ? <Check size={18} color={colors.primary} /> : null}
                   <Text
                     style={[
                       styles.filterText,
-                      { color: selected ? colors.onPrimary : colors.text },
+                      { color: selected ? colors.primary : colors.text },
                     ]}
                   >
                     {filterLabel(option)}
@@ -189,7 +235,7 @@ export function WorkflowList({
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
           {filteredWorkflows.length === 0 ? (
             <Body muted testID="workflows-empty-filtered">
@@ -257,7 +303,12 @@ function WorkflowRow({
       testID={`workflow-${workflow.id}`}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+        {
+          backgroundColor: workflow.enabled
+            ? colors.surface
+            : colors.surfaceMuted,
+          borderColor: colors.cardBorder,
+        },
       ]}
     >
       <View style={styles.rowHeader}>
@@ -271,15 +322,27 @@ function WorkflowRow({
             state: stateLabel,
           })}
           accessibilityHint={onSelect ? t('workflows.openHint') : undefined}
-          style={styles.titleButton}
+          style={({ pressed }) => [styles.mainArea, pressed && styles.pressed]}
         >
-          <Body style={styles.name}>{workflow.name}</Body>
-          <View style={styles.badgeRow}>
-            <StatusBadge
-              kind="workflow"
-              status={workflow.enabled ? 'active' : 'paused'}
-            />
+          <View style={styles.mainText}>
+            <Text style={[styles.name, { color: colors.text }]}>
+              {workflow.name}
+            </Text>
+            <View style={styles.badgeRow}>
+              <StatusBadge
+                kind="workflow"
+                status={workflow.enabled ? 'active' : 'paused'}
+              />
+              {!workflow.enabled ? (
+                <Text style={[styles.meta, { color: colors.textMuted }]}>
+                  {t('workflows.noNewRuns')}
+                </Text>
+              ) : null}
+            </View>
           </View>
+          {onSelect ? (
+            <ChevronRight size={20} color={colors.textMuted} />
+          ) : null}
         </Pressable>
 
         <ToggleSwitch
@@ -291,20 +354,14 @@ function WorkflowRow({
         />
       </View>
 
-      {!workflow.enabled ? (
-        <Text style={[styles.pausedNotice, { color: colors.textMuted }]}>
-          {t('workflows.pausedNotice')}
-        </Text>
-      ) : null}
-
       {hasUnlinked ? (
         <View
           testID={`workflow-unlinked-${workflow.id}`}
           style={[
-            styles.warningBox,
+            styles.unlinkedStrip,
             {
               backgroundColor: colors.warningSoft,
-              borderLeftColor: colors.warning,
+              borderTopColor: colors.cardBorder,
             },
           ]}
         >
@@ -333,42 +390,74 @@ function WorkflowRow({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm + 4 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  filterChip: {
+  search: {
     minHeight: minTouchTarget,
-    paddingHorizontal: spacing.md,
-    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
     borderWidth: 1,
+    borderRadius: radius.full,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: minTouchTarget,
+    fontSize: fontSize.body,
+    fontFamily: fontFamily.regular,
+    paddingVertical: 0,
+  },
+  clearButton: {
+    width: minTouchTarget,
+    height: minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterText: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
-  list: { gap: spacing.sm + 2 },
+  filters: { flexDirection: 'row', gap: spacing.sm },
+  filterChip: {
+    minHeight: minTouchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  filterText: { fontSize: fontSize.small, fontFamily: fontFamily.medium },
+  list: { gap: spacing.sm + 4 },
   card: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: spacing.md,
-    gap: spacing.sm,
-    elevation: 1,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
   },
   rowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingRight: spacing.sm,
+  },
+  mainArea: {
+    flex: 1,
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 4,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+  },
+  mainText: { flex: 1, gap: spacing.xs + 2 },
+  name: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: spacing.sm,
   },
-  titleButton: {
-    flex: 1,
-    minHeight: minTouchTarget,
-    justifyContent: 'center',
-    gap: spacing.xs + 2,
-  },
-  name: { fontFamily: fontFamily.semibold },
-  badgeRow: { flexDirection: 'row', alignItems: 'center' },
-  pausedNotice: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
-  warningBox: {
-    borderLeftWidth: 3,
-    borderRadius: 8,
-    padding: spacing.sm + 2,
+  meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
+  unlinkedStrip: {
+    borderTopWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 2,
     gap: spacing.xs,
   },
   warningText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
@@ -382,4 +471,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.semibold,
     textDecorationLine: 'underline',
   },
+  pressed: { opacity: 0.7 },
 });

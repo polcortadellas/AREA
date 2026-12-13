@@ -80,7 +80,11 @@
       "message_other": "Uses {{services}}, which are not linked yet. Link them from the web app so it can run.",
       "conjunction": "and",
       "viewServices": "View services"
-    }
+    },
+    "searchPlaceholder": "Search workflows",
+    "searchLabel": "Search workflows by name",
+    "clearSearch": "Clear search",
+    "noNewRuns": "No new runs"
   },
   "services": {
     "title": "Services",
