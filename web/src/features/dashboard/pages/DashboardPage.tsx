@@ -180,7 +180,7 @@ export function DashboardPage() {
               <dt className="text-xs font-medium text-muted-foreground">
                 {t('dashboard.stats.active')}
               </dt>
-              <dd className="mt-1 text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
                 {stats.active}
               </dd>
             </div>
@@ -188,7 +188,7 @@ export function DashboardPage() {
               <dt className="text-xs font-medium text-muted-foreground">
                 {t('dashboard.stats.paused')}
               </dt>
-              <dd className="mt-1 text-2xl font-semibold text-amber-800 tabular-nums dark:text-amber-400">
+              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
                 {stats.paused}
               </dd>
             </div>
@@ -200,7 +200,7 @@ export function DashboardPage() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+          className="rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"
         >
           {feedback}
         </div>
@@ -209,7 +209,7 @@ export function DashboardPage() {
       {actionError && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+          className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
         >
           {actionError}
         </div>
@@ -268,7 +268,7 @@ export function DashboardPage() {
       ) : workflowsQuery.isError ? (
         <div
           role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
         >
           <p className="font-medium">{t('dashboard.errors.loadFailed')}</p>
           <p>{t(dashboardErrorKey(workflowsQuery.error))}</p>

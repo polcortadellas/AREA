@@ -23,8 +23,8 @@ export function WorkflowStatusBadge({ enabled }: { enabled: boolean }) {
       className={cn(
         badgeBase,
         enabled
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300'
-          : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300',
+          ? 'border-success/30 bg-success-soft text-success'
+          : 'border-warning/30 bg-warning-soft text-warning',
       )}
     >
       {enabled ? (
@@ -38,15 +38,11 @@ export function WorkflowStatusBadge({ enabled }: { enabled: boolean }) {
 }
 
 const runStatusClasses: Record<RunStatus, string> = {
-  PENDING:
-    'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
-  RUNNING:
-    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300',
-  SUCCEEDED:
-    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300',
-  FAILED:
-    'border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300',
-  DEAD: 'border-red-300 bg-red-100 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200',
+  PENDING: 'border-skipped/30 bg-skipped-soft text-skipped',
+  RUNNING: 'border-info/30 bg-info-soft text-info',
+  SUCCEEDED: 'border-success/30 bg-success-soft text-success',
+  FAILED: 'border-destructive/30 bg-destructive-soft text-destructive',
+  DEAD: 'border-destructive/30 bg-destructive-soft text-destructive',
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
@@ -75,16 +71,11 @@ export function RunStatusBadge({ status }: { status: RunStatus }) {
 }
 
 const stepStatusClasses: Record<RunStepStatus, string> = {
-  PENDING:
-    'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
-  RUNNING:
-    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300',
-  SUCCEEDED:
-    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300',
-  FAILED:
-    'border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300',
-  SKIPPED:
-    'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300',
+  PENDING: 'border-skipped/30 bg-skipped-soft text-skipped',
+  RUNNING: 'border-info/30 bg-info-soft text-info',
+  SUCCEEDED: 'border-success/30 bg-success-soft text-success',
+  FAILED: 'border-destructive/30 bg-destructive-soft text-destructive',
+  SKIPPED: 'border-skipped/30 bg-skipped-soft text-skipped',
 };
 
 export function StepStatusBadge({ status }: { status: RunStepStatus }) {

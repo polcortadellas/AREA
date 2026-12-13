@@ -20,7 +20,7 @@ export function StepErrorAlert({
       id={`step-error-${nodeId}`}
       data-testid={`step-error-${nodeId}`}
       role="alert"
-      className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
+      className="border-destructive/50 bg-destructive-soft text-destructive rounded-md border p-3 text-sm"
     >
       <p className="font-medium">
         {t('builder.errors.stepProblems', { step: stepLabel })}

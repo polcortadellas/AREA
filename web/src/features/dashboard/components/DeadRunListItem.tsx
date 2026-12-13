@@ -19,7 +19,7 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
         to={`/runs/dead/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3.5 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'block rounded-lg border p-3.5 transition-colors',
           isSelected
             ? 'border-primary bg-accent/60 shadow-xs'
             : 'bg-card hover:bg-accent/40',

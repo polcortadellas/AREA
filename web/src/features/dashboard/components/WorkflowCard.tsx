@@ -86,8 +86,8 @@ export function WorkflowCard({
             disabled={isToggling || isDeleting}
             onClick={() => onToggle(workflow)}
             className={cn(
-              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
-              workflow.enabled ? 'bg-emerald-600' : 'bg-muted-foreground/35',
+              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              workflow.enabled ? 'bg-success' : 'bg-muted-foreground/35',
             )}
           >
             <span
@@ -102,7 +102,7 @@ export function WorkflowCard({
       </div>
 
       {!workflow.enabled && (
-        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="mt-3 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
           {t('dashboard.card.pausedNotice')}
         </p>
       )}
@@ -153,7 +153,7 @@ export function WorkflowCard({
             variant="ghost"
             size="sm"
             disabled={isDeleting}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="text-destructive hover:bg-destructive-soft hover:text-destructive"
             onClick={() => setConfirmingDelete(true)}
           >
             <Trash2 aria-hidden="true" />
@@ -168,7 +168,7 @@ export function WorkflowCard({
           aria-label={t('dashboard.card.deleteConfirmTitle', {
             name: workflow.name,
           })}
-          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive-soft p-3"
         >
           <div className="space-y-0.5 text-sm">
             <p className="font-medium text-destructive">

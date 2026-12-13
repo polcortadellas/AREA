@@ -143,10 +143,8 @@ export function WorkflowHistoryPage() {
                   disabled={toggleMutation.isPending}
                   onClick={handleToggle}
                   className={cn(
-                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
-                    summary.enabled
-                      ? 'bg-emerald-600'
-                      : 'bg-muted-foreground/35',
+                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    summary.enabled ? 'bg-success' : 'bg-muted-foreground/35',
                   )}
                 >
                   <span
@@ -205,7 +203,7 @@ export function WorkflowHistoryPage() {
       </div>
 
       {isPaused && (
-        <p className="rounded-md border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="rounded-md border border-warning/30 bg-warning-soft px-4 py-2.5 text-sm text-warning">
           {t('dashboard.card.pausedNotice')}
         </p>
       )}
@@ -214,7 +212,7 @@ export function WorkflowHistoryPage() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+          className="rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"
         >
           {feedback}
         </div>
@@ -223,7 +221,7 @@ export function WorkflowHistoryPage() {
       {actionError && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+          className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
         >
           {actionError}
         </div>
@@ -239,7 +237,7 @@ export function WorkflowHistoryPage() {
       ) : runsQuery.isError ? (
         <div
           role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
         >
           <p className="font-medium">{t('dashboard.history.loadRunsError')}</p>
           <p>{t(dashboardErrorKey(runsQuery.error))}</p>
@@ -282,7 +280,7 @@ export function WorkflowHistoryPage() {
                   aria-label={t('dashboard.history.limitLabel')}
                   value={limit}
                   onChange={event => setLimit(Number(event.target.value))}
-                  className="rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground"
                 >
                   {LIMIT_OPTIONS.map(option => (
                     <option key={option} value={option}>
@@ -320,7 +318,7 @@ export function WorkflowHistoryPage() {
             ) : runDetailQuery.isError ? (
               <div
                 role="alert"
-                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
               >
                 <p className="font-medium">
                   {t('dashboard.history.loadRunDetailError')}

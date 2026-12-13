@@ -77,7 +77,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
         {run.error && (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            className="mt-4 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
           >
             <p className="font-medium">{t('dashboard.history.runError')}</p>
             <p className="mt-1 font-mono text-xs break-words">{run.error}</p>
@@ -208,7 +208,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                   {step.error && (
                     <div
                       role="alert"
-                      className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+                      className="mt-3 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-xs text-destructive"
                     >
                       <p className="font-medium">
                         {t('dashboard.history.stepError')}

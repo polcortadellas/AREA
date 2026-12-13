@@ -96,7 +96,7 @@ export function DeadRunsPage() {
       ) : deadRunsQuery.isError ? (
         <div
           role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
         >
           <p className="font-medium">{t('dashboard.dead.loadError')}</p>
           <p>{t(dashboardErrorKey(deadRunsQuery.error))}</p>
@@ -155,7 +155,7 @@ export function DeadRunsPage() {
             ) : runDetailQuery.isError ? (
               <div
                 role="alert"
-                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
               >
                 <p className="font-medium">
                   {t('dashboard.history.loadRunDetailError')}
@@ -191,7 +191,7 @@ export function DeadRunsPage() {
                 {replayError && (
                   <div
                     role="alert"
-                    className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+                    className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
                   >
                     {replayError}
                   </div>

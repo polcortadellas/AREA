@@ -687,7 +687,7 @@ function WorkflowBuilderForm({
         {showTopErrorBanner && (
           <div
             role="alert"
-            className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
+            className="border-destructive/50 bg-destructive-soft text-destructive rounded-md border p-3 text-sm"
           >
             {serverErrors.bannerKey && (
               <p className="font-medium">{t(serverErrors.bannerKey)}</p>
@@ -705,7 +705,7 @@ function WorkflowBuilderForm({
         {saved && (
           <p
             role="status"
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300"
+            className="rounded-md border border-success/30 bg-success-soft p-3 text-sm font-medium text-success"
           >
             {t('builder.actions.saved')}
           </p>
