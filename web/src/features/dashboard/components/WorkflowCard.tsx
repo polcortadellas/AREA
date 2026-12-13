@@ -5,9 +5,9 @@ import { Link } from 'react-router';
 
 import { UnlinkedServicesWarning } from '@/features/services';
 import { formatDateTime, type WorkflowSummary } from '@area/shared';
-import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
-import { WorkflowStatusBadge } from './StatusBadge';
+import { ToggleSwitch } from '@/shared/ui/toggle-switch';
+import { StatusBadge } from './StatusBadge';
 
 interface WorkflowCardProps {
   workflow: WorkflowSummary;
@@ -49,7 +49,10 @@ export function WorkflowCard({
                 {workflow.name}
               </Link>
             </h2>
-            <WorkflowStatusBadge enabled={workflow.enabled} />
+            <StatusBadge
+              kind="workflow"
+              status={workflow.enabled ? 'active' : 'paused'}
+            />
           </div>
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -76,28 +79,13 @@ export function WorkflowCard({
                 ? t('dashboard.card.pause')
                 : t('dashboard.card.resume')}
           </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={workflow.enabled}
-            aria-label={t('dashboard.card.toggleLabel', {
-              name: workflow.name,
-            })}
-            disabled={isToggling || isDeleting}
-            onClick={() => onToggle(workflow)}
-            className={cn(
-              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-              workflow.enabled ? 'bg-success' : 'bg-muted-foreground/35',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none block size-5 rounded-full bg-white shadow-xs transition-transform',
-                workflow.enabled ? 'translate-x-5' : 'translate-x-0',
-              )}
-            />
-          </button>
+          <ToggleSwitch
+            checked={workflow.enabled}
+            onCheckedChange={() => onToggle(workflow)}
+            label={t('dashboard.card.toggleLabel', { name: workflow.name })}
+            pending={isToggling}
+            disabled={isDeleting}
+          />
         </div>
       </div>
 

@@ -8,7 +8,7 @@ import {
   type Run,
 } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
-import { RunStatusBadge } from './StatusBadge';
+import { StatusBadge } from './StatusBadge';
 
 interface RunListItemProps {
   workflowId: string;
@@ -34,7 +34,7 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <RunStatusBadge status={run.status} />
+          <StatusBadge kind="run" status={run.status} />
           <code className="text-xs text-muted-foreground">
             #{shortId(run.id)}
           </code>

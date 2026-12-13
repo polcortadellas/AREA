@@ -10,7 +10,7 @@ import {
   type Workflow,
   type WorkflowNode,
 } from '@area/shared';
-import { RunStatusBadge, StepStatusBadge } from './StatusBadge';
+import { StatusBadge } from './StatusBadge';
 
 interface RunStepTimelineProps {
   run: RunDetail;
@@ -38,7 +38,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
           <h2 className="text-lg font-semibold">
             {t('dashboard.history.runHeading')}
           </h2>
-          <RunStatusBadge status={run.status} />
+          <StatusBadge kind="run" status={run.status} size="md" />
         </div>
 
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -196,7 +196,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                       </div>
                     </div>
 
-                    <StepStatusBadge status={step.status} />
+                    <StatusBadge kind="step" status={step.status} />
                   </div>
 
                   {step.status === 'SKIPPED' && (

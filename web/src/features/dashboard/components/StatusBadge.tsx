@@ -1,104 +1,87 @@
 import {
-  AlertOctagon,
-  CheckCircle2,
+  CircleCheck,
+  CircleMinus,
+  CirclePause,
+  CircleX,
   Clock,
   Loader2,
-  PauseCircle,
-  SkipForward,
-  XCircle,
+  OctagonX,
+  type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { RunStatus, RunStepStatus } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 
-const badgeBase =
-  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium';
+type WorkflowStatus = 'active' | 'paused';
 
-export function WorkflowStatusBadge({ enabled }: { enabled: boolean }) {
+type StatusBadgeProps = { size?: 'sm' | 'md' } & (
+  | { kind: 'workflow'; status: WorkflowStatus }
+  | { kind: 'run'; status: RunStatus }
+  | { kind: 'step'; status: RunStepStatus }
+);
+
+const SUCCESS = 'border-transparent bg-success-soft text-success';
+
+const STYLES: Record<
+  WorkflowStatus | RunStatus | RunStepStatus,
+  { icon: LucideIcon; tone: string; spin?: boolean }
+> = {
+  active: { icon: CircleCheck, tone: SUCCESS },
+  paused: {
+    icon: CirclePause,
+    tone: 'border-transparent bg-warning-soft text-warning',
+  },
+  PENDING: {
+    icon: Clock,
+    tone: 'border-transparent bg-skipped-soft text-skipped',
+  },
+  RUNNING: {
+    icon: Loader2,
+    tone: 'border-transparent bg-info-soft text-info',
+    spin: true,
+  },
+  SUCCEEDED: { icon: CircleCheck, tone: SUCCESS },
+  FAILED: {
+    icon: CircleX,
+    tone: 'border-transparent bg-destructive-soft text-destructive',
+  },
+  DEAD: {
+    icon: OctagonX,
+    tone: 'border-destructive bg-destructive text-destructive-foreground',
+  },
+  SKIPPED: {
+    icon: CircleMinus,
+    tone: 'border-dashed border-input bg-transparent text-skipped',
+  },
+};
+
+export function StatusBadge({ size = 'sm', ...badge }: StatusBadgeProps) {
   const { t } = useTranslation();
+  const { icon: Icon, tone, spin } = STYLES[badge.status];
+  const label =
+    badge.kind === 'workflow'
+      ? t(`dashboard.status.${badge.status}`)
+      : badge.kind === 'run'
+        ? t(`dashboard.history.runStatus.${badge.status}`)
+        : t(`dashboard.history.stepStatus.${badge.status}`);
 
   return (
     <span
       className={cn(
-        badgeBase,
-        enabled
-          ? 'border-success/30 bg-success-soft text-success'
-          : 'border-warning/30 bg-warning-soft text-warning',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium whitespace-nowrap',
+        size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[13px]',
+        tone,
       )}
     >
-      {enabled ? (
-        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-      ) : (
-        <PauseCircle className="size-3.5" aria-hidden="true" />
-      )}
-      {enabled ? t('dashboard.status.active') : t('dashboard.status.paused')}
-    </span>
-  );
-}
-
-const runStatusClasses: Record<RunStatus, string> = {
-  PENDING: 'border-skipped/30 bg-skipped-soft text-skipped',
-  RUNNING: 'border-info/30 bg-info-soft text-info',
-  SUCCEEDED: 'border-success/30 bg-success-soft text-success',
-  FAILED: 'border-destructive/30 bg-destructive-soft text-destructive',
-  DEAD: 'border-destructive/30 bg-destructive-soft text-destructive',
-};
-
-export function RunStatusBadge({ status }: { status: RunStatus }) {
-  const { t } = useTranslation();
-
-  return (
-    <span className={cn(badgeBase, runStatusClasses[status])}>
-      {status === 'PENDING' && (
-        <Clock className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'RUNNING' && (
-        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-      )}
-      {status === 'SUCCEEDED' && (
-        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'FAILED' && (
-        <XCircle className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'DEAD' && (
-        <AlertOctagon className="size-3.5" aria-hidden="true" />
-      )}
-      {t(`dashboard.history.runStatus.${status}`)}
-    </span>
-  );
-}
-
-const stepStatusClasses: Record<RunStepStatus, string> = {
-  PENDING: 'border-skipped/30 bg-skipped-soft text-skipped',
-  RUNNING: 'border-info/30 bg-info-soft text-info',
-  SUCCEEDED: 'border-success/30 bg-success-soft text-success',
-  FAILED: 'border-destructive/30 bg-destructive-soft text-destructive',
-  SKIPPED: 'border-skipped/30 bg-skipped-soft text-skipped',
-};
-
-export function StepStatusBadge({ status }: { status: RunStepStatus }) {
-  const { t } = useTranslation();
-
-  return (
-    <span className={cn(badgeBase, stepStatusClasses[status])}>
-      {status === 'PENDING' && (
-        <Clock className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'RUNNING' && (
-        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-      )}
-      {status === 'SUCCEEDED' && (
-        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'FAILED' && (
-        <XCircle className="size-3.5" aria-hidden="true" />
-      )}
-      {status === 'SKIPPED' && (
-        <SkipForward className="size-3.5" aria-hidden="true" />
-      )}
-      {t(`dashboard.history.stepStatus.${status}`)}
+      <Icon
+        aria-hidden="true"
+        className={cn(
+          'size-3.5',
+          spin && 'animate-spin [animation-duration:1.2s]',
+        )}
+      />
+      {label}
     </span>
   );
 }

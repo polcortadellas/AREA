@@ -3,11 +3,11 @@ import { ArrowLeft, Pencil, Play, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { ToggleSwitch } from '@/shared/ui/toggle-switch';
 import { RunListItem } from '../components/RunListItem';
 import { RunStepTimeline } from '../components/RunStepTimeline';
-import { WorkflowStatusBadge } from '../components/StatusBadge';
+import { StatusBadge } from '../components/StatusBadge';
 import {
   useToggleWorkflowStatus,
   useTriggerWorkflowAction,
@@ -114,7 +114,12 @@ export function WorkflowHistoryPage() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-semibold">{workflowName}</h1>
-              {summary && <WorkflowStatusBadge enabled={summary.enabled} />}
+              {summary && (
+                <StatusBadge
+                  kind="workflow"
+                  status={summary.enabled ? 'active' : 'paused'}
+                />
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               {t('dashboard.history.subtitle')}
@@ -133,28 +138,14 @@ export function WorkflowHistoryPage() {
                       ? t('dashboard.card.pause')
                       : t('dashboard.card.resume')}
                 </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={summary.enabled}
-                  aria-label={t('dashboard.card.toggleLabel', {
+                <ToggleSwitch
+                  checked={summary.enabled}
+                  onCheckedChange={handleToggle}
+                  label={t('dashboard.card.toggleLabel', {
                     name: summary.name,
                   })}
-                  disabled={toggleMutation.isPending}
-                  onClick={handleToggle}
-                  className={cn(
-                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                    summary.enabled ? 'bg-success' : 'bg-muted-foreground/35',
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none block size-4 rounded-full bg-white shadow-xs transition-transform',
-                      summary.enabled ? 'translate-x-4' : 'translate-x-0',
-                    )}
-                  />
-                </button>
+                  pending={toggleMutation.isPending}
+                />
               </div>
             )}
 
