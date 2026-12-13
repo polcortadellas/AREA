@@ -82,7 +82,7 @@ export function TriggerStepCard({
             id="trigger-service"
             value={selectedService?.name ?? ''}
             onChange={e => onServiceChange(e.target.value)}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
           >
             {availableServices.map(service => (
               <option key={service.name} value={service.name}>
@@ -105,7 +105,7 @@ export function TriggerStepCard({
             id="trigger-action"
             value={selectedAction?.type ?? ''}
             onChange={e => onActionChange(e.target.value)}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
           >
             {(selectedService?.actions ?? []).map(action => (
               <option key={action.type} value={action.type}>

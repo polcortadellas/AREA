@@ -115,7 +115,7 @@ export function ReactionStepCard({
               onChange={e => {
                 if (e.target.value) onMoveTo(e.target.value);
               }}
-              className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-md border px-2 text-xs outline-none focus-visible:ring-[3px]"
+              className="border-input bg-background h-8 rounded-md border px-2 text-xs"
             >
               <option value="">{t('builder.reactions.moveTo')}</option>
               {moveTargets.map(target => (
@@ -159,7 +159,7 @@ export function ReactionStepCard({
             id={serviceSelectId}
             value={selectedService?.name ?? ''}
             onChange={e => onServiceChange(e.target.value)}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
           >
             {availableServices.map(service => (
               <option key={service.name} value={service.name}>
@@ -182,7 +182,7 @@ export function ReactionStepCard({
             id={reactionSelectId}
             value={selectedReaction?.type ?? ''}
             onChange={e => onReactionChange(e.target.value)}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
           >
             {(selectedService?.reactions ?? []).map(node => (
               <option key={node.type} value={node.type}>

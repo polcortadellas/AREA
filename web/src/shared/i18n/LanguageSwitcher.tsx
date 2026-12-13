@@ -18,7 +18,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         id={id}
         value={current}
         onChange={e => void i18n.changeLanguage(e.target.value)}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
       >
         {supportedLanguages.map(lng => (
           <option key={lng} value={lng} lang={lng}>

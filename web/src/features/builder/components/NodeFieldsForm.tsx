@@ -102,7 +102,7 @@ export function NodeFieldsForm({
                       appendKeyToken(stringVal, e.target.value),
                     );
                   }}
-                  className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-md border px-2 text-xs outline-none focus-visible:ring-[3px]"
+                  className="border-input bg-background h-8 rounded-md border px-2 text-xs"
                 >
                   <option value="">{t('builder.keyMap.placeholder')}</option>
                   {upstreamOutputs.map(opt => (
