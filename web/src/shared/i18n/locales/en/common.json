@@ -27,7 +27,7 @@
   },
   "dashboard": {
     "title": "Your workflows",
-    "subtitle": "Monitor, pause, delete, and inspect step-by-step execution history for your automations.",
+    "subtitle": "Automations that run when something happens in your connected services.",
     "newWorkflow": "Create workflow",
     "refresh": "Refresh",
     "loading": "Loading workflows…",
@@ -44,7 +44,8 @@
       "all": "All",
       "active": "Active",
       "paused": "Paused",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "clearSearch": "Clear search"
     },
     "status": {
       "active": "Active",
@@ -69,19 +70,22 @@
       "deleteConfirmTitle": "Delete “{{name}}”?",
       "deleteConfirmDescription": "This permanently deletes the workflow and all of its execution history.",
       "deleteConfirm": "Delete workflow",
-      "deleteCancel": "Cancel"
+      "deleteCancel": "Cancel",
+      "pollingPaused": "Polling paused",
+      "resumeToRun": "Resume to run"
     },
     "empty": {
       "title": "No workflows yet",
-      "description": "Create your first workflow to start automating triggers and reactions.",
-      "filteredTitle": "No matching workflows",
-      "filteredDescription": "Try a different search term or status filter."
+      "description": "Connect a trigger to one or more reactions and AREA runs it for you.",
+      "filteredTitle": "No workflows match your filters",
+      "filteredDescription": "Try another name or show all statuses."
     },
     "feedback": {
       "paused": "“{{name}}” paused. Future runs are stopped.",
       "resumed": "“{{name}}” resumed. Future runs are enabled.",
       "deleted": "“{{name}}” deleted.",
-      "triggered": "Run queued for “{{name}}”."
+      "triggered": "Run queued for “{{name}}”.",
+      "dismiss": "Dismiss message"
     },
     "errors": {
       "loadFailed": "Could not load your workflows.",
@@ -90,7 +94,8 @@
       "unauthorized": "Your session expired. Log in again.",
       "network": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again.",
-      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore."
+      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore.",
+      "loadFailedHint": "Check your connection or the server, then try again."
     },
     "history": {
       "backToDashboard": "Back to dashboard",
@@ -164,6 +169,11 @@
       "replayPending": "Replay started. Waiting for the result…",
       "replaySucceeded": "Replay succeeded: the run finished.",
       "replayFailedAgain": "The replay failed again. Check the step error below."
+    },
+    "dlq": {
+      "text_one": "{{count}} failed run is waiting for you to replay it.",
+      "text_other": "{{count}} failed runs are waiting for you to replay them.",
+      "link": "Review runs"
     }
   },
   "builder": {

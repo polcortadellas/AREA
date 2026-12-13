@@ -27,7 +27,7 @@
   },
   "dashboard": {
     "title": "Tus flujos de trabajo",
-    "subtitle": "Supervisa, pausa, elimina e inspecciona el historial paso a paso de tus automatizaciones.",
+    "subtitle": "Automatizaciones que se ejecutan cuando ocurre algo en tus servicios conectados.",
     "newWorkflow": "Crear flujo de trabajo",
     "refresh": "Actualizar",
     "loading": "Cargando flujos de trabajo…",
@@ -44,7 +44,8 @@
       "all": "Todos",
       "active": "Activos",
       "paused": "Pausados",
-      "clear": "Limpiar filtros"
+      "clear": "Limpiar filtros",
+      "clearSearch": "Borrar búsqueda"
     },
     "status": {
       "active": "Activo",
@@ -69,19 +70,22 @@
       "deleteConfirmTitle": "¿Eliminar «{{name}}»?",
       "deleteConfirmDescription": "Esto elimina permanentemente el flujo de trabajo y todo su historial de ejecución.",
       "deleteConfirm": "Eliminar flujo",
-      "deleteCancel": "Cancelar"
+      "deleteCancel": "Cancelar",
+      "pollingPaused": "Sondeo en pausa",
+      "resumeToRun": "Reanúdalo para ejecutarlo"
     },
     "empty": {
       "title": "Aún no tienes flujos de trabajo",
-      "description": "Crea tu primer flujo de trabajo para empezar a automatizar disparadores y reacciones.",
-      "filteredTitle": "Ningún flujo coincide",
-      "filteredDescription": "Prueba con otro término de búsqueda o filtro de estado."
+      "description": "Conecta un disparador a una o más reacciones y AREA lo ejecuta por ti.",
+      "filteredTitle": "Ningún flujo coincide con tus filtros",
+      "filteredDescription": "Prueba otro nombre o muestra todos los estados."
     },
     "feedback": {
       "paused": "«{{name}}» pausado. Las ejecuciones futuras se han detenido.",
       "resumed": "«{{name}}» reanudado. Las ejecuciones futuras están activas.",
       "deleted": "«{{name}}» eliminado.",
-      "triggered": "Ejecución encolada para «{{name}}»."
+      "triggered": "Ejecución encolada para «{{name}}».",
+      "dismiss": "Cerrar mensaje"
     },
     "errors": {
       "loadFailed": "No se pudieron cargar tus flujos de trabajo.",
@@ -90,7 +94,8 @@
       "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
       "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "unknown": "Algo salió mal. Inténtalo de nuevo.",
-      "notReplayable": "Esta ejecución ya no se puede volver a ejecutar: ya no está muerta ni fallida."
+      "notReplayable": "Esta ejecución ya no se puede volver a ejecutar: ya no está muerta ni fallida.",
+      "loadFailedHint": "Revisa tu conexión o el servidor y vuelve a intentarlo."
     },
     "history": {
       "backToDashboard": "Volver al panel",
@@ -164,6 +169,11 @@
       "replayPending": "Ejecución relanzada. Esperando el resultado…",
       "replaySucceeded": "Ha funcionado: la ejecución ha terminado.",
       "replayFailedAgain": "Ha vuelto a fallar. Revisa el error del paso más abajo."
+    },
+    "dlq": {
+      "text_one": "{{count}} ejecución fallida espera que la vuelvas a ejecutar.",
+      "text_other": "{{count}} ejecuciones fallidas esperan que las vuelvas a ejecutar.",
+      "link": "Revisar ejecuciones"
     }
   },
   "builder": {

@@ -77,12 +77,95 @@ describe('DashboardPage', () => {
     ).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Search workflows'), 'zzz');
-    expect(screen.getByText('No matching workflows')).toBeInTheDocument();
+    expect(
+      screen.getByText('No workflows match your filters'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(
       screen.getByRole('heading', { name: 'Echo counter updates' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the stat buttons and the segmented filter in sync, and clears the search', async () => {
+    const { user } = renderRoute('/');
+    await screen.findByRole('heading', {
+      name: 'Notify Discord on new GitHub issue',
+    });
+    const summary = screen.getByRole('region', { name: 'Workflow summary' });
+    const segmented = screen.getByRole('group', { name: 'Filter workflows' });
+
+    await user.click(within(summary).getByRole('button', { name: /Paused/ }));
+    expect(
+      within(segmented).getByRole('button', { name: 'Paused' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Notify Discord on new GitHub issue',
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(segmented).getByRole('button', { name: 'All' }));
+    expect(
+      within(summary).getByRole('button', { name: /Total/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(summary).getByRole('button', { name: /Paused/ }),
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    const search = screen.getByLabelText('Search workflows');
+    await user.type(search, 'FORUM');
+    expect(
+      screen.queryByRole('heading', { name: 'Echo counter updates' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(search).toHaveValue('');
+    expect(
+      screen.getByRole('heading', { name: 'Echo counter updates' }),
+    ).toBeInTheDocument();
+  });
+
+  it('explains why Run now is disabled on a paused workflow', async () => {
+    renderRoute('/');
+    const heading = await screen.findByRole('heading', {
+      name: 'Echo counter updates',
+    });
+    const card = heading.closest('article')!;
+    const runNow = within(card).getByRole('button', { name: 'Run now' });
+
+    expect(runNow).toBeDisabled();
+    expect(runNow).toHaveAccessibleDescription('Resume to run');
+    expect(within(card).getByText('Polling paused')).toBeInTheDocument();
+  });
+
+  it('lets the user dismiss the feedback banner', async () => {
+    const { user } = renderRoute('/');
+    const heading = await screen.findByRole('heading', {
+      name: 'Notify Discord on new GitHub issue',
+    });
+    const card = heading.closest('article')!;
+    await user.click(within(card).getByRole('button', { name: 'Run now' }));
+
+    expect(
+      await screen.findByText(
+        'Run queued for “Notify Discord on new GitHub issue”.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Dismiss message' }));
+    expect(
+      screen.queryByText(
+        'Run queued for “Notify Discord on new GitHub issue”.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('links to the failed runs when some are waiting for replay', async () => {
+    renderRoute('/');
+    const link = await screen.findByRole('link', { name: 'Review runs' });
+    expect(link).toHaveAttribute('href', '/runs/dead');
+    expect(link.parentElement).toHaveTextContent(
+      /failed runs? (is|are) waiting/,
+    );
   });
 
   it('pauses an active workflow via PATCH, disables running it, and can resume it', async () => {
@@ -109,11 +192,7 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(runBtn).toBeDisabled();
-    expect(
-      within(card).getByText(
-        'Paused — polling is stopped and no future runs will start.',
-      ),
-    ).toBeInTheDocument();
+    expect(within(card).getByText('Polling paused')).toBeInTheDocument();
     expect(
       getMockWorkflows().find(
         wf => wf.name === 'Notify Discord on new GitHub issue',

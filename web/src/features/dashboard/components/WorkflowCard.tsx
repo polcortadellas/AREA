@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { History, Pencil, Play, Trash2 } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { History, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { UnlinkedServicesWarning } from '@/features/services';
 import { formatDateTime, type WorkflowSummary } from '@area/shared';
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDelete } from '@/shared/ui/confirm-delete';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
@@ -32,6 +33,7 @@ export function WorkflowCard({
   onTrigger,
 }: WorkflowCardProps) {
   const { t, i18n } = useTranslation();
+  const hintId = useId();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const [refocusDelete, setRefocusDelete] = useState(false);
@@ -46,16 +48,22 @@ export function WorkflowCard({
 
   const updatedLabel = formatDateTime(workflow.updated_at, i18n.language);
   const createdLabel = formatDateTime(workflow.created_at, i18n.language);
+  const paused = !workflow.enabled;
 
   return (
-    <article className="rounded-lg border bg-card p-5 shadow-xs transition-colors">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <article
+      className={cn(
+        'rounded-lg border px-5 py-[18px] transition-colors',
+        paused ? 'bg-muted' : 'bg-card shadow-xs',
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="truncate text-lg font-semibold">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
               <Link
                 to={`/workflows/${workflow.id}/runs`}
-                className="hover:underline focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="rounded-xs underline-offset-4 hover:underline"
               >
                 {workflow.name}
               </Link>
@@ -66,45 +74,38 @@ export function WorkflowCard({
             />
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
             {updatedLabel && (
               <span>
                 {t('dashboard.card.updatedAt', { date: updatedLabel })}
               </span>
             )}
+            {updatedLabel && createdLabel && <span aria-hidden="true">·</span>}
             {createdLabel && (
               <span>
                 {t('dashboard.card.createdAt', { date: createdLabel })}
               </span>
             )}
-          </div>
+            {paused && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-medium text-warning">
+                  <Pause aria-hidden="true" className="size-3.5" />
+                  {t('dashboard.card.pollingPaused')}
+                </span>
+              </>
+            )}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            {isToggling
-              ? workflow.enabled
-                ? t('dashboard.card.pausing')
-                : t('dashboard.card.resuming')
-              : workflow.enabled
-                ? t('dashboard.card.pause')
-                : t('dashboard.card.resume')}
-          </span>
-          <ToggleSwitch
-            checked={workflow.enabled}
-            onCheckedChange={() => onToggle(workflow)}
-            label={t('dashboard.card.toggleLabel', { name: workflow.name })}
-            pending={isToggling}
-            disabled={isDeleting}
-          />
-        </div>
+        <ToggleSwitch
+          checked={workflow.enabled}
+          onCheckedChange={() => onToggle(workflow)}
+          label={t('dashboard.card.toggleLabel', { name: workflow.name })}
+          pending={isToggling}
+          disabled={isDeleting}
+        />
       </div>
-
-      {!workflow.enabled && (
-        <p className="mt-3 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
-          {t('dashboard.card.pausedNotice')}
-        </p>
-      )}
 
       <UnlinkedServicesWarning
         variant="compact"
@@ -125,11 +126,11 @@ export function WorkflowCard({
             type="button"
             variant="outline"
             size="sm"
-            disabled={!workflow.enabled || isTriggering || isDeleting}
+            disabled={paused || isTriggering || isDeleting}
+            aria-busy={isTriggering || undefined}
+            aria-describedby={paused ? hintId : undefined}
             title={
-              !workflow.enabled
-                ? t('dashboard.card.runNowDisabledPaused')
-                : undefined
+              paused ? t('dashboard.card.runNowDisabledPaused') : undefined
             }
             onClick={() => onTrigger(workflow)}
           >
@@ -138,6 +139,11 @@ export function WorkflowCard({
               ? t('dashboard.card.running')
               : t('dashboard.card.runNow')}
           </Button>
+          {paused && (
+            <span id={hintId} className="text-xs text-muted-foreground">
+              {t('dashboard.card.resumeToRun')}
+            </span>
+          )}
 
           <Button variant="ghost" size="sm" asChild>
             <Link to={`/workflows/${workflow.id}/edit`}>

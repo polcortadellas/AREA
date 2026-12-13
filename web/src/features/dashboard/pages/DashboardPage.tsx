@@ -1,5 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Plus, RefreshCw, Search } from 'lucide-react';
+import {
+  ChevronRight,
+  CircleCheck,
+  CircleX,
+  Loader2,
+  OctagonX,
+  Plus,
+  RefreshCw,
+  Search,
+  SearchX,
+  TriangleAlert,
+  Workflow,
+  X,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -9,7 +22,9 @@ import {
   type WorkflowStatusFilter,
   type WorkflowSummary,
 } from '@area/shared';
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { WorkflowCard } from '../components/WorkflowCard';
@@ -20,6 +35,7 @@ import {
   useUnlinkedServicesByWorkflow,
   useWorkflowsList,
 } from '../hooks/useWorkflowDashboard';
+import { useDeadRuns } from '../hooks/useWorkflowHistory';
 import { dashboardErrorKey } from '../lib/errors';
 
 export function DashboardPage() {
@@ -36,6 +52,7 @@ export function DashboardPage() {
   const toggleMutation = useToggleWorkflowStatus();
   const deleteMutation = useDeleteWorkflowAction();
   const triggerMutation = useTriggerWorkflowAction();
+  const deadRunsQuery = useDeadRuns(false);
 
   const workflows = useMemo(
     () => workflowsQuery.data ?? [],
@@ -128,12 +145,41 @@ export function DashboardPage() {
   };
 
   const hasFilters = filter !== 'all' || search.trim() !== '';
+  const deadCount = deadRunsQuery.data?.length ?? 0;
+  const ready = !workflowsQuery.isLoading && !workflowsQuery.isError;
+  const clearFilters = () => {
+    setFilter('all');
+    setSearch('');
+  };
+
+  const STAT_OPTIONS = [
+    {
+      key: 'all',
+      label: t('dashboard.stats.total'),
+      value: stats.total,
+      dot: 'bg-primary',
+    },
+    {
+      key: 'active',
+      label: t('dashboard.stats.active'),
+      value: stats.active,
+      dot: 'bg-success',
+    },
+    {
+      key: 'paused',
+      label: t('dashboard.stats.paused'),
+      value: stats.paused,
+      dot: 'bg-warning',
+    },
+  ] as const;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">{t('dashboard.title')}</h1>
+          <h1 className="text-[28px] leading-9 font-semibold tracking-tight">
+            {t('dashboard.title')}
+          </h1>
           <p className="text-sm text-muted-foreground">
             {t('dashboard.subtitle')}
           </p>
@@ -143,10 +189,11 @@ export function DashboardPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            aria-busy={workflowsQuery.isFetching || undefined}
             disabled={workflowsQuery.isFetching}
             onClick={() => {
               void workflowsQuery.refetch();
+              void deadRunsQuery.refetch();
               refetchUnlinked();
             }}
           >
@@ -156,7 +203,7 @@ export function DashboardPage() {
             />
             {t('dashboard.refresh')}
           </Button>
-          <Button asChild size="sm">
+          <Button asChild>
             <Link to="/workflows/new">
               <Plus aria-hidden="true" />
               {t('dashboard.newWorkflow')}
@@ -165,159 +212,205 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {!workflowsQuery.isLoading && !workflowsQuery.isError && (
+      {deadCount > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-destructive/30 bg-destructive-soft px-4 py-2.5 text-sm">
+          <OctagonX
+            aria-hidden="true"
+            className="size-4 shrink-0 text-destructive"
+          />
+          <p className="min-w-0 flex-1 text-foreground">
+            {t('dashboard.dlq.text', { count: deadCount })}
+          </p>
+          <Link
+            to="/runs/dead"
+            className="inline-flex items-center gap-0.5 font-medium text-destructive underline-offset-4 hover:underline"
+          >
+            {t('dashboard.dlq.link')}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+      )}
+
+      {ready && (
         <section aria-label={t('dashboard.stats.summary')}>
-          <dl className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs font-medium text-muted-foreground">
-                {t('dashboard.stats.total')}
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {stats.total}
-              </dd>
-            </div>
-            <div className="rounded-lg border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs font-medium text-muted-foreground">
-                {t('dashboard.stats.active')}
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-                {stats.active}
-              </dd>
-            </div>
-            <div className="rounded-lg border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs font-medium text-muted-foreground">
-                {t('dashboard.stats.paused')}
-              </dt>
-              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
-                {stats.paused}
-              </dd>
-            </div>
-          </dl>
+          <div className="grid grid-cols-3 gap-3">
+            {STAT_OPTIONS.map(option => {
+              const selected = filter === option.key;
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFilter(option.key)}
+                  className={cn(
+                    'rounded-lg border bg-card px-4 py-3 text-left transition-colors hover:bg-muted',
+                    selected && 'border-2 border-primary px-[15px] py-[11px]',
+                  )}
+                >
+                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span
+                      aria-hidden="true"
+                      className={cn('size-2 rounded-full', option.dot)}
+                    />
+                    {option.label}
+                  </span>
+                  <span className="mt-1 block text-2xl font-semibold tabular-nums">
+                    {option.value}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
       )}
 
       {feedback && (
         <div
           role="status"
-          aria-live="polite"
-          className="rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"
+          className="flex items-start gap-3 rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm"
         >
-          {feedback}
+          <CircleCheck
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-success"
+          />
+          <p className="min-w-0 flex-1 text-foreground">{feedback}</p>
+          <button
+            type="button"
+            aria-label={t('dashboard.feedback.dismiss')}
+            title={t('dashboard.feedback.dismiss')}
+            onClick={() => setFeedback(null)}
+            className="-my-1 -mr-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-success/10 hover:text-foreground"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
         </div>
       )}
 
       {actionError && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
+          className="flex items-start gap-3 rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
         >
-          {actionError}
+          <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <p>{actionError}</p>
         </div>
       )}
 
-      {!workflowsQuery.isLoading &&
-        !workflowsQuery.isError &&
-        workflows.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
-              <Label htmlFor="workflow-search" className="sr-only">
-                {t('dashboard.filters.searchLabel')}
-              </Label>
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                id="workflow-search"
-                type="search"
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-                placeholder={t('dashboard.filters.searchPlaceholder')}
-                className="pl-9"
-              />
-            </div>
-
-            <div
-              role="group"
-              aria-label={t('dashboard.filters.label')}
-              className="flex items-center gap-1.5"
-            >
-              {(['all', 'active', 'paused'] as const).map(option => (
-                <Button
-                  key={option}
-                  type="button"
-                  size="sm"
-                  variant={filter === option ? 'default' : 'outline'}
-                  aria-pressed={filter === option}
-                  onClick={() => setFilter(option)}
-                >
-                  {t(`dashboard.filters.${option}`)}
-                </Button>
-              ))}
-            </div>
+      {ready && workflows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
+            <Label htmlFor="workflow-search" className="sr-only">
+              {t('dashboard.filters.searchLabel')}
+            </Label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="workflow-search"
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Escape') setSearch('');
+              }}
+              placeholder={t('dashboard.filters.searchPlaceholder')}
+              className="pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search !== '' && (
+              <button
+                type="button"
+                aria-label={t('dashboard.filters.clearSearch')}
+                title={t('dashboard.filters.clearSearch')}
+                onClick={() => setSearch('')}
+                className="absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
           </div>
-        )}
+
+          <div
+            role="group"
+            aria-label={t('dashboard.filters.label')}
+            className="inline-flex flex-wrap items-center gap-0.5 rounded-md border bg-muted p-0.5"
+          >
+            {(['all', 'active', 'paused'] as const).map(option => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={filter === option}
+                onClick={() => setFilter(option)}
+                className={cn(
+                  'h-[34px] rounded-[6px] px-3.5 text-sm font-medium transition-colors',
+                  filter === option
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t(`dashboard.filters.${option}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {workflowsQuery.isLoading ? (
         <p
           role="status"
-          className="rounded-lg border p-8 text-center text-sm text-muted-foreground"
+          className="flex items-center justify-center gap-2 rounded-lg border p-8 text-sm text-muted-foreground"
         >
+          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
           {t('dashboard.loading')}
         </p>
       ) : workflowsQuery.isError ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
-        >
-          <p className="font-medium">{t('dashboard.errors.loadFailed')}</p>
-          <p>{t(dashboardErrorKey(workflowsQuery.error))}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void workflowsQuery.refetch()}
-          >
-            {t('dashboard.errors.retry')}
-          </Button>
+        <div role="alert">
+          <EmptyState
+            icon={TriangleAlert}
+            tone="danger"
+            title={t('dashboard.errors.loadFailed')}
+            text={t(dashboardErrorKey(workflowsQuery.error))}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void workflowsQuery.refetch()}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t('dashboard.errors.retry')}
+              </Button>
+            }
+          />
         </div>
       ) : workflows.length === 0 ? (
-        <div className="space-y-3 rounded-lg border border-dashed p-10 text-center">
-          <p className="text-base font-medium">{t('dashboard.empty.title')}</p>
-          <p className="text-sm text-muted-foreground">
-            {t('dashboard.empty.description')}
-          </p>
-          <Button asChild size="sm">
-            <Link to="/workflows/new">
-              <Plus aria-hidden="true" />
-              {t('dashboard.newWorkflow')}
-            </Link>
-          </Button>
-        </div>
-      ) : filteredWorkflows.length === 0 ? (
-        <div className="space-y-3 rounded-lg border border-dashed p-10 text-center">
-          <p className="text-base font-medium">
-            {t('dashboard.empty.filteredTitle')}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t('dashboard.empty.filteredDescription')}
-          </p>
-          {hasFilters && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setFilter('all');
-                setSearch('');
-              }}
-            >
-              {t('dashboard.filters.clear')}
+        <EmptyState
+          icon={Workflow}
+          title={t('dashboard.empty.title')}
+          text={t('dashboard.empty.description')}
+          action={
+            <Button asChild>
+              <Link to="/workflows/new">
+                <Plus aria-hidden="true" />
+                {t('dashboard.newWorkflow')}
+              </Link>
             </Button>
-          )}
-        </div>
+          }
+        />
+      ) : filteredWorkflows.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={t('dashboard.empty.filteredTitle')}
+          text={t('dashboard.empty.filteredDescription')}
+          action={
+            hasFilters && (
+              <Button type="button" variant="outline" onClick={clearFilters}>
+                {t('dashboard.filters.clear')}
+              </Button>
+            )
+          }
+        />
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {filteredWorkflows.map(workflow => (
             <li key={workflow.id}>
               <WorkflowCard
