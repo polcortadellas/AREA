@@ -291,13 +291,29 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
 
     await openWorkflowDetail();
 
+    // Recent runs is the default tab; the steps sit behind the second one.
+    expect(
+      await screen.findByRole('tab', { name: 'Recent runs' }),
+    ).toBeSelected();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Workflow steps' }));
+
     expect(
       await screen.findByTestId('workflow-step-issue_trigger'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('github · new_issue')).toBeOnTheScreen();
-    expect(screen.getAllByText('discord · send_message').length).toBe(2);
+    expect(screen.getByText('GitHub · New issue')).toBeOnTheScreen();
+    expect(screen.getAllByText('Discord · Send message').length).toBe(2);
     expect(screen.getByText('True branch')).toBeOnTheScreen();
     expect(screen.getByText('False branch')).toBeOnTheScreen();
+    expect(screen.getByText('Edit steps from the web app.')).toBeOnTheScreen();
+
+    // Configuration starts collapsed.
+    expect(screen.queryByText('area/app')).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByTestId('workflow-step-config-issue_trigger-toggle'),
+    );
+    expect(screen.getByText('area/app')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Recent runs' }));
 
     // Tap the succeeded run to inspect its ordered per-step timeline.
     await fireEvent.press(await screen.findByTestId(`run-row-${RUN_OK_ID}`));

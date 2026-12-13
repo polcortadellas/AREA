@@ -170,7 +170,8 @@
     "branch": {
       "true": "Rama verdadera",
       "false": "Rama falsa"
-    }
+    },
+    "editOnWeb": "Edita los pasos desde la aplicación web."
   },
   "settings": {
     "title": "Ajustes",

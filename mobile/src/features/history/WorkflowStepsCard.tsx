@@ -1,24 +1,37 @@
 import {
   findNodeDefinition,
+  nodeTitle,
   orderWorkflowNodes,
   type About,
   type Workflow,
 } from '@area/shared';
+import { Info } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '../../components/Badge';
-import { Body, Heading } from '../../components/Typography';
-import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
+import { Collapsible } from '../../components/Collapsible';
+import { ConditionBadge, ServiceBadge } from '../../components/ServiceBadge';
+import { Body } from '../../components/Typography';
+import {
+  fontFamily,
+  fontSize,
+  radius,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 
 type WorkflowStepsCardProps = {
   workflow: Workflow;
   about?: About;
 };
 
+const formatValue = (value: unknown) =>
+  typeof value === 'string' ? value : JSON.stringify(value);
+
 /**
- * Read-only visualizer of a workflow's trigger, conditions, and reactions,
- * dynamically enriched with service and node metadata from `/about.json`.
+ * Read-only step cards for a workflow's trigger, conditions and reactions,
+ * named from `/about.json`.
  */
 export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
   const { t } = useTranslation();
@@ -27,13 +40,13 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
 
   return (
     <View style={styles.section} testID="workflow-steps">
-      <Heading>{t('history.stepsHeading')}</Heading>
       {ordered.length === 0 ? (
         <Body muted>{t('history.emptySteps')}</Body>
       ) : (
         <View accessibilityRole="list" style={styles.list}>
           {ordered.map(({ node, branch }, index) => {
             const match = findNodeDefinition(about, node);
+            const title = nodeTitle(about, node);
             const configEntries = Object.entries(node.config ?? {});
 
             return (
@@ -55,97 +68,112 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                   />
                   <Badge
                     label={t(`history.nodeKind.${node.kind}`)}
-                    tone={
-                      node.kind === 'trigger'
-                        ? 'info'
-                        : node.kind === 'condition'
-                          ? 'warning'
-                          : 'success'
-                    }
+                    tone={node.kind === 'condition' ? 'muted' : 'info'}
                   />
                   {branch ? (
                     <Badge
                       label={t(`history.branch.${branch}`)}
-                      tone={branch === 'true' ? 'success' : 'muted'}
+                      tone={branch === 'true' ? 'success' : 'danger'}
                     />
                   ) : null}
                 </View>
 
-                <View style={styles.titleBlock}>
-                  {match ? (
-                    <Text style={[styles.serviceLabel, { color: colors.text }]}>
-                      {match.service.name} · {match.nodeDef.name}
-                    </Text>
+                <View style={styles.titleRow}>
+                  {title.service ? (
+                    <ServiceBadge service={title.service} />
+                  ) : node.kind === 'condition' ? (
+                    <ConditionBadge />
                   ) : null}
-                  <Text style={[styles.nodeId, { color: colors.text }]}>
-                    {node.id}
-                    {node.type && node.type !== node.id
-                      ? ` (${node.type})`
-                      : ''}
-                  </Text>
-                  {match?.nodeDef.description ? (
-                    <Text style={[styles.meta, { color: colors.textMuted }]}>
-                      {match.nodeDef.description}
+                  <View style={styles.titleText}>
+                    {title.service ? (
+                      <Text style={[styles.title, { color: colors.text }]}>
+                        {title.title}
+                      </Text>
+                    ) : null}
+                    <Text style={[styles.nodeId, { color: colors.textMuted }]}>
+                      {node.id}
                     </Text>
-                  ) : null}
+                  </View>
                 </View>
 
-                {configEntries.length > 0 ? (
-                  <View
-                    style={[
-                      styles.configBox,
-                      {
-                        backgroundColor: colors.surfaceMuted,
-                        borderColor: colors.cardBorder,
-                      },
-                    ]}
+                {match?.nodeDef.description ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.meta, { color: colors.textMuted }]}
                   >
-                    <Text style={[styles.configTitle, { color: colors.text }]}>
-                      {t('history.configHeading')}
-                    </Text>
+                    {match.nodeDef.description}
+                  </Text>
+                ) : null}
+
+                {configEntries.length > 0 ? (
+                  <Collapsible
+                    testID={`workflow-step-config-${node.id}`}
+                    title={t('history.configHeading')}
+                    meta={t('common.fieldCount', {
+                      count: configEntries.length,
+                    })}
+                  >
                     {configEntries.map(([key, value]) => (
-                      <Text
-                        key={key}
-                        style={[styles.configRow, { color: colors.textMuted }]}
-                      >
-                        {key}: {String(value)}
-                      </Text>
+                      <View key={key} style={styles.configRow}>
+                        <Text
+                          style={[
+                            styles.configKey,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          {key}
+                        </Text>
+                        <Text
+                          selectable
+                          style={[styles.configValue, { color: colors.text }]}
+                        >
+                          {formatValue(value)}
+                        </Text>
+                      </View>
                     ))}
-                  </View>
+                  </Collapsible>
                 ) : null}
               </View>
             );
           })}
         </View>
       )}
+
+      <View style={styles.footer}>
+        <Info size={16} color={colors.textMuted} />
+        <Text
+          style={[styles.meta, styles.footerText, { color: colors.textMuted }]}
+        >
+          {t('history.editOnWeb')}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
-  list: { gap: spacing.sm },
+  section: { gap: spacing.sm + 4 },
+  list: { gap: spacing.sm + 4 },
   card: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radius.xl,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  titleBlock: { gap: spacing.xs },
-  serviceLabel: {
-    fontSize: fontSize.body,
-    fontFamily: fontFamily.semibold,
-    textTransform: 'capitalize',
-  },
-  nodeId: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  titleText: { flex: 1, gap: 2 },
+  title: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  nodeId: { fontSize: fontSize.caption, fontFamily: fontFamily.mono },
   meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
-  configBox: {
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: spacing.sm,
-    gap: spacing.xs,
+  configRow: { gap: 2 },
+  configKey: { fontSize: fontSize.caption, fontFamily: fontFamily.medium },
+  configValue: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
   },
-  configTitle: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
-  configRow: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  footerText: { flex: 1 },
 });

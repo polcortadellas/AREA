@@ -170,7 +170,8 @@
     "branch": {
       "true": "True branch",
       "false": "False branch"
-    }
+    },
+    "editOnWeb": "Edit steps from the web app."
   },
   "settings": {
     "title": "Settings",
