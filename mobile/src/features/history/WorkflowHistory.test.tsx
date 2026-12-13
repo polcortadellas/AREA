@@ -331,7 +331,28 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
     ).toBeOnTheScreen();
     expect(
       within(screen.getByTestId('run-step-other_step')).getByText(
-        'Skipped because this branch was not taken or an earlier step failed.',
+        'Skipped: branch not taken',
+      ),
+    ).toBeOnTheScreen();
+
+    // Summary: selectable full run ID, timing grid and collapsed payload.
+    expect(screen.getByTestId('run-detail-id')).toHaveTextContent(RUN_OK_ID);
+    expect(screen.getByTestId('run-detail-id').props.selectable).toBe(true);
+    for (const label of ['Queued', 'Started', 'Finished', 'Duration']) {
+      expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
+    }
+    const payload = screen.getByRole('button', {
+      name: 'Trigger payload, 2 fields',
+    });
+    expect(payload).not.toBeExpanded();
+    await fireEvent.press(payload);
+    expect(payload).toBeExpanded();
+    expect(screen.getByText(/"title": "Fix OAuth redirect"/)).toBeOnTheScreen();
+
+    // The condition says which branch it took.
+    expect(
+      within(screen.getByTestId('run-step-is_bug')).getByText(
+        'Routed to the True branch',
       ),
     ).toBeOnTheScreen();
   });

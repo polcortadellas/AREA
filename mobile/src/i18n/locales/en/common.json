@@ -147,7 +147,6 @@
     "output": "Output",
     "noOutput": "No output recorded.",
     "stepError": "Step error",
-    "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
     "runStatus": {
       "PENDING": "Pending",
       "RUNNING": "Running",
@@ -171,7 +170,11 @@
       "true": "True branch",
       "false": "False branch"
     },
-    "editOnWeb": "Edit steps from the web app."
+    "editOnWeb": "Edit steps from the web app.",
+    "routedTrue": "Routed to the True branch",
+    "routedFalse": "Routed to the False branch",
+    "skippedBranch": "Skipped: branch not taken",
+    "skippedFailed": "Skipped: an earlier step failed"
   },
   "settings": {
     "title": "Settings",

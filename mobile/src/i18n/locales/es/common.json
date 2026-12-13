@@ -147,7 +147,6 @@
     "output": "Salida",
     "noOutput": "Sin salida registrada.",
     "stepError": "Error del paso",
-    "skippedNotice": "Omitido porque esta rama no se tomó o un paso anterior falló.",
     "runStatus": {
       "PENDING": "Pendiente",
       "RUNNING": "En ejecución",
@@ -171,7 +170,11 @@
       "true": "Rama verdadera",
       "false": "Rama falsa"
     },
-    "editOnWeb": "Edita los pasos desde la aplicación web."
+    "editOnWeb": "Edita los pasos desde la aplicación web.",
+    "routedTrue": "Enviado a la rama verdadera",
+    "routedFalse": "Enviado a la rama falsa",
+    "skippedBranch": "Omitido: rama no tomada",
+    "skippedFailed": "Omitido: un paso anterior falló"
   },
   "settings": {
     "title": "Ajustes",

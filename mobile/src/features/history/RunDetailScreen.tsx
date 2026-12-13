@@ -1,25 +1,44 @@
 import {
-  findNodeDefinition,
   formatDateTime,
   formatDuration,
-  formatJson,
   hasRecordEntries,
+  nodeTitle,
   orderRunSteps,
+  orderWorkflowNodes,
+  type RunStep,
+  type RunStepStatus,
   type WorkflowNode,
 } from '@area/shared';
+import {
+  Check,
+  CircleMinus,
+  Clock,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage } from '../../api';
 import { Badge } from '../../components/Badge';
+import { JsonBlock } from '../../components/Collapsible';
+import { ConditionBadge, ServiceBadge } from '../../components/ServiceBadge';
+import { Spinner } from '../../components/Spinner';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
 import { StatusBadge } from '../../components/StatusBadge';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
-import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  radius,
+  spacing,
+  useTheme,
+  type Colors,
+} from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
@@ -88,12 +107,33 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const nodeIndex = new Map<string, WorkflowNode>(
     (wf?.nodes ?? []).map(node => [node.id, node]),
   );
+  const branches = new Map<string, 'true' | 'false'>();
+  if (wf) {
+    for (const { node, branch } of orderWorkflowNodes(wf.nodes, wf.edges)) {
+      if (branch) branches.set(node.id, branch);
+    }
+  }
   const orderedSteps = orderRunSteps(detail.steps, wf);
+  const anyFailed = detail.steps.some(step => step.status === 'FAILED');
 
-  const created = formatDateTime(detail.created_at, i18n.language);
-  const started = formatDateTime(detail.started_at, i18n.language);
-  const finished = formatDateTime(detail.finished_at, i18n.language);
-  const duration = formatDuration(detail.started_at, detail.finished_at);
+  const timings = [
+    [t('history.createdAt'), formatDateTime(detail.created_at, i18n.language)],
+    [t('history.startedAt'), formatDateTime(detail.started_at, i18n.language)],
+    [
+      t('history.finishedAt'),
+      formatDateTime(detail.finished_at, i18n.language),
+    ],
+    [
+      t('history.duration'),
+      formatDuration(detail.started_at, detail.finished_at),
+    ],
+  ] as const;
+
+  const routedNote = (step: RunStep) => {
+    const result = (step.output as { result?: unknown } | null)?.result;
+    if (typeof result !== 'boolean') return null;
+    return t(result ? 'history.routedTrue' : 'history.routedFalse');
+  };
 
   return (
     <Screen
@@ -119,12 +159,44 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
 
         <Body muted>{workflowName}</Body>
 
-        <View style={styles.metaGrid}>
-          <MetaLine label={t('history.runId')} value={detail.id} mono />
-          <MetaLine label={t('history.createdAt')} value={created ?? na} />
-          <MetaLine label={t('history.startedAt')} value={started ?? na} />
-          <MetaLine label={t('history.finishedAt')} value={finished ?? na} />
-          <MetaLine label={t('history.duration')} value={duration ?? na} />
+        <View style={styles.runIdBlock}>
+          <Text style={[styles.label, { color: colors.textMuted }]}>
+            {t('history.runId')}
+          </Text>
+          <Text
+            testID="run-detail-id"
+            selectable
+            style={[styles.mono, { color: colors.text }]}
+          >
+            {detail.id}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.timingGrid,
+            {
+              backgroundColor: colors.cardBorder,
+              borderColor: colors.cardBorder,
+            },
+          ]}
+        >
+          {timings.map(([label, value]) => (
+            <View
+              key={label}
+              style={[
+                styles.timingCell,
+                { backgroundColor: colors.surfaceMuted },
+              ]}
+            >
+              <Text style={[styles.label, { color: colors.textMuted }]}>
+                {label}
+              </Text>
+              <Text style={[styles.timingValue, { color: colors.text }]}>
+                {value ?? na}
+              </Text>
+            </View>
+          ))}
         </View>
 
         {detail.error ? (
@@ -135,33 +207,16 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
           />
         ) : null}
 
-        <View style={styles.subSection}>
-          <Text style={[styles.subHeading, { color: colors.text }]}>
-            {t('history.triggerPayload')}
-          </Text>
-          {hasRecordEntries(detail.trigger_payload) ? (
-            <View
-              style={[
-                styles.codeBox,
-                {
-                  backgroundColor: colors.surfaceMuted,
-                  borderColor: colors.cardBorder,
-                },
-              ]}
-            >
-              <Text
-                selectable
-                style={[styles.codeText, { color: colors.text }]}
-              >
-                {formatJson(detail.trigger_payload)}
-              </Text>
-            </View>
-          ) : (
-            <Text style={[styles.meta, { color: colors.textMuted }]}>
-              {t('history.emptyPayload')}
-            </Text>
-          )}
-        </View>
+        <JsonBlock
+          testID="run-detail-payload"
+          title={t('history.triggerPayload')}
+          data={
+            hasRecordEntries(detail.trigger_payload)
+              ? detail.trigger_payload
+              : null
+          }
+          emptyText={t('history.emptyPayload')}
+        />
       </View>
 
       <View style={styles.section}>
@@ -182,11 +237,15 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
             accessibilityRole="list"
             style={styles.stepsList}
           >
+            <View
+              style={[styles.spine, { backgroundColor: colors.cardBorder }]}
+            />
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
-              const nodeMatch = nodeMeta
-                ? findNodeDefinition(aboutData, nodeMeta)
-                : undefined;
+              const title = nodeMeta ? nodeTitle(aboutData, nodeMeta) : null;
+              const branch = branches.get(step.node_id);
+              const skipped = step.status === 'SKIPPED';
+              const failed = step.status === 'FAILED';
               const stepStarted = formatDateTime(
                 step.started_at,
                 i18n.language,
@@ -203,125 +262,160 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                 step.next_retry_at,
                 i18n.language,
               );
-              const hasOutput =
-                step.output !== null && step.output !== undefined;
+              const routed =
+                nodeMeta?.kind === 'condition' ? routedNote(step) : null;
 
               return (
-                <View
-                  key={step.node_id}
-                  testID={`run-step-${step.node_id}`}
-                  style={[
-                    styles.stepCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.cardBorder,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowBetween}>
-                    <View style={styles.badges}>
-                      <Badge
-                        label={t('history.stepNumber', { index: index + 1 })}
-                        tone="muted"
-                      />
-                      {nodeMeta ? (
+                <View key={step.node_id} style={styles.stepRow}>
+                  <StepNode status={step.status} colors={colors} />
+                  <View
+                    testID={`run-step-${step.node_id}`}
+                    style={[
+                      styles.stepCard,
+                      skipped
+                        ? [styles.skippedCard, { borderColor: colors.border }]
+                        : {
+                            backgroundColor: colors.surface,
+                            borderColor: failed
+                              ? colors.danger
+                              : colors.cardBorder,
+                          },
+                    ]}
+                  >
+                    <View style={styles.rowBetween}>
+                      <View style={styles.badges}>
                         <Badge
-                          label={t(`history.nodeKind.${nodeMeta.kind}`)}
-                          tone="info"
+                          label={t('history.stepNumber', { index: index + 1 })}
+                          tone="muted"
                         />
-                      ) : null}
+                        {nodeMeta ? (
+                          <Badge
+                            label={t(`history.nodeKind.${nodeMeta.kind}`)}
+                            tone={
+                              nodeMeta.kind === 'condition' ? 'muted' : 'info'
+                            }
+                          />
+                        ) : null}
+                        {branch ? (
+                          <Badge
+                            label={t(`history.branch.${branch}`)}
+                            tone={branch === 'true' ? 'success' : 'danger'}
+                          />
+                        ) : null}
+                      </View>
+                      <StatusBadge
+                        testID={`run-step-status-${step.node_id}`}
+                        kind="step"
+                        status={step.status}
+                      />
                     </View>
-                    <StatusBadge
-                      testID={`run-step-status-${step.node_id}`}
-                      kind="step"
-                      status={step.status}
-                    />
-                  </View>
 
-                  <View style={styles.stepTitleBlock}>
-                    {nodeMatch ? (
+                    <View style={styles.titleRow}>
+                      {title?.service ? (
+                        <ServiceBadge service={title.service} />
+                      ) : nodeMeta?.kind === 'condition' ? (
+                        <ConditionBadge />
+                      ) : null}
+                      <View style={styles.titleText}>
+                        {title?.service ? (
+                          <Text
+                            style={[
+                              styles.serviceLabel,
+                              { color: colors.text },
+                            ]}
+                          >
+                            {title.title}
+                          </Text>
+                        ) : null}
+                        <Text
+                          style={[
+                            styles.stepNodeId,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          {step.node_id}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.metaRow}>
                       <Text
-                        style={[styles.serviceLabel, { color: colors.text }]}
-                      >
-                        {nodeMatch.service.name} · {nodeMatch.nodeDef.name}
-                      </Text>
-                    ) : null}
-                    <Text style={[styles.stepNodeId, { color: colors.text }]}>
-                      {step.node_id}
-                      {nodeMeta && nodeMeta.type !== step.node_id
-                        ? ` (${nodeMeta.type})`
-                        : ''}
-                    </Text>
-                  </View>
-
-                  <View style={styles.metaGrid}>
-                    <Text style={[styles.meta, { color: colors.textMuted }]}>
-                      {step.attempt > 0
-                        ? t('history.attempt', { count: step.attempt })
-                        : t('history.notExecuted')}
-                    </Text>
-                    {nextRetry ? (
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('history.nextRetryAt')}: {nextRetry}
-                      </Text>
-                    ) : null}
-                    {stepStarted ? (
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('history.startedAt')}: {stepStarted}
-                      </Text>
-                    ) : null}
-                    {stepFinished ? (
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('history.finishedAt')}: {stepFinished}
-                      </Text>
-                    ) : null}
-                    {stepDuration ? (
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('history.duration')}: {stepDuration}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  {step.status === 'SKIPPED' ? (
-                    <Text style={[styles.meta, { color: colors.textMuted }]}>
-                      {t('history.skippedNotice')}
-                    </Text>
-                  ) : null}
-
-                  {step.error ? (
-                    <StatusMessage
-                      testID={`run-step-error-${step.node_id}`}
-                      tone="error"
-                      message={`${t('history.stepError')}: ${step.error}`}
-                    />
-                  ) : null}
-
-                  <View style={styles.subSection}>
-                    <Text style={[styles.subHeading, { color: colors.text }]}>
-                      {t('history.output')}
-                    </Text>
-                    {hasOutput ? (
-                      <View
                         style={[
-                          styles.codeBox,
+                          styles.meta,
                           {
-                            backgroundColor: colors.surfaceMuted,
-                            borderColor: colors.cardBorder,
+                            color:
+                              failed && detail.status === 'DEAD'
+                                ? colors.danger
+                                : colors.textMuted,
                           },
                         ]}
                       >
-                        <Text
-                          selectable
-                          style={[styles.codeText, { color: colors.text }]}
-                        >
-                          {formatJson(step.output)}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {t('history.noOutput')}
+                        {step.attempt > 0
+                          ? t('history.attempt', { count: step.attempt })
+                          : t('history.notExecuted')}
                       </Text>
-                    )}
+                      {nextRetry ? (
+                        <Text
+                          style={[styles.meta, { color: colors.textMuted }]}
+                        >
+                          {t('history.nextRetryAt')}: {nextRetry}
+                        </Text>
+                      ) : null}
+                      {stepStarted ? (
+                        <Text
+                          style={[styles.meta, { color: colors.textMuted }]}
+                        >
+                          {t('history.startedAt')}: {stepStarted}
+                        </Text>
+                      ) : null}
+                      {stepFinished ? (
+                        <Text
+                          style={[styles.meta, { color: colors.textMuted }]}
+                        >
+                          {t('history.finishedAt')}: {stepFinished}
+                        </Text>
+                      ) : null}
+                      {stepDuration ? (
+                        <Text
+                          style={[styles.meta, { color: colors.textMuted }]}
+                        >
+                          {t('history.duration')}: {stepDuration}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    {routed ? (
+                      <Text style={[styles.note, { color: colors.text }]}>
+                        {routed}
+                      </Text>
+                    ) : null}
+
+                    {skipped ? (
+                      <Text style={[styles.note, { color: colors.textMuted }]}>
+                        {t(
+                          anyFailed
+                            ? 'history.skippedFailed'
+                            : 'history.skippedBranch',
+                        )}
+                      </Text>
+                    ) : null}
+
+                    {step.error ? (
+                      <StatusMessage
+                        testID={`run-step-error-${step.node_id}`}
+                        tone="error"
+                        message={`${t('history.stepError')}: ${step.error}`}
+                      />
+                    ) : null}
+
+                    {!skipped ? (
+                      <JsonBlock
+                        testID={`run-step-output-${step.node_id}`}
+                        title={t('history.output')}
+                        data={step.output}
+                        emptyText={t('history.noOutput')}
+                      />
+                    ) : null}
                   </View>
                 </View>
               );
@@ -333,23 +427,61 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   );
 }
 
-function MetaLine({
-  label,
-  value,
-  mono = false,
+const STEP_NODES: Record<
+  RunStepStatus,
+  {
+    icon: LucideIcon | 'spinner';
+    tone: 'success' | 'danger' | 'info' | 'muted';
+  }
+> = {
+  SUCCEEDED: { icon: Check, tone: 'success' },
+  FAILED: { icon: X, tone: 'danger' },
+  RUNNING: { icon: 'spinner', tone: 'info' },
+  PENDING: { icon: Clock, tone: 'muted' },
+  SKIPPED: { icon: CircleMinus, tone: 'muted' },
+};
+
+/** The 24dp circle on the timeline spine. */
+function StepNode({
+  status,
+  colors,
 }: {
-  label: string;
-  value: string;
-  mono?: boolean;
+  status: RunStepStatus;
+  colors: Colors;
 }) {
-  const { colors } = useTheme();
+  const { icon: Icon, tone } = STEP_NODES[status];
+  const solid = tone === 'success' || tone === 'danger';
+  const accent =
+    tone === 'success'
+      ? colors.success
+      : tone === 'danger'
+        ? colors.danger
+        : tone === 'info'
+          ? colors.info
+          : colors.border;
   return (
-    <Text style={[styles.meta, { color: colors.textMuted }]}>
-      <Text style={[styles.metaLabel, { color: colors.text }]}>{label}: </Text>
-      <Text selectable={mono} style={mono ? styles.mono : undefined}>
-        {value}
-      </Text>
-    </Text>
+    <View
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.node,
+        solid
+          ? { backgroundColor: accent, borderColor: accent }
+          : [
+              { backgroundColor: colors.surface, borderColor: accent },
+              tone === 'muted' && styles.dashed,
+            ],
+      ]}
+    >
+      {Icon === 'spinner' ? (
+        <Spinner size={12} color={colors.info} />
+      ) : (
+        <Icon
+          size={13}
+          strokeWidth={2.5}
+          color={solid ? colors.surface : colors.textMuted}
+        />
+      )}
+    </View>
   );
 }
 
@@ -357,9 +489,9 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   summaryCard: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radius.xl,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.sm + 4,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -368,31 +500,58 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  metaGrid: { gap: spacing.xs },
+  runIdBlock: { gap: 2 },
+  label: { fontSize: fontSize.caption, fontFamily: fontFamily.medium },
+  mono: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  timingGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 1,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+  timingCell: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.sm + 2,
+    gap: 2,
+  },
+  timingValue: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
   meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
-  metaLabel: { fontFamily: fontFamily.semibold },
-  mono: { fontFamily: fontFamily.mono },
-  subSection: { gap: spacing.xs, paddingTop: spacing.xs },
-  subHeading: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
-  codeBox: {
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: spacing.sm,
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
+  note: { fontSize: fontSize.small, fontFamily: fontFamily.medium },
+  stepsList: { gap: spacing.sm + 4 },
+  spine: {
+    position: 'absolute',
+    left: 11,
+    top: spacing.md,
+    bottom: spacing.md,
+    width: 2,
   },
-  codeText: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
-  stepsList: { gap: spacing.sm },
+  stepRow: { flexDirection: 'row', gap: spacing.sm + 2 },
+  node: {
+    width: 24,
+    height: 24,
+    marginTop: spacing.md,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepCard: {
+    flex: 1,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radius.xl,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
-  stepTitleBlock: { gap: spacing.xs },
-  serviceLabel: {
-    fontSize: fontSize.body,
-    fontFamily: fontFamily.semibold,
-    textTransform: 'capitalize',
-  },
-  stepNodeId: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
+  dashed: { borderStyle: 'dashed' },
+  skippedCard: { borderStyle: 'dashed', backgroundColor: 'transparent' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  titleText: { flex: 1, gap: 2 },
+  serviceLabel: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  stepNodeId: { fontSize: fontSize.caption, fontFamily: fontFamily.mono },
 });
