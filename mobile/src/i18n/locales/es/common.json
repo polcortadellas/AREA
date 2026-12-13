@@ -198,5 +198,9 @@
     "scheme": "La dirección debe empezar por http:// o https://.",
     "host": "Introduce un nombre de host o una dirección IP válidos.",
     "port": "El puerto debe ser un número entre 1 y 65535."
+  },
+  "common": {
+    "fieldCount_one": "{{count}} campo",
+    "fieldCount_other": "{{count}} campos"
   }
 }

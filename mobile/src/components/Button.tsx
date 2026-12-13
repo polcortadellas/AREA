@@ -14,6 +14,8 @@ type Props = {
   variant?: 'primary' | 'secondary';
   tone?: 'primary' | 'danger';
   compact?: boolean;
+  /** Full width with round ends. */
+  pill?: boolean;
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
@@ -26,6 +28,7 @@ export function Button({
   variant = 'primary',
   tone = 'primary',
   compact = false,
+  pill = false,
   disabled = false,
   busy = false,
   accessibilityHint,
@@ -50,6 +53,7 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         compact && styles.compact,
+        pill && styles.pill,
         primary
           ? { backgroundColor: accent }
           : { borderColor: accent, borderWidth: compact ? 1.5 : 2 },
@@ -81,6 +85,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   label: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  pill: { borderRadius: 999, alignSelf: 'stretch' },
   compactLabel: { fontSize: fontSize.small },
   dimmed: { opacity: 0.7 },
 });
