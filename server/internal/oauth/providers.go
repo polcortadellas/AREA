@@ -1,5 +1,4 @@
-// Package oauth links users' third-party accounts with OAuth2 (authorization
-// code flow with PKCE), stores the tokens and refreshes them before they expire.
+// Package oauth links third-party accounts (OAuth2 code flow with PKCE) and keeps their tokens fresh.
 package oauth
 
 import (
@@ -24,17 +23,14 @@ type providerSpec struct {
 
 var providerSpecs = []providerSpec{
 	{name: "github", envKey: "GITHUB", endpoint: endpoints.GitHub, scopes: []string{"repo", "read:user"}},
-	// Google only returns a refresh token for offline access, and only on the
-	// first consent unless asked to show the consent screen again.
+	// Without both params Google returns a refresh token only on the first consent.
 	{
 		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google, scopes: []string{"openid", "email"},
 		params: []oauth2.AuthCodeOption{oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent")},
 	},
 }
 
-// ProvidersFromEnv returns the providers whose <NAME>_CLIENT_ID and
-// <NAME>_CLIENT_SECRET are both set. apiBaseURL is the API as seen from the
-// browser; the provider redirects there after consent.
+// A provider is enabled only when both <NAME>_CLIENT_ID and <NAME>_CLIENT_SECRET are set.
 func ProvidersFromEnv(getenv func(string) string, apiBaseURL string) map[string]Provider {
 	base := strings.TrimRight(apiBaseURL, "/")
 	providers := make(map[string]Provider, len(providerSpecs))
@@ -61,8 +57,7 @@ func callbackPath(service string) string {
 	return "/services/" + service + "/callback"
 }
 
-// normalizeScopes returns the granted scopes space-separated (GitHub separates
-// them with commas), or fallback when the provider did not list them.
+// GitHub separates granted scopes with commas.
 func normalizeScopes(granted, fallback string) string {
 	if fields := strings.Fields(strings.ReplaceAll(granted, ",", " ")); len(fields) > 0 {
 		return strings.Join(fields, " ")

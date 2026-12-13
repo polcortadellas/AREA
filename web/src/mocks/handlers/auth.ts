@@ -7,12 +7,8 @@ import type {
   VerifyEmailRequest,
 } from '@area/shared';
 
-/**
- * Behave like the real /auth endpoints (M-08), so the flows work in `npm run dev`
- * and tests: any e-mail logs in with `mockPassword`, `mockUnverifiedEmail` is
- * not confirmed yet, and only `mockVerifyToken` confirms an e-mail. The session
- * cookie is simulated with a flag kept for the browser tab.
- */
+// Any e-mail logs in with `mockPassword`, `mockUnverifiedEmail` is unconfirmed,
+// and only `mockVerifyToken` confirms an e-mail.
 export const mockUser: User = {
   id: '4f8a2c1e-7b3d-4e9a-9c51-2d6f0b8e3a17',
   email: 'demo@example.com',

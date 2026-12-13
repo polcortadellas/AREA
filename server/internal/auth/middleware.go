@@ -10,17 +10,14 @@ import (
 )
 
 const (
-	// SessionCookie holds the access token for the web client, out of reach of scripts.
 	SessionCookie = "area_session"
-	// CSRFHeader must accompany cookie-authenticated requests that change state:
-	// cross-site forms cannot send it, and cross-origin scripts need a CORS preflight to.
+	// Required on cookie-authenticated writes: cross-site forms cannot send it.
 	CSRFHeader = "X-Requested-With"
 )
 
 type ctxKey struct{}
 
-// RequireAuth accepts "Authorization: Bearer <jwt>" (mobile) or the session
-// cookie (web), and stores the user ID in the request context.
+// Bearer token for mobile, session cookie for the web.
 func (t *Tokens) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, fromCookie := credential(r)
