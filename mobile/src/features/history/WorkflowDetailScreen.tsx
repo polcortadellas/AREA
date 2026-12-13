@@ -5,16 +5,16 @@ import {
   formatServiceList,
   shortId,
   type Run,
-  type RunStatus,
 } from '@area/shared';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage } from '../../api';
-import { Badge, type BadgeTone } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
+import { StatusBadge } from '../../components/StatusBadge';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
@@ -32,21 +32,6 @@ type FeedbackState = {
   tone: 'success' | 'error';
   message: string;
 } | null;
-
-export function runStatusTone(status: RunStatus): BadgeTone {
-  switch (status) {
-    case 'SUCCEEDED':
-      return 'success';
-    case 'FAILED':
-    case 'DEAD':
-      return 'danger';
-    case 'RUNNING':
-      return 'info';
-    case 'PENDING':
-    default:
-      return 'warning';
-  }
-}
 
 export function WorkflowDetailScreen({
   route,
@@ -155,31 +140,23 @@ export function WorkflowDetailScreen({
             <Heading testID="workflow-detail-name">{displayName}</Heading>
             {wf ? (
               <View style={styles.badgeRow}>
-                <Badge
+                <StatusBadge
                   testID="workflow-detail-status"
-                  label={t(
-                    wf.enabled ? 'workflows.active' : 'workflows.paused',
-                  )}
-                  tone={wf.enabled ? 'success' : 'muted'}
+                  kind="workflow"
+                  status={wf.enabled ? 'active' : 'paused'}
                 />
               </View>
             ) : null}
           </View>
 
           {wf ? (
-            <View style={styles.switchWrapper}>
-              <Switch
-                testID="workflow-detail-toggle"
-                value={wf.enabled}
-                disabled={toggling}
-                onValueChange={handleToggle}
-                accessibilityLabel={t('workflows.toggleLabel', {
-                  name: displayName,
-                })}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={colors.onPrimary}
-              />
-            </View>
+            <ToggleSwitch
+              testID="workflow-detail-toggle"
+              checked={wf.enabled}
+              pending={toggling}
+              onCheckedChange={handleToggle}
+              label={t('workflows.toggleLabel', { name: displayName })}
+            />
           ) : null}
         </View>
 
@@ -317,7 +294,6 @@ function RunRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const statusLabel = t(`history.runStatus.${run.status}`);
-  const tone = runStatusTone(run.status);
   const created = formatDateTime(run.created_at, locale);
   const duration = formatDuration(run.started_at, run.finished_at);
 
@@ -338,7 +314,7 @@ function RunRow({
         <Text style={[styles.runId, { color: colors.text }]}>
           #{shortId(run.id)}
         </Text>
-        <Badge label={statusLabel} tone={tone} />
+        <StatusBadge kind="run" status={run.status} />
       </View>
 
       <View style={styles.runMetaRow}>
@@ -375,12 +351,6 @@ const styles = StyleSheet.create({
   },
   titleColumn: { flex: 1, gap: spacing.xs },
   badgeRow: { flexDirection: 'row', alignItems: 'center' },
-  switchWrapper: {
-    minWidth: minTouchTarget,
-    minHeight: minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningBox: {
     borderLeftWidth: 4,

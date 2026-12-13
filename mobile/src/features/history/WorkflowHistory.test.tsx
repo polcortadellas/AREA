@@ -360,7 +360,8 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
 
     // Pause the workflow and confirm Run now becomes disabled.
     const toggle = screen.getByTestId('workflow-detail-toggle');
-    await fireEvent(toggle, 'valueChange', false);
+    expect(toggle).toBeChecked();
+    await fireEvent.press(toggle);
     expect(
       await screen.findByText('“Notify Discord on GitHub issue” paused.'),
     ).toBeOnTheScreen();

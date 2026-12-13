@@ -288,15 +288,17 @@ describe('WorkflowList', () => {
 
     await render(<App />);
 
-    const toggle = await screen.findByTestId('workflow-toggle-wf-1');
-    expect(toggle.props.value).toBe(true);
+    const toggle = await screen.findByRole('switch', {
+      name: 'Active state for Echo every count',
+    });
+    expect(toggle).toBeChecked();
 
-    await fireEvent(toggle, 'valueChange', false);
+    await fireEvent.press(toggle);
 
     expect(
       await screen.findByText('“Echo every count” paused.'),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+    expect(screen.getByTestId('workflow-toggle-wf-1')).not.toBeChecked();
     expect(globalThis.fetch).toHaveBeenCalledWith(
       `${SERVER_URL}/workflows/wf-1`,
       expect.objectContaining({
@@ -307,18 +309,14 @@ describe('WorkflowList', () => {
 
     // Failed PATCH rolls back to the previous enabled state and shows an alert.
     failPatch = true;
-    await fireEvent(
-      screen.getByTestId('workflow-toggle-wf-1'),
-      'valueChange',
-      true,
-    );
+    await fireEvent.press(screen.getByTestId('workflow-toggle-wf-1'));
 
     expect(
       await screen.findByRole('alert', {
         name: 'Could not update “Echo every count”.',
       }),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+    expect(screen.getByTestId('workflow-toggle-wf-1')).not.toBeChecked();
   });
 
   it('filters workflows by All, Active, and Paused', async () => {

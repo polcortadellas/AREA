@@ -5,7 +5,6 @@ import {
   formatJson,
   hasRecordEntries,
   orderRunSteps,
-  type RunStepStatus,
   type WorkflowNode,
 } from '@area/shared';
 import { useCallback, useState } from 'react';
@@ -13,31 +12,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage } from '../../api';
-import { Badge, type BadgeTone } from '../../components/Badge';
+import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Screen } from '../../components/Screen';
+import { StatusBadge } from '../../components/StatusBadge';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
 import type { RootScreenProps } from '../../navigation/types';
 import { fontFamily, fontSize, spacing, useTheme } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
-import { runStatusTone } from './WorkflowDetailScreen';
-
-function stepStatusTone(status: RunStepStatus): BadgeTone {
-  switch (status) {
-    case 'SUCCEEDED':
-      return 'success';
-    case 'FAILED':
-      return 'danger';
-    case 'RUNNING':
-      return 'info';
-    case 'SKIPPED':
-      return 'muted';
-    case 'PENDING':
-    default:
-      return 'warning';
-  }
-}
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const { workflowId, runId, workflowName } = route.params;
@@ -102,7 +85,6 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   }
 
   const detail = run.data;
-  const tone = runStatusTone(detail.status);
   const nodeIndex = new Map<string, WorkflowNode>(
     (wf?.nodes ?? []).map(node => [node.id, node]),
   );
@@ -127,10 +109,11 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
       >
         <View style={styles.rowBetween}>
           <Heading>{t('history.runHeading')}</Heading>
-          <Badge
+          <StatusBadge
             testID="run-detail-status"
-            label={t(`history.runStatus.${detail.status}`)}
-            tone={tone}
+            kind="run"
+            status={detail.status}
+            size="md"
           />
         </View>
 
@@ -204,7 +187,6 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
               const nodeMatch = nodeMeta
                 ? findNodeDefinition(aboutData, nodeMeta)
                 : undefined;
-              const stepTone = stepStatusTone(step.status);
               const stepStarted = formatDateTime(
                 step.started_at,
                 i18n.language,
@@ -249,10 +231,10 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                         />
                       ) : null}
                     </View>
-                    <Badge
+                    <StatusBadge
                       testID={`run-step-status-${step.node_id}`}
-                      label={t(`history.stepStatus.${step.status}`)}
-                      tone={stepTone}
+                      kind="step"
+                      status={step.status}
                     />
                   </View>
 

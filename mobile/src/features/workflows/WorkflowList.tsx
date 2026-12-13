@@ -6,13 +6,14 @@ import {
   type WorkflowSummary,
 } from '@area/shared';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage, type QueryState } from '../../api';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { StatusBadge } from '../../components/StatusBadge';
 import { StatusMessage } from '../../components/StatusMessage';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { Body, Heading } from '../../components/Typography';
 import {
   fontFamily,
@@ -274,26 +275,20 @@ function WorkflowRow({
         >
           <Body style={styles.name}>{workflow.name}</Body>
           <View style={styles.badgeRow}>
-            <Badge
-              label={stateLabel}
-              tone={workflow.enabled ? 'success' : 'muted'}
+            <StatusBadge
+              kind="workflow"
+              status={workflow.enabled ? 'active' : 'paused'}
             />
           </View>
         </Pressable>
 
-        <View style={styles.switchWrapper}>
-          <Switch
-            testID={`workflow-toggle-${workflow.id}`}
-            value={workflow.enabled}
-            disabled={toggling}
-            onValueChange={onToggle}
-            accessibilityLabel={t('workflows.toggleLabel', {
-              name: workflow.name,
-            })}
-            trackColor={{ false: colors.cardBorder, true: colors.primary }}
-            thumbColor={colors.onPrimary}
-          />
-        </View>
+        <ToggleSwitch
+          testID={`workflow-toggle-${workflow.id}`}
+          checked={workflow.enabled}
+          pending={toggling}
+          onCheckedChange={onToggle}
+          label={t('workflows.toggleLabel', { name: workflow.name })}
+        />
       </View>
 
       {!workflow.enabled ? (
@@ -369,12 +364,6 @@ const styles = StyleSheet.create({
   },
   name: { fontFamily: fontFamily.semibold },
   badgeRow: { flexDirection: 'row', alignItems: 'center' },
-  switchWrapper: {
-    minWidth: minTouchTarget,
-    minHeight: minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pausedNotice: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningBox: {
     borderLeftWidth: 3,
