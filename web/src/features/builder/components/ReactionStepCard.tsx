@@ -1,26 +1,32 @@
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import {
   findNodeByType,
   findServiceByName,
+  nodeTitle,
   reactionServices,
   type UpstreamOutputOption,
 } from '@area/shared';
 import type { DraftReaction } from '@/features/builder/lib/workflowGraph';
 import type { About } from '@area/shared';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
-import { Label } from '@/shared/ui/label';
+import { configPreview } from '../lib/preview';
 import { DeclaredOutputsList, NodeFieldsForm } from './NodeFieldsForm';
+import { StepCard, StepIconButton, type StepTone } from './StepCard';
 import { StepErrorAlert } from './StepErrorAlert';
+import { StepSelects } from './StepSelects';
 
 export function ReactionStepCard({
   about,
   reaction,
   stepTitle,
+  tone,
   upstreamOutputs,
+  stepLabels,
   problems,
   fieldErrors,
+  expanded,
+  onToggle,
   canMoveUp,
   canMoveDown,
   canRemove,
@@ -36,9 +42,13 @@ export function ReactionStepCard({
   about: About;
   reaction: DraftReaction;
   stepTitle: string;
+  tone: StepTone;
   upstreamOutputs: ReadonlyArray<UpstreamOutputOption>;
+  stepLabels: Readonly<Record<string, string>>;
   problems?: ReadonlyArray<string>;
   fieldErrors?: Record<string, string[]>;
+  expanded: boolean;
+  onToggle: () => void;
   canMoveUp: boolean;
   canMoveDown: boolean;
   canRemove: boolean;
@@ -58,64 +68,51 @@ export function ReactionStepCard({
   const selectedReaction =
     findNodeByType(about, 'reaction', reaction.type) ??
     selectedService?.reactions[0];
-  const hasError = Boolean(problems && problems.length > 0);
-  const headingId = `heading-${reaction.id}`;
-  const serviceSelectId = `${reaction.id}-service`;
-  const reactionSelectId = `${reaction.id}-reaction`;
+  const { service, title: summary } = nodeTitle(about, {
+    kind: 'reaction',
+    type: reaction.type,
+  });
+  const moveUpLabel = `${t('builder.reactions.moveUp')} ${stepTitle}`;
+  const moveDownLabel = `${t('builder.reactions.moveDown')} ${stepTitle}`;
+  const removeLabel = `${t('builder.reactions.remove')} ${stepTitle}`;
+  const moveToLabel = t('builder.reactions.moveToLabel', { step: stepTitle });
 
   return (
-    <section
-      aria-labelledby={headingId}
-      data-testid={`step-${reaction.id}`}
-      data-node-id={reaction.id}
-      className={cn(
-        'space-y-4 rounded-lg border p-5 shadow-xs',
-        hasError && 'border-destructive',
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 id={headingId} className="text-base font-semibold">
-            {stepTitle}
-          </h3>
-          <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs">
-            {t('builder.nodeIdLabel', { id: reaction.id })}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {canMoveUp && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onMoveUp}
-              aria-label={`${t('builder.reactions.moveUp')} ${stepTitle}`}
-            >
-              {t('builder.reactions.moveUp')}
-            </Button>
-          )}
-          {canMoveDown && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onMoveDown}
-              aria-label={`${t('builder.reactions.moveDown')} ${stepTitle}`}
-            >
-              {t('builder.reactions.moveDown')}
-            </Button>
-          )}
+    <StepCard
+      nodeId={reaction.id}
+      title={stepTitle}
+      tone={tone}
+      service={service ?? reaction.service}
+      summary={summary}
+      preview={configPreview(reaction.config)}
+      problemCount={problems?.length ?? 0}
+      expanded={expanded}
+      onToggle={onToggle}
+      actions={
+        <>
+          <StepIconButton
+            label={moveUpLabel}
+            disabled={!canMoveUp}
+            onClick={onMoveUp}
+          >
+            <ArrowUp aria-hidden="true" />
+          </StepIconButton>
+          <StepIconButton
+            label={moveDownLabel}
+            disabled={!canMoveDown}
+            onClick={onMoveDown}
+          >
+            <ArrowDown aria-hidden="true" />
+          </StepIconButton>
           {moveTargets.length > 0 && onMoveTo && (
             <select
-              aria-label={t('builder.reactions.moveToLabel', {
-                step: stepTitle,
-              })}
+              aria-label={moveToLabel}
+              title={moveToLabel}
               value=""
               onChange={e => {
                 if (e.target.value) onMoveTo(e.target.value);
               }}
-              className="border-input bg-background h-8 rounded-md border px-2 text-xs"
+              className="h-8 max-w-36 rounded-md border border-input bg-card px-2 text-xs"
             >
               <option value="">{t('builder.reactions.moveTo')}</option>
               {moveTargets.map(target => (
@@ -125,85 +122,46 @@ export function ReactionStepCard({
               ))}
             </select>
           )}
-          {canRemove && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRemove}
-              aria-label={`${t('builder.reactions.remove')} ${stepTitle}`}
-            >
-              {t('builder.reactions.remove')}
-            </Button>
-          )}
-        </div>
-      </div>
-
+          <StepIconButton
+            label={removeLabel}
+            disabled={!canRemove}
+            danger
+            onClick={onRemove}
+          >
+            <Trash2 aria-hidden="true" />
+          </StepIconButton>
+        </>
+      }
+    >
       <StepErrorAlert
         nodeId={reaction.id}
         stepLabel={stepTitle}
         problems={problems}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor={serviceSelectId}>{t('builder.serviceLabel')}</Label>
-            {selectedService?.oauth2 && (
-              <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-medium">
-                {t('builder.oauth2Badge')}
-              </span>
-            )}
-          </div>
-          <select
-            id={serviceSelectId}
-            value={selectedService?.name ?? ''}
-            onChange={e => onServiceChange(e.target.value)}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-          >
-            {availableServices.map(service => (
-              <option key={service.name} value={service.name}>
-                {service.name}
-              </option>
-            ))}
-          </select>
-          {selectedService?.description && (
-            <p className="text-muted-foreground text-xs">
-              {selectedService.description}
-            </p>
-          )}
-        </div>
+      <p className="font-mono text-xs text-muted-foreground">
+        {t('builder.nodeIdLabel', { id: reaction.id })}
+      </p>
 
-        <div className="space-y-1.5">
-          <Label htmlFor={reactionSelectId}>
-            {t('builder.reactions.reactionLabel')}
-          </Label>
-          <select
-            id={reactionSelectId}
-            value={selectedReaction?.type ?? ''}
-            onChange={e => onReactionChange(e.target.value)}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-          >
-            {(selectedService?.reactions ?? []).map(node => (
-              <option key={node.type} value={node.type}>
-                {node.name}
-              </option>
-            ))}
-          </select>
-          {selectedReaction?.description && (
-            <p className="text-muted-foreground text-xs">
-              {selectedReaction.description}
-            </p>
-          )}
-        </div>
-      </div>
+      <StepSelects
+        idPrefix={reaction.id}
+        services={availableServices}
+        selectedService={selectedService}
+        nodes={selectedService?.reactions ?? []}
+        selectedNode={selectedReaction}
+        nodeLabel={t('builder.reactions.reactionLabel')}
+        onServiceChange={onServiceChange}
+        onNodeChange={onReactionChange}
+      />
 
       <NodeFieldsForm
         nodeId={reaction.id}
         inputs={selectedReaction?.inputs ?? []}
         values={reaction.config}
         fieldErrors={fieldErrors}
+        about={about}
         upstreamOutputs={upstreamOutputs}
+        stepLabels={stepLabels}
         onChange={onConfigChange}
       />
 
@@ -211,6 +169,6 @@ export function ReactionStepCard({
         referencePrefix={reaction.id}
         outputs={selectedReaction?.outputs ?? []}
       />
-    </section>
+    </StepCard>
   );
 }

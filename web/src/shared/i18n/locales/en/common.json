@@ -185,14 +185,14 @@
     "emptyCatalogue": "No trigger actions or reactions are available in /about.json.",
     "nameLabel": "Workflow name",
     "namePlaceholder": "e.g. Notify Discord on new GitHub issue",
-    "enabledLabel": "Enable workflow immediately",
+    "enabledLabel": "Enabled",
     "oauth2Badge": "OAuth2 required",
     "requiredField": "Required",
     "optionalField": "Optional",
     "nodeIdLabel": "Node ID: {{id}}",
     "serviceLabel": "Service",
     "trigger": {
-      "heading": "1. Trigger (Action)",
+      "heading": "1 · Trigger",
       "description": "Select the external event that starts this workflow.",
       "actionLabel": "Action"
     },
@@ -222,7 +222,7 @@
       "falseBranch": "False branch",
       "falseBranchDescription": "Runs when the condition evaluates to false.",
       "addBranchReaction": "Add reaction to {{branch}}",
-      "emptyBranch": "No reactions in this branch yet."
+      "emptyBranch": "No reactions yet — add at least one."
     },
     "reactions": {
       "heading": "Reactions",
@@ -244,14 +244,13 @@
       "availableHeading": "Available upstream outputs"
     },
     "keyMap": {
-      "insertLabel": "Insert output key into {{field}}",
-      "placeholder": "Insert {{ node.key }}…",
+      "insertLabel": "Insert variable into {{field}}",
       "insert": "Insert variable"
     },
     "actions": {
       "save": "Save workflow",
       "saving": "Saving…",
-      "saved": "Workflow validated and saved."
+      "saved": "Saved"
     },
     "errors": {
       "nameRequired": "Enter a workflow name.",
@@ -260,7 +259,10 @@
       "badRequest": "The workflow payload was rejected by the server.",
       "unauthorized": "You must be signed in to save a workflow.",
       "network": "Cannot reach the server.",
-      "unknown": "Could not save the workflow. Please try again."
+      "unknown": "Could not save the workflow. Please try again.",
+      "summary_one": "This workflow can’t be saved yet: {{count}} problem.",
+      "summary_other": "This workflow can’t be saved yet: {{count}} problems.",
+      "showStep": "Show step"
     },
     "step": {
       "problems_one": "{{count}} problem",
@@ -274,7 +276,12 @@
       "footer": "Only steps that run before this one are listed.",
       "empty": "No variable matches “{{query}}”.",
       "none": "No earlier step declares an output yet."
-    }
+    },
+    "header": {
+      "back": "Back",
+      "unsaved": "Unsaved changes"
+    },
+    "stepsHeading": "Steps"
   },
   "auth": {
     "email": "Email",

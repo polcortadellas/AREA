@@ -1,126 +1,123 @@
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { appendKeyToken, type UpstreamOutputOption } from '@area/shared';
+import type { About, UpstreamOutputOption } from '@area/shared';
 import {
   CONDITION_OPERATORS,
   type ConditionOperator,
   type DraftCondition,
 } from '@/features/builder/lib/workflowGraph';
-import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { StepCard, StepIconButton } from './StepCard';
 import { StepErrorAlert } from './StepErrorAlert';
+import { VariableTokenInput } from './VariableTokenInput';
 
 export function ConditionStepCard({
+  about,
   condition,
   heading,
   upstreamOutputs,
+  stepLabels,
   problems,
   fieldErrors,
+  expanded,
+  onToggle,
   onChange,
   onRemove,
 }: {
+  about: About;
   condition: DraftCondition;
   heading: string;
   upstreamOutputs: ReadonlyArray<UpstreamOutputOption>;
+  stepLabels: Readonly<Record<string, string>>;
   problems?: ReadonlyArray<string>;
   fieldErrors?: Record<string, string[]>;
+  expanded: boolean;
+  onToggle: () => void;
   onChange: (next: DraftCondition) => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const hasError = Boolean(problems && problems.length > 0);
-  const leftHasError = Boolean(fieldErrors?.left?.length);
-  const rightHasError = Boolean(fieldErrors?.right?.length);
-  const stepErrorId = `step-error-${condition.id}`;
   // Ids carry the node id, since a workflow may hold several conditions.
   const fieldId = (name: string) => `${condition.id}-${name}`;
+  const operator = t(`builder.condition.operators.${condition.op}`);
+  const rule =
+    condition.left || condition.right
+      ? `${condition.left || '…'} ${condition.op} ${condition.right || '…'}`
+      : undefined;
+
+  const operand = (side: 'left' | 'right') => {
+    const errors = fieldErrors?.[side] ?? [];
+    const label = t(
+      side === 'left'
+        ? 'builder.condition.leftLabel'
+        : 'builder.condition.rightLabel',
+    );
+    return (
+      <div className="min-w-0 space-y-1.5">
+        <Label htmlFor={fieldId(side)}>{label}</Label>
+        <VariableTokenInput
+          id={fieldId(side)}
+          value={condition[side]}
+          onChange={value => onChange({ ...condition, [side]: value })}
+          invalid={errors.length > 0}
+          describedBy={
+            errors.length > 0
+              ? `${fieldId(`${side}-desc`)} step-error-${condition.id}`
+              : fieldId(`${side}-desc`)
+          }
+          fieldLabel={label}
+          about={about}
+          upstreamOutputs={upstreamOutputs}
+          stepLabels={stepLabels}
+        />
+        <p
+          id={fieldId(`${side}-desc`)}
+          className="text-xs text-muted-foreground"
+        >
+          {t(
+            side === 'left'
+              ? 'builder.condition.leftDescription'
+              : 'builder.condition.rightDescription',
+          )}
+        </p>
+      </div>
+    );
+  };
 
   return (
-    <section
-      aria-labelledby={fieldId('heading')}
-      data-testid={`step-${condition.id}`}
-      data-node-id={condition.id}
-      className={cn(
-        'space-y-4 rounded-lg border p-5 shadow-xs',
-        hasError && 'border-destructive',
-      )}
+    <StepCard
+      nodeId={condition.id}
+      title={heading}
+      tone="condition"
+      summary={rule}
+      preview={rule ? undefined : operator}
+      problemCount={problems?.length ?? 0}
+      expanded={expanded}
+      onToggle={onToggle}
+      actions={
+        <StepIconButton
+          label={`${t('builder.condition.remove')} ${heading}`}
+          danger
+          onClick={onRemove}
+        >
+          <Trash2 aria-hidden="true" />
+        </StepIconButton>
+      }
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={fieldId('heading')} className="text-lg font-semibold">
-            {heading}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {t('builder.condition.description')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs">
-            {t('builder.nodeIdLabel', { id: condition.id })}
-          </span>
-          <Button type="button" variant="outline" size="sm" onClick={onRemove}>
-            {t('builder.condition.remove')}
-          </Button>
-        </div>
-      </div>
-
       <StepErrorAlert
         nodeId={condition.id}
         stepLabel={heading}
         problems={problems}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor={fieldId('left')}>
-              {t('builder.condition.leftLabel')}
-            </Label>
-            {upstreamOutputs.length > 0 && (
-              <select
-                aria-label={t('builder.keyMap.insertLabel', { field: 'left' })}
-                value=""
-                onChange={e => {
-                  if (!e.target.value) return;
-                  onChange({
-                    ...condition,
-                    left: appendKeyToken(condition.left, e.target.value),
-                  });
-                }}
-                className="border-input bg-background h-8 rounded-md border px-2 text-xs"
-              >
-                <option value="">{t('builder.keyMap.placeholder')}</option>
-                {upstreamOutputs.map(opt => (
-                  <option key={opt.token} value={opt.token}>
-                    {opt.token} ({opt.field.type})
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <Input
-            id={fieldId('left')}
-            type="text"
-            value={condition.left}
-            onChange={e => onChange({ ...condition, left: e.target.value })}
-            aria-describedby={
-              leftHasError
-                ? `${fieldId('left-desc')} ${stepErrorId}`
-                : fieldId('left-desc')
-            }
-            aria-invalid={leftHasError}
-          />
-          <p
-            id={fieldId('left-desc')}
-            className="text-muted-foreground text-xs"
-          >
-            {t('builder.condition.leftDescription')}
-          </p>
-        </div>
+      <p className="text-sm text-muted-foreground">
+        {t('builder.condition.description')}{' '}
+        <code className="font-mono text-xs">{condition.id}</code>
+      </p>
 
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,1fr)]">
+        {operand('left')}
         <div className="space-y-1.5">
           <Label htmlFor={fieldId('op')}>
             {t('builder.condition.opLabel')}
@@ -134,7 +131,7 @@ export function ConditionStepCard({
                 op: e.target.value as ConditionOperator,
               })
             }
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
           >
             {CONDITION_OPERATORS.map(op => (
               <option key={op} value={op}>
@@ -143,54 +140,8 @@ export function ConditionStepCard({
             ))}
           </select>
         </div>
-
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor={fieldId('right')}>
-              {t('builder.condition.rightLabel')}
-            </Label>
-            {upstreamOutputs.length > 0 && (
-              <select
-                aria-label={t('builder.keyMap.insertLabel', { field: 'right' })}
-                value=""
-                onChange={e => {
-                  if (!e.target.value) return;
-                  onChange({
-                    ...condition,
-                    right: appendKeyToken(condition.right, e.target.value),
-                  });
-                }}
-                className="border-input bg-background h-8 rounded-md border px-2 text-xs"
-              >
-                <option value="">{t('builder.keyMap.placeholder')}</option>
-                {upstreamOutputs.map(opt => (
-                  <option key={opt.token} value={opt.token}>
-                    {opt.token} ({opt.field.type})
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <Input
-            id={fieldId('right')}
-            type="text"
-            value={condition.right}
-            onChange={e => onChange({ ...condition, right: e.target.value })}
-            aria-describedby={
-              rightHasError
-                ? `${fieldId('right-desc')} ${stepErrorId}`
-                : fieldId('right-desc')
-            }
-            aria-invalid={rightHasError}
-          />
-          <p
-            id={fieldId('right-desc')}
-            className="text-muted-foreground text-xs"
-          >
-            {t('builder.condition.rightDescription')}
-          </p>
-        </div>
+        {operand('right')}
       </div>
-    </section>
+    </StepCard>
   );
 }

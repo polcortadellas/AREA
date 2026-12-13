@@ -185,14 +185,14 @@
     "emptyCatalogue": "No hay acciones disparadoras ni reacciones disponibles en /about.json.",
     "nameLabel": "Nombre del flujo de trabajo",
     "namePlaceholder": "p. ej. Notificar en Discord al abrir un issue en GitHub",
-    "enabledLabel": "Activar el flujo de trabajo inmediatamente",
+    "enabledLabel": "Activo",
     "oauth2Badge": "Requiere OAuth2",
     "requiredField": "Obligatorio",
     "optionalField": "Opcional",
     "nodeIdLabel": "ID de nodo: {{id}}",
     "serviceLabel": "Servicio",
     "trigger": {
-      "heading": "1. Disparador (Acción)",
+      "heading": "1 · Disparador",
       "description": "Selecciona el evento externo que inicia este flujo de trabajo.",
       "actionLabel": "Acción"
     },
@@ -222,7 +222,7 @@
       "falseBranch": "Rama falsa",
       "falseBranchDescription": "Se ejecuta cuando la condición se evalúa como falsa.",
       "addBranchReaction": "Añadir reacción en {{branch}}",
-      "emptyBranch": "Aún no hay reacciones en esta rama."
+      "emptyBranch": "Aún no hay reacciones: añade al menos una."
     },
     "reactions": {
       "heading": "Reacciones",
@@ -244,14 +244,13 @@
       "availableHeading": "Salidas disponibles de pasos anteriores"
     },
     "keyMap": {
-      "insertLabel": "Insertar clave de salida en {{field}}",
-      "placeholder": "Insertar {{ node.key }}…",
+      "insertLabel": "Insertar variable en {{field}}",
       "insert": "Insertar variable"
     },
     "actions": {
       "save": "Guardar flujo de trabajo",
       "saving": "Guardando…",
-      "saved": "Flujo de trabajo validado y guardado."
+      "saved": "Guardado"
     },
     "errors": {
       "nameRequired": "Introduce un nombre para el flujo de trabajo.",
@@ -260,7 +259,10 @@
       "badRequest": "El servidor rechazó los datos del flujo de trabajo.",
       "unauthorized": "Debes iniciar sesión para guardar un flujo de trabajo.",
       "network": "No se puede conectar con el servidor.",
-      "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo."
+      "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo.",
+      "summary_one": "Este flujo aún no se puede guardar: {{count}} problema.",
+      "summary_other": "Este flujo aún no se puede guardar: {{count}} problemas.",
+      "showStep": "Ver paso"
     },
     "step": {
       "problems_one": "{{count}} problema",
@@ -274,7 +276,12 @@
       "footer": "Solo aparecen los pasos que se ejecutan antes de este.",
       "empty": "Ninguna variable coincide con «{{query}}».",
       "none": "Ningún paso anterior declara salidas todavía."
-    }
+    },
+    "header": {
+      "back": "Volver",
+      "unsaved": "Cambios sin guardar"
+    },
+    "stepsHeading": "Pasos"
   },
   "auth": {
     "email": "Correo electrónico",

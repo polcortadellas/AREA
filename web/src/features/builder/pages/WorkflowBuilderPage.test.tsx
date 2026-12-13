@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +18,24 @@ async function findStatus(text: string) {
   const element = await screen.findByText(text);
   expect(element.closest('[role="status"]')).not.toBeNull();
   return element;
+}
+
+/** Opens the variable picker under `field`, filters it to `token` and inserts it with Enter. */
+async function insertVariable(
+  user: UserEvent,
+  scope: ReturnType<typeof within>,
+  field: string,
+  token: string,
+) {
+  await user.click(
+    scope.getByRole('button', { name: `Insert variable into ${field}` }),
+  );
+  const reference = token.replace(/^\{\{\s*|\s*\}\}$/g, '');
+  await user.type(
+    screen.getByRole('combobox', { name: 'Filter variables' }),
+    reference,
+  );
+  await user.keyboard('{Enter}');
 }
 
 describe('WorkflowBuilderPage', () => {
@@ -114,10 +133,10 @@ describe('WorkflowBuilderPage', () => {
       within(triggerServiceSelect)
         .getAllByRole('option')
         .map(o => o.textContent),
-    ).toEqual(['openweather']);
-    expect(within(triggerStep).getByLabelText('city')).toBeInTheDocument();
+    ).toEqual(['Openweather']);
+    expect(within(triggerStep).getByLabelText('City')).toBeInTheDocument();
     expect(
-      within(triggerStep).getByLabelText('threshold_c'),
+      within(triggerStep).getByLabelText('Threshold c'),
     ).toBeInTheDocument();
     expect(
       within(triggerStep).getByText('{{ trigger.temp_c }}'),
@@ -130,14 +149,14 @@ describe('WorkflowBuilderPage', () => {
       within(reactionServiceSelect)
         .getAllByRole('option')
         .map(o => o.textContent),
-    ).toEqual(['pagerduty']);
+    ).toEqual(['Pagerduty']);
     expect(
       within(reactionStep).getByText('OAuth2 required'),
     ).toBeInTheDocument();
-    expect(within(reactionStep).getByLabelText('title')).toBeInTheDocument();
-    expect(within(reactionStep).getByLabelText('urgent')).toHaveAttribute(
-      'type',
-      'checkbox',
+    expect(within(reactionStep).getByLabelText('Title')).toBeInTheDocument();
+    expect(within(reactionStep).getByLabelText('Urgent')).toHaveAttribute(
+      'role',
+      'switch',
     );
 
     await expectNoA11yViolations(container);
@@ -173,7 +192,7 @@ describe('WorkflowBuilderPage', () => {
       within(triggerStep).getByLabelText('Service'),
       'github',
     );
-    await user.type(within(triggerStep).getByLabelText('repo'), 'owner/area');
+    await user.type(within(triggerStep).getByLabelText('Repo'), 'owner/area');
 
     await user.click(
       screen.getByRole('button', { name: 'Add condition (If / Else)' }),
@@ -183,8 +202,10 @@ describe('WorkflowBuilderPage', () => {
       screen.getByRole('button', { name: 'Remove reaction Reaction 1' }),
     );
     const conditionStep = screen.getByTestId('step-condition');
-    await user.selectOptions(
-      within(conditionStep).getByLabelText('Insert output key into left'),
+    await insertVariable(
+      user,
+      within(conditionStep),
+      'Left operand',
       '{{ trigger.number }}',
     );
     await user.selectOptions(
@@ -197,9 +218,11 @@ describe('WorkflowBuilderPage', () => {
     );
 
     const trueStep1 = screen.getByTestId('step-true_1');
-    await user.type(within(trueStep1).getByLabelText('message'), 'Issue');
-    await user.selectOptions(
-      within(trueStep1).getByLabelText('Insert output key into message'),
+    await user.type(within(trueStep1).getByLabelText('Message'), 'Issue');
+    await insertVariable(
+      user,
+      within(trueStep1),
+      'Message',
       '{{ trigger.title }}',
     );
 
@@ -216,11 +239,13 @@ describe('WorkflowBuilderPage', () => {
       'discord.send_message',
     );
     await user.type(
-      within(trueStep2).getByLabelText('webhook_url'),
+      within(trueStep2).getByLabelText('Webhook URL'),
       'https://discord.com/api/webhooks/123/abc',
     );
-    await user.selectOptions(
-      within(trueStep2).getByLabelText('Insert output key into content'),
+    await insertVariable(
+      user,
+      within(trueStep2),
+      'Content',
       '{{ true_1.message }}',
     );
 
@@ -229,10 +254,12 @@ describe('WorkflowBuilderPage', () => {
       within(falseStep1).getByLabelText('Service'),
       'github',
     );
-    await user.type(within(falseStep1).getByLabelText('repo'), 'owner/area');
-    await user.type(within(falseStep1).getByLabelText('issue_number'), '42');
-    await user.selectOptions(
-      within(falseStep1).getByLabelText('Insert output key into body'),
+    await user.type(within(falseStep1).getByLabelText('Repo'), 'owner/area');
+    await user.type(within(falseStep1).getByLabelText('Issue number'), '42');
+    await insertVariable(
+      user,
+      within(falseStep1),
+      'Body',
       '{{ trigger.author }}',
     );
 
@@ -240,9 +267,7 @@ describe('WorkflowBuilderPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(
-      await findStatus('Workflow validated and saved.'),
-    ).toBeInTheDocument();
+    expect(await findStatus('Saved')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/workflows/wf-demo/edit');
     expect(submitted).toEqual({
       name: 'GitHub issue router',
@@ -321,7 +346,7 @@ describe('WorkflowBuilderPage', () => {
     const { user, container } = renderRoute('/workflows/new');
     await user.type(await screen.findByLabelText('Workflow name'), 'Nested');
     await user.type(
-      within(screen.getByTestId('step-reaction_1')).getByLabelText('message'),
+      within(screen.getByTestId('step-reaction_1')).getByLabelText('Message'),
       'hi',
     );
 
@@ -330,8 +355,10 @@ describe('WorkflowBuilderPage', () => {
       screen.getByRole('button', { name: 'Add condition (If / Else)' }),
     );
     const outer = screen.getByTestId('step-condition');
-    await user.selectOptions(
-      within(outer).getByLabelText('Insert output key into left'),
+    await insertVariable(
+      user,
+      within(outer),
+      'Left operand',
       '{{ reaction_1.message }}',
     );
     await user.selectOptions(
@@ -340,11 +367,11 @@ describe('WorkflowBuilderPage', () => {
     );
     await user.type(within(outer).getByLabelText('Right operand'), 'hi,hello');
     await user.type(
-      within(screen.getByTestId('step-true_1')).getByLabelText('message'),
+      within(screen.getByTestId('step-true_1')).getByLabelText('Message'),
       'yes',
     );
     await user.type(
-      within(screen.getByTestId('step-false_1')).getByLabelText('message'),
+      within(screen.getByTestId('step-false_1')).getByLabelText('Message'),
       'no',
     );
 
@@ -364,15 +391,13 @@ describe('WorkflowBuilderPage', () => {
     await user.type(within(inner).getByLabelText('Right operand'), 'a');
     const innerTrue = screen.getByTestId('branch-true-true');
     const innerFalse = screen.getByTestId('branch-true-false');
-    await user.type(within(innerTrue).getByLabelText('message'), 'inner yes');
-    await user.type(within(innerFalse).getByLabelText('message'), 'inner no');
+    await user.type(within(innerTrue).getByLabelText('Message'), 'inner yes');
+    await user.type(within(innerFalse).getByLabelText('Message'), 'inner no');
 
     await expectNoA11yViolations(container);
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(
-      await findStatus('Workflow validated and saved.'),
-    ).toBeInTheDocument();
+    expect(await findStatus('Saved')).toBeInTheDocument();
     expect(submitted?.edges).toEqual([
       { from: 'start', to: 'reaction_1' },
       { from: 'reaction_1', to: 'condition' },
@@ -431,14 +456,16 @@ describe('WorkflowBuilderPage', () => {
     await user.type(nameInput, 'Broken key reference');
 
     const reaction1 = screen.getByTestId('step-reaction_1');
-    await user.selectOptions(
-      within(reaction1).getByLabelText('Insert output key into message'),
+    await insertVariable(
+      user,
+      within(reaction1),
+      'Message',
       '{{ trigger.count }}',
     );
 
     await user.click(screen.getByRole('button', { name: 'Add reaction' }));
     const reaction2 = screen.getByTestId('step-reaction_2');
-    const reaction2Input = within(reaction2).getByLabelText('message');
+    const reaction2Input = within(reaction2).getByLabelText('Message');
     // userEvent.type treats `{{` as an escaped literal `{`, so double it to type `{{`
     await user.type(reaction2Input, 'Bad {{{{ trigger.nope }}');
 
@@ -473,7 +500,7 @@ describe('WorkflowBuilderPage', () => {
     await user.type(within(conditionStep).getByLabelText('Right operand'), '5');
 
     const trueStep = screen.getByTestId('step-true_1');
-    await user.type(within(trueStep).getByLabelText('message'), 'ok');
+    await user.type(within(trueStep).getByLabelText('Message'), 'ok');
 
     const falseBranch = screen.getByTestId('branch-false');
     await user.click(
@@ -554,7 +581,7 @@ describe('WorkflowBuilderPage', () => {
 
     const reaction1 = screen.getByTestId('step-reaction_1');
     await user.type(
-      within(reaction1).getByLabelText('message'),
+      within(reaction1).getByLabelText('Message'),
       'Count {{{{ trigger.count }}',
     );
 
@@ -563,9 +590,7 @@ describe('WorkflowBuilderPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Edit workflow' }),
     ).toBeInTheDocument();
-    expect(
-      await findStatus('Workflow validated and saved.'),
-    ).toBeInTheDocument();
+    expect(await findStatus('Saved')).toBeInTheDocument();
 
     const createdId = getMockWorkflows()[0]?.id;
     expect(createdId).toBeTruthy();
@@ -581,13 +606,13 @@ describe('WorkflowBuilderPage', () => {
     expect(editNameInput).toHaveValue('First draft');
     await user.clear(editNameInput);
     await user.type(editNameInput, 'Updated draft');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    // Editing replaces "Saved" with "Unsaved changes" in the header.
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(
-      await findStatus('Workflow validated and saved.'),
-    ).toBeInTheDocument();
+    expect(await findStatus('Saved')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/workflows/${createdId}/edit`);
     expect(calls).toHaveLength(2);
     expect(calls[1]).toMatchObject({
@@ -684,5 +709,84 @@ describe('WorkflowBuilderPage', () => {
     expect(
       screen.queryByTestId('unlinked-services-warning'),
     ).not.toBeInTheDocument();
+  });
+
+  it('lists only the outputs of earlier steps in the variable picker, and Esc gives focus back', async () => {
+    const { user } = renderRoute('/workflows/new');
+    await screen.findByLabelText('Workflow name');
+    await user.click(screen.getByRole('button', { name: 'Add reaction' }));
+
+    const reaction2 = screen.getByTestId('step-reaction_2');
+    const insert = within(reaction2).getByRole('button', {
+      name: 'Insert variable into Message',
+    });
+    await user.click(insert);
+    const list = screen.getByRole('listbox', { name: 'Upstream outputs' });
+    expect(
+      within(list)
+        .getAllByRole('group')
+        .map(group => group.getAttribute('aria-label')),
+    ).toEqual(['1 · Trigger · Dummy counter', 'Reaction 1 · Dummy echo']);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(insert).toHaveFocus();
+
+    // Reaction 1 runs first: it sees only the trigger.
+    const reaction1 = screen.getByTestId('step-reaction_1');
+    await user.click(
+      within(reaction1).getByRole('button', {
+        name: 'Insert variable into Message',
+      }),
+    );
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('group')
+        .map(group => group.getAttribute('aria-label')),
+    ).toEqual(['1 · Trigger · Dummy counter']);
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(within(reaction1).getByLabelText('Message')).toHaveValue(
+      '{{ trigger.count }}',
+    );
+  });
+
+  it('adds, moves and removes reactions with the keyboard only', async () => {
+    const { user } = renderRoute('/workflows/new');
+    await screen.findByLabelText('Workflow name');
+
+    screen.getByRole('button', { name: 'Add reaction' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('step-reaction_2')).toBeInTheDocument();
+
+    screen.getByRole('button', { name: 'Move up Reaction 2' }).focus();
+    await user.keyboard('{Enter}');
+    const steps = screen
+      .getAllByTestId(/^step-reaction_/)
+      .map(step => step.getAttribute('data-node-id'));
+    expect(steps).toEqual(['reaction_2', 'reaction_1']);
+
+    screen.getByRole('button', { name: 'Remove reaction Reaction 2' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByTestId('step-reaction_1')).not.toBeInTheDocument();
+    // The last top-level reaction cannot be removed.
+    expect(
+      screen.getByRole('button', { name: 'Remove reaction Reaction 1' }),
+    ).toBeDisabled();
+  });
+
+  it('opens and closes a step from its bar', async () => {
+    const { user } = renderRoute('/workflows/new');
+    await screen.findByLabelText('Workflow name');
+
+    const toggle = within(screen.getByTestId('step-start')).getByRole(
+      'button',
+      { name: '1 · Trigger', expanded: true },
+    );
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.getByLabelText('Service', { selector: '#trigger-service' }),
+    ).not.toBeVisible();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 });

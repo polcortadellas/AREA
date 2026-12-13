@@ -1,31 +1,70 @@
 import { useTranslation } from 'react-i18next';
 
-import { appendKeyToken, type UpstreamOutputOption } from '@area/shared';
+import {
+  humanizeKey,
+  type About,
+  type UpstreamOutputOption,
+} from '@area/shared';
 import type { DraftConfig } from '@/features/builder/lib/workflowGraph';
 import type { Field } from '@area/shared';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { CircleAlert } from 'lucide-react';
+import { ToggleSwitch } from '@/shared/ui/toggle-switch';
+import { VariableTokenInput } from './VariableTokenInput';
+
+const MULTILINE_KEYS = new Set(['body', 'content', 'message']);
+
+function FieldLabel({ htmlFor, field }: { htmlFor: string; field: Field }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+      <span className="inline-flex items-center gap-1.5">
+        <label htmlFor={htmlFor} className="text-[13px] font-medium">
+          {humanizeKey(field.key)}
+        </label>
+        {field.required ? (
+          <span aria-hidden="true" className="font-semibold text-destructive">
+            *
+          </span>
+        ) : (
+          <span className="rounded-sm bg-muted px-1.5 text-[11px] text-muted-foreground">
+            {t('builder.optionalField')}
+          </span>
+        )}
+        {field.required && (
+          <span className="sr-only">{t('builder.requiredField')}</span>
+        )}
+      </span>
+      <code className="font-mono text-xs text-muted-foreground">
+        {field.key}
+      </code>
+    </div>
+  );
+}
 
 export function NodeFieldsForm({
   nodeId,
   inputs,
   values,
   fieldErrors,
+  about,
   upstreamOutputs = [],
+  stepLabels,
   onChange,
 }: {
   nodeId: string;
   inputs: ReadonlyArray<Field>;
   values: DraftConfig;
   fieldErrors?: Record<string, string[]>;
+  about?: About;
   upstreamOutputs?: ReadonlyArray<UpstreamOutputOption>;
+  stepLabels?: Readonly<Record<string, string>>;
   onChange: (key: string, value: string | boolean) => void;
 }) {
   const { t } = useTranslation();
 
   if (inputs.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         {t('builder.reactions.noInputs')}
       </p>
     );
@@ -36,34 +75,41 @@ export function NodeFieldsForm({
       {inputs.map(field => {
         const controlId = `${nodeId}-field-${field.key}`;
         const descId = `${controlId}-desc`;
+        const errorId = `${controlId}-error`;
         const errors = fieldErrors?.[field.key] ?? [];
         const hasError = errors.length > 0;
-        const stepErrorId = `step-error-${nodeId}`;
-        const describedBy = hasError ? `${descId} ${stepErrorId}` : descId;
+        const describedBy = hasError ? `${errorId} ${descId}` : descId;
+        const label = humanizeKey(field.key);
+
+        const error = hasError && (
+          <p
+            id={errorId}
+            className="flex items-start gap-1.5 text-sm text-destructive"
+          >
+            <CircleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0"
+            />
+            {errors[0]}
+          </p>
+        );
 
         if (field.type === 'boolean') {
           return (
             <div key={field.key} className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <input
+              <div className="flex items-center justify-between gap-3">
+                <FieldLabel htmlFor={controlId} field={field} />
+                <ToggleSwitch
                   id={controlId}
-                  type="checkbox"
+                  size="sm"
                   checked={Boolean(values[field.key])}
-                  onChange={e => onChange(field.key, e.target.checked)}
+                  onCheckedChange={next => onChange(field.key, next)}
                   aria-describedby={describedBy}
-                  aria-invalid={hasError}
-                  className="size-4 rounded border"
+                  aria-invalid={hasError || undefined}
                 />
-                <Label htmlFor={controlId}>{field.key}</Label>
-                <span className="text-muted-foreground text-xs">
-                  ({field.type} ·{' '}
-                  {field.required
-                    ? t('builder.requiredField')
-                    : t('builder.optionalField')}
-                  )
-                </span>
               </div>
-              <p id={descId} className="text-muted-foreground text-xs">
+              {error}
+              <p id={descId} className="text-xs text-muted-foreground">
                 {field.description}
               </p>
             </div>
@@ -77,54 +123,22 @@ export function NodeFieldsForm({
 
         return (
           <div key={field.key} className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Label htmlFor={controlId}>{field.key}</Label>
-                <span className="text-muted-foreground text-xs">
-                  ({field.type} ·{' '}
-                  {field.required
-                    ? t('builder.requiredField')
-                    : t('builder.optionalField')}
-                  )
-                </span>
-              </div>
-
-              {upstreamOutputs.length > 0 && (
-                <select
-                  aria-label={t('builder.keyMap.insertLabel', {
-                    field: field.key,
-                  })}
-                  value=""
-                  onChange={e => {
-                    if (!e.target.value) return;
-                    onChange(
-                      field.key,
-                      appendKeyToken(stringVal, e.target.value),
-                    );
-                  }}
-                  className="border-input bg-background h-8 rounded-md border px-2 text-xs"
-                >
-                  <option value="">{t('builder.keyMap.placeholder')}</option>
-                  {upstreamOutputs.map(opt => (
-                    <option key={opt.token} value={opt.token}>
-                      {opt.token} ({opt.field.type})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <Input
+            <FieldLabel htmlFor={controlId} field={field} />
+            <VariableTokenInput
               id={controlId}
-              type="text"
-              inputMode={field.type === 'number' ? 'decimal' : 'text'}
               value={stringVal}
-              onChange={e => onChange(field.key, e.target.value)}
-              aria-describedby={describedBy}
-              aria-invalid={hasError}
+              onChange={next => onChange(field.key, next)}
+              multiline={MULTILINE_KEYS.has(field.key)}
+              inputMode={field.type === 'number' ? 'decimal' : 'text'}
+              invalid={hasError}
+              describedBy={describedBy}
+              fieldLabel={label}
+              about={about}
+              upstreamOutputs={upstreamOutputs}
+              stepLabels={stepLabels}
             />
-
-            <p id={descId} className="text-muted-foreground text-xs">
+            {error}
+            <p id={descId} className="text-xs text-muted-foreground">
               {field.description}
             </p>
           </div>
@@ -144,24 +158,24 @@ export function DeclaredOutputsList({
   const { t } = useTranslation();
 
   return (
-    <div className="bg-muted/40 rounded-md border px-3 py-2 text-xs">
-      <p className="font-medium">{t('builder.outputs.declaredHeading')}</p>
+    <div className="space-y-1.5 border-t pt-3">
+      <p className="text-xs font-medium text-muted-foreground">
+        {t('builder.outputs.declaredHeading')}
+      </p>
       {outputs.length === 0 ? (
-        <p className="text-muted-foreground mt-1">
+        <p className="text-xs text-muted-foreground">
           {t('builder.outputs.none')}
         </p>
       ) : (
-        <ul className="mt-1 flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-1.5">
           {outputs.map(output => (
             <li
               key={output.key}
               title={output.description}
-              className="bg-background inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-accent px-2 py-0.5 font-mono text-xs text-primary"
             >
               <span>{`{{ ${referencePrefix}.${output.key} }}`}</span>
-              <span className="text-muted-foreground font-sans">
-                ({output.type})
-              </span>
+              <span className="text-muted-foreground">{output.type}</span>
             </li>
           ))}
         </ul>

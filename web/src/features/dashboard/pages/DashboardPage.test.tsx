@@ -378,9 +378,7 @@ describe('DashboardPage', () => {
     await user.type(nameInput, 'Renamed GitHub issue alert');
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
-    expect(
-      await screen.findByText('Workflow validated and saved.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Dashboard' }));
     expect(

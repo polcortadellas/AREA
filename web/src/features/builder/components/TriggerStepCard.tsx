@@ -3,20 +3,24 @@ import { useTranslation } from 'react-i18next';
 import {
   findNodeByType,
   findServiceByName,
+  nodeTitle,
   triggerServices,
 } from '@area/shared';
 import type { DraftTrigger } from '@/features/builder/lib/workflowGraph';
 import type { About } from '@area/shared';
-import { cn } from '@/shared/lib/utils';
-import { Label } from '@/shared/ui/label';
+import { configPreview } from '../lib/preview';
 import { DeclaredOutputsList, NodeFieldsForm } from './NodeFieldsForm';
+import { StepCard } from './StepCard';
 import { StepErrorAlert } from './StepErrorAlert';
+import { StepSelects } from './StepSelects';
 
 export function TriggerStepCard({
   about,
   trigger,
   problems,
   fieldErrors,
+  expanded,
+  onToggle,
   onServiceChange,
   onActionChange,
   onConfigChange,
@@ -25,6 +29,8 @@ export function TriggerStepCard({
   trigger: DraftTrigger;
   problems?: ReadonlyArray<string>;
   fieldErrors?: Record<string, string[]>;
+  expanded: boolean;
+  onToggle: () => void;
   onServiceChange: (serviceName: string) => void;
   onActionChange: (actionType: string) => void;
   onConfigChange: (key: string, value: string | boolean) => void;
@@ -36,90 +42,40 @@ export function TriggerStepCard({
   const selectedAction =
     findNodeByType(about, 'trigger', trigger.type) ??
     selectedService?.actions[0];
-  const hasError = Boolean(problems && problems.length > 0);
+  const title = t('builder.trigger.heading');
+  const { service, title: summary } = nodeTitle(about, {
+    kind: 'trigger',
+    type: trigger.type,
+  });
 
   return (
-    <section
-      aria-labelledby="trigger-step-heading"
-      data-testid={`step-${trigger.id}`}
-      data-node-id={trigger.id}
-      className={cn(
-        'space-y-4 rounded-lg border p-5 shadow-xs',
-        hasError && 'border-destructive',
-      )}
+    <StepCard
+      nodeId={trigger.id}
+      title={title}
+      tone="trigger"
+      service={service ?? trigger.service}
+      summary={summary}
+      preview={configPreview(trigger.config)}
+      problemCount={problems?.length ?? 0}
+      expanded={expanded}
+      onToggle={onToggle}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id="trigger-step-heading" className="text-lg font-semibold">
-            {t('builder.trigger.heading')}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {t('builder.trigger.description')}
-          </p>
-        </div>
-        <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs">
-          {t('builder.nodeIdLabel', { id: trigger.id })}
-        </span>
-      </div>
-
       <StepErrorAlert
         nodeId={trigger.id}
-        stepLabel={t('builder.trigger.heading')}
+        stepLabel={title}
         problems={problems}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="trigger-service">{t('builder.serviceLabel')}</Label>
-            {selectedService?.oauth2 && (
-              <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-medium">
-                {t('builder.oauth2Badge')}
-              </span>
-            )}
-          </div>
-          <select
-            id="trigger-service"
-            value={selectedService?.name ?? ''}
-            onChange={e => onServiceChange(e.target.value)}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-          >
-            {availableServices.map(service => (
-              <option key={service.name} value={service.name}>
-                {service.name}
-              </option>
-            ))}
-          </select>
-          {selectedService?.description && (
-            <p className="text-muted-foreground text-xs">
-              {selectedService.description}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="trigger-action">
-            {t('builder.trigger.actionLabel')}
-          </Label>
-          <select
-            id="trigger-action"
-            value={selectedAction?.type ?? ''}
-            onChange={e => onActionChange(e.target.value)}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-          >
-            {(selectedService?.actions ?? []).map(action => (
-              <option key={action.type} value={action.type}>
-                {action.name}
-              </option>
-            ))}
-          </select>
-          {selectedAction?.description && (
-            <p className="text-muted-foreground text-xs">
-              {selectedAction.description}
-            </p>
-          )}
-        </div>
-      </div>
+      <StepSelects
+        idPrefix="trigger"
+        services={availableServices}
+        selectedService={selectedService}
+        nodes={selectedService?.actions ?? []}
+        selectedNode={selectedAction}
+        nodeLabel={t('builder.trigger.actionLabel')}
+        onServiceChange={onServiceChange}
+        onNodeChange={onActionChange}
+      />
 
       <NodeFieldsForm
         nodeId={trigger.id}
@@ -133,6 +89,6 @@ export function TriggerStepCard({
         referencePrefix="trigger"
         outputs={selectedAction?.outputs ?? []}
       />
-    </section>
+    </StepCard>
   );
 }
