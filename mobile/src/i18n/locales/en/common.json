@@ -178,7 +178,8 @@
     "save": "Save",
     "saved": "Server address saved.",
     "saveFailed": "Could not save the server address on this device.",
-    "languageSection": "Language"
+    "languageSection": "Language",
+    "accountSection": "Account"
   },
   "connection": {
     "checking": "Checking connection…",

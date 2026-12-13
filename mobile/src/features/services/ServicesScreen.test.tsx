@@ -133,7 +133,7 @@ function mockServicesApi(options?: {
 
 async function openServicesScreen() {
   await render(<App />);
-  await fireEvent.press(await screen.findByTestId('home-open-services'));
+  await fireEvent.press(await screen.findByTestId('tab-services'));
 }
 
 afterEach(() => {

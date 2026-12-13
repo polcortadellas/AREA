@@ -189,7 +189,9 @@ export function WorkflowDetailScreen({
             <Button
               variant="secondary"
               label={t('workflows.unlinkedWarning.viewServices')}
-              onPress={() => navigation.navigate('Services')}
+              onPress={() =>
+                navigation.navigate('Main', { screen: 'Services' })
+              }
             />
           </View>
         ) : null}

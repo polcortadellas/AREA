@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -17,7 +17,8 @@ import {
 } from './serverUrl';
 import { useConnectionCheck, useConnectionMessage } from './useConnectionCheck';
 
-export function ServerSettingsScreen() {
+/** Server address and language. `children` (the account, once signed in) come first. */
+export function ServerSettingsScreen({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const { serverUrl, saveServerUrl } = useServerConfig();
   const [input, setInput] = useState(serverUrl ?? '');
@@ -61,6 +62,7 @@ export function ServerSettingsScreen() {
 
   return (
     <Screen>
+      {children}
       <View style={styles.section}>
         <Heading>{t('settings.serverSection')}</Heading>
         <Body muted>{t('settings.serverIntro')}</Body>
