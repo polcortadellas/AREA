@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -128,6 +128,27 @@ describe('LoginPage', () => {
 
     expect(goTo).toHaveBeenCalledWith(googleStartUrl());
     expect(window.sessionStorage.getItem('area.auth.next')).toBe('/services');
+  });
+
+  it('re-enables both login buttons when restored from bfcache on pageshow', async () => {
+    const { user } = renderRoute('/login');
+
+    const googleButton = await screen.findByRole('button', {
+      name: 'Sign in with Google',
+    });
+    const localButton = screen.getByRole('button', { name: 'Log in' });
+
+    await user.click(googleButton);
+
+    expect(googleButton).toBeDisabled();
+    expect(localButton).toBeDisabled();
+
+    fireEvent(window, new Event('pageshow'));
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in with Google' }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
   });
 
   it.each([

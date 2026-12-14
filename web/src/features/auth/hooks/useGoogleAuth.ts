@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { googleStartUrl, rememberPostLoginNext } from '../lib/googleOidc';
 import { goTo } from '../lib/redirect';
@@ -9,6 +9,12 @@ import { goTo } from '../lib/redirect';
  */
 export function useGoogleSignIn() {
   const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    const reset = () => setIsPending(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const start = useCallback((next: string | null) => {
     setIsPending(true);
