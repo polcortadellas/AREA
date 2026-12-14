@@ -17,7 +17,8 @@
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
-    "services": "Services"
+    "services": "Services",
+    "failedRuns": "Failed runs"
   },
   "dashboard": {
     "title": "Your workflows",
@@ -83,7 +84,8 @@
       "notFound": "This workflow or run could not be found.",
       "unauthorized": "Your session expired. Log in again.",
       "network": "Cannot reach the server. Check your connection and try again.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore."
     },
     "history": {
       "backToDashboard": "Back to dashboard",
@@ -141,6 +143,22 @@
         "condition": "Condition",
         "reaction": "Reaction"
       }
+    },
+    "dead": {
+      "title": "Failed runs",
+      "subtitle": "Runs whose step kept failing after all its retries. Fix the cause, then replay them from the failed step.",
+      "loading": "Loading failed runs…",
+      "loadError": "Could not load the failed runs.",
+      "emptyTitle": "No failed runs",
+      "emptyDescription": "When a step keeps failing after all its retries, its run appears here.",
+      "failedStep": "Failed step",
+      "attempts": "Attempts: {{count}}",
+      "replayHint": "Steps that succeeded are not run again: the replay resumes at the failed step.",
+      "replay": "Replay",
+      "replaying": "Replaying…",
+      "replayPending": "Replay started. Waiting for the result…",
+      "replaySucceeded": "Replay succeeded: the run finished.",
+      "replayFailedAgain": "The replay failed again. Check the step error below."
     }
   },
   "builder": {
@@ -239,8 +257,15 @@
       "title": "Log in",
       "submit": "Log in",
       "submitting": "Logging in…",
+      "or": "or",
       "noAccount": "No account yet?",
       "register": "Sign up"
+    },
+    "google": {
+      "button": "Sign in with Google",
+      "redirecting": "Opening Google…",
+      "callbackTitle": "Google sign-in",
+      "completing": "Signing you in with Google…"
     },
     "register": {
       "title": "Create your account",
@@ -269,6 +294,11 @@
       "invalidToken": "This link is invalid, already used or expired. Sign up again to get a new one.",
       "invalidEmail": "Enter a valid email address.",
       "weakPassword": "Use 8 to 128 characters.",
+      "googleCancelled": "Google sign-in was cancelled. Try again or log in with email and password.",
+      "googleUnverifiedEmail": "This Google account cannot be linked automatically because its email address is not verified. Verify it with Google or log in with email and password.",
+      "googleInvalidState": "The Google sign-in link expired or was started in another browser. Try again.",
+      "googleNotConfigured": "Google sign-in is not available on this server yet.",
+      "googleFailed": "Could not sign in with Google. Try again.",
       "network": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again."
     }

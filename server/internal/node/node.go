@@ -67,6 +67,14 @@ type ReactionNode interface {
 	Execute(ctx context.Context, inputs Values, creds Credentials) (Values, error)
 }
 
+// LoopChecker is implemented by a reaction that could start its own workflow
+// again, e.g. creating an issue in the repository a new-issue trigger watches.
+// It is called when the workflow is saved, with references still unresolved,
+// and again before every run with the resolved inputs.
+type LoopChecker interface {
+	CheckLoop(trigger WorkflowNode, inputs Values) error
+}
+
 // ErrInvalidConfig is answered with HTTP 422 by the API.
 var ErrInvalidConfig = errors.New("invalid config")
 

@@ -29,4 +29,11 @@ export const authRoutes: RouteObject[] = [
       return { Component: VerifyEmailPage };
     },
   },
+  {
+    path: 'auth/google/callback',
+    lazy: async () => {
+      const { GoogleCallbackPage } = await import('./pages/GoogleCallbackPage');
+      return { Component: GoogleCallbackPage };
+    },
+  },
 ];

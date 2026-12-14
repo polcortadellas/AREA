@@ -82,6 +82,28 @@ func TestCreateWorkflowReturnsProblemsPerNode(t *testing.T) {
 	}
 }
 
+// F-07e: new issue in o/r -> create issue in o/r would start itself forever.
+func TestCreateWorkflowRejectsIssueLoop(t *testing.T) {
+	h := api.CreateWorkflow(nil, registry())
+	body := `{"name":"loop","nodes":[{"id":"t","kind":"trigger","type":"github.new_issue","config":{"repo":"o/r"}},
+		{"id":"copy","kind":"reaction","type":"github.create_issue","config":{"repo":"o/r","title":"{{ t.title }}"}}],
+		"edges":[{"from":"t","to":"copy"}]}`
+	rec := httptest.NewRecorder()
+	h(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/workflows", strings.NewReader(body)))
+
+	var got struct {
+		Problems []struct {
+			Node    string `json:"node"`
+			Message string `json:"message"`
+		} `json:"problems"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &got)
+	if rec.Code != http.StatusUnprocessableEntity || len(got.Problems) != 1 || got.Problems[0].Node != "copy" ||
+		!strings.Contains(got.Problems[0].Message, "the new_issue trigger watches") {
+		t.Fatalf("got %d %s, want 422 with the loop problem on node copy", rec.Code, rec.Body)
+	}
+}
+
 // start -> cond (count > 3) ? true: big : false: small
 const branched = `{"name":"Demo","nodes":[
 	{"id":"start","kind":"trigger","type":"dummy.counter","config":{}},
