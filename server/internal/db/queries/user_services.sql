@@ -36,3 +36,10 @@ FOR UPDATE SKIP LOCKED;
 UPDATE user_services
 SET access_token_enc = $2, refresh_token_enc = $3, expires_at = $4, updated_at = now()
 WHERE id = $1;
+
+-- name: LockNextUserService :one
+SELECT * FROM user_services
+WHERE id > sqlc.arg(after)
+ORDER BY id
+LIMIT 1
+FOR UPDATE;
