@@ -102,7 +102,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
 - Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
 
-Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`) and Google (`openid`, `email`, offline access).
+Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`) and Google (`openid`, `email`, `gmail.readonly`, `gmail.send`, `drive.file`, offline access). Accounts linked before Gmail and Drive were added must link Google again; until then the Google nodes fail with a message saying so.
 
 ### 3.4 The engine
 
@@ -143,6 +143,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
+| `google` | yes | `new_gmail` (Gmail search; mails you send yourself never fire) | `send_gmail`, `create_drive_file` (text file; `drive.file` only sees files AREA created) |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
 
@@ -151,6 +152,7 @@ Outbound calls are guarded:
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token. `create_issue` refuses the repository a `new_issue` trigger of the same workflow watches, otherwise each issue it opens would start the workflow again. This is checked on save (422 on that step), including `{{ trigger.repo }}`, and again before each run once references are resolved (the step fails and nothing is created). Reactions opt in through `node.LoopChecker`.
 - **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
+- **Google:** `send_gmail` takes one bare `to` address with no `{{ }}`, like Email, and sends from the linked Gmail account. `new_gmail` adds `-in:sent` to the search, so a workflow that mails its owner cannot start itself again. A 401, or a 403 for missing scopes, is not retried: the user must link Google again.
 
 ## 5. Sessions and the clients
 
