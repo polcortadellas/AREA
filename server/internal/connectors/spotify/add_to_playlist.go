@@ -63,8 +63,9 @@ func (a AddToPlaylist) Execute(ctx context.Context, inputs node.Values, creds no
 	var out struct {
 		SnapshotID string `json:"snapshot_id"`
 	}
+	// /tracks was replaced by /items and now answers 403.
 	body := map[string][]string{"uris": {"spotify:track:" + track}}
-	if err := call(ctx, a.Transport, creds.AccessToken, http.MethodPost, "/playlists/"+playlist+"/tracks", body, &out); err != nil {
+	if err := call(ctx, a.Transport, creds.AccessToken, http.MethodPost, "/playlists/"+playlist+"/items", body, &out); err != nil {
 		return nil, err
 	}
 	return node.Values{"snapshot_id": out.SnapshotID}, nil

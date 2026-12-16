@@ -34,7 +34,9 @@ var (
 	// While the app is in Development Mode, only the accounts added in the
 	// Spotify dashboard (User Management) may use it.
 	errAllowlist = errors.New("spotify: this Spotify account is not allowed to use the app yet: the team must add it in the Spotify developer dashboard (User Management)")
-	errRelink    = errors.New("spotify: access was refused, link Spotify again on the Services page")
+	// Development Mode apps only work while their owner pays for Premium.
+	errPremium = errors.New("spotify: the owner of the Spotify app needs an active Premium subscription; after subscribing it can take a few hours to work")
+	errRelink  = errors.New("spotify: access was refused, link Spotify again on the Services page")
 )
 
 // Spotify IDs are 22 base-62 characters.
@@ -95,7 +97,13 @@ func call(ctx context.Context, transport http.RoundTripper, token, method, path 
 		}
 		_ = json.Unmarshal(data, &apiErr)
 		msg := apiErr.Error.Message
+		if msg == "" {
+			// Some refusals come as plain text instead of JSON.
+			msg = strings.TrimSpace(string(data[:min(len(data), 200)]))
+		}
 		switch {
+		case resp.StatusCode == http.StatusForbidden && strings.Contains(strings.ToLower(msg), "premium"):
+			return errPremium
 		case resp.StatusCode == http.StatusForbidden && strings.Contains(strings.ToLower(msg), "not registered"):
 			return errAllowlist
 		case resp.StatusCode == http.StatusUnauthorized:

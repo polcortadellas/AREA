@@ -128,7 +128,7 @@ func TestAddToPlaylist(t *testing.T) {
 			t.Fatalf("%v: %v", in, err)
 		}
 		uris, _ := fake.body["uris"].([]any)
-		if fake.method != http.MethodPost || fake.path != "/v1/playlists/"+playlist+"/tracks" ||
+		if fake.method != http.MethodPost || fake.path != "/v1/playlists/"+playlist+"/items" ||
 			len(uris) != 1 || uris[0] != "spotify:track:"+trackA || out["snapshot_id"] != "snap-1" {
 			t.Errorf("%v: %s %s %v -> %v", in, fake.method, fake.path, fake.body, out)
 		}
@@ -160,6 +160,12 @@ func TestSpotifyErrors(t *testing.T) {
 	}
 	if retry, _ := node.Retryable(err); retry {
 		t.Error("403 should not be retried")
+	}
+
+	// The app owner has no Premium: Spotify answers in plain text.
+	fake.status, fake.reply = http.StatusForbidden, "Active premium subscription required for the owner of the app."
+	if _, _, err := trigger.Poll(t.Context(), node.Values{}, "", creds); err == nil || !strings.Contains(err.Error(), "needs an active Premium") {
+		t.Errorf("403 without Premium: err = %v", err)
 	}
 
 	fake.status, fake.reply = http.StatusUnauthorized, `{"error": {"status": 401, "message": "The access token expired"}}`
