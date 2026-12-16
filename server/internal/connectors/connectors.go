@@ -5,6 +5,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
 	"github.com/polcortadellas/AREA/server/internal/connectors/email"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
+	"github.com/polcortadellas/AREA/server/internal/connectors/google"
 	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
 	"github.com/polcortadellas/AREA/server/internal/mail"
 	"github.com/polcortadellas/AREA/server/internal/node"
@@ -30,6 +31,11 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterTrigger(github.CIFailed{})
 	r.RegisterReaction(github.CreateComment{})
 	r.RegisterReaction(github.CreateIssue{})
+
+	r.RegisterService(google.Service)
+	r.RegisterTrigger(google.NewGmail{})
+	r.RegisterReaction(google.SendGmail{})
+	r.RegisterReaction(google.CreateDriveFile{})
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})
