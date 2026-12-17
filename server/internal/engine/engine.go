@@ -32,6 +32,7 @@ type run struct {
 	id       uuid.UUID
 	userID   uuid.UUID
 	owner    node.Owner
+	trigger  string                       // key of the trigger node
 	nodes    map[string]node.WorkflowNode // by key, the ID clients and {{ }} references use
 	rowIDs   map[string]string            // key -> nodes.id, for run_steps
 	children map[string][]node.Edge
@@ -65,6 +66,7 @@ func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	r.trigger = trigger
 	if err := e.loadAttempts(ctx, r); err != nil {
 		return err
 	}
@@ -132,6 +134,9 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 		var inputs node.Values
 		if inputs, err = resolve(n.Config, r.done); err == nil {
 			err = node.CheckOwner(reaction, inputs, r.owner)
+		}
+		if lc, ok := reaction.(node.LoopChecker); ok && err == nil {
+			err = lc.CheckLoop(r.nodes[r.trigger], inputs)
 		}
 		if err == nil {
 			var creds node.Credentials

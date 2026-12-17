@@ -95,6 +95,31 @@ func (q *Queries) LockNextExpiringUserService(ctx context.Context, arg LockNextE
 	return i, err
 }
 
+const lockNextUserService = `-- name: LockNextUserService :one
+SELECT id, user_id, service, access_token_enc, refresh_token_enc, expires_at, scopes, created_at, updated_at FROM user_services
+WHERE id > $1
+ORDER BY id
+LIMIT 1
+FOR UPDATE
+`
+
+func (q *Queries) LockNextUserService(ctx context.Context, after uuid.UUID) (UserService, error) {
+	row := q.db.QueryRow(ctx, lockNextUserService, after)
+	var i UserService
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Service,
+		&i.AccessTokenEnc,
+		&i.RefreshTokenEnc,
+		&i.ExpiresAt,
+		&i.Scopes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const lockUserService = `-- name: LockUserService :one
 SELECT id, user_id, service, access_token_enc, refresh_token_enc, expires_at, scopes, created_at, updated_at FROM user_services
 WHERE user_id = $1 AND service = $2
