@@ -133,10 +133,12 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 		}
 		var inputs node.Values
 		if inputs, err = resolve(n.Config, r.done); err == nil {
-			err = node.CheckOwner(reaction, inputs, r.owner)
+			if lc, ok := reaction.(node.LoopChecker); ok {
+				err = lc.CheckLoop(r.nodes[r.trigger], inputs)
+			}
 		}
-		if lc, ok := reaction.(node.LoopChecker); ok && err == nil {
-			err = lc.CheckLoop(r.nodes[r.trigger], inputs)
+		if err == nil {
+			err = node.CheckOwner(reaction, inputs, r.owner)
 		}
 		if err == nil {
 			var creds node.Credentials
