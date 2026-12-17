@@ -28,7 +28,13 @@ var providerSpecs = []providerSpec{
 	// Google only returns a refresh token for offline access, and only on the
 	// first consent unless asked to show the consent screen again.
 	{
-		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google, scopes: []string{"openid", "email"},
+		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google,
+		scopes: []string{
+			"openid", "email",
+			"https://www.googleapis.com/auth/gmail.readonly",
+			"https://www.googleapis.com/auth/gmail.send",
+			"https://www.googleapis.com/auth/drive.file",
+		},
 		params: []oauth2.AuthCodeOption{oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent")},
 	},
 }
