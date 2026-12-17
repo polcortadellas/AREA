@@ -24,6 +24,7 @@ type providerSpec struct {
 
 var providerSpecs = []providerSpec{
 	{name: "github", envKey: "GITHUB", endpoint: endpoints.GitHub, scopes: []string{"repo", "read:user"}},
+	{name: "spotify", envKey: "SPOTIFY", endpoint: endpoints.Spotify, scopes: []string{"user-library-read", "playlist-modify-public", "playlist-modify-private"}},
 	// Google only returns a refresh token for offline access, and only on the
 	// first consent unless asked to show the consent screen again.
 	{
