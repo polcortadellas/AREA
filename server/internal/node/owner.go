@@ -5,8 +5,7 @@ type Owner struct {
 	VerifiedEmail string
 }
 
-// OwnerChecker is implemented by reactions whose config depends on who owns
-// the workflow. The check runs when the workflow is saved and before each run.
+// Checked when the workflow is saved and before each run.
 type OwnerChecker interface {
 	CheckOwner(config Values, owner Owner) error
 }
