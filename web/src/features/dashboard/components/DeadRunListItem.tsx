@@ -20,10 +20,11 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
         to={`/runs/dead/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3 transition-colors',
+          'block rounded-[10px] bg-card transition-colors',
+          // Selected: a 3px blue edge and a hard 4px blue shadow.
           isSelected
-            ? 'border-2 border-primary bg-accent p-[11px]'
-            : 'bg-card hover:bg-muted',
+            ? 'border-[3px] border-link px-3 py-2.5 shadow-card shadow-link'
+            : 'border border-border px-3.5 py-3 hover:bg-muted',
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -50,7 +51,7 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
           </p>
         )}
         {run.failed_error && (
-          <p className="mt-1 truncate text-xs text-destructive">
+          <p className="mt-1 truncate font-mono text-xs text-destructive">
             {run.failed_error}
           </p>
         )}

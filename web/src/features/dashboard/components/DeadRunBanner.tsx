@@ -50,20 +50,22 @@ export function DeadRunBanner({
   const failed = findFailedStep(run, workflow, about);
 
   return (
-    <div className="flex flex-wrap items-start gap-3 rounded-[10px] border border-destructive/40 bg-destructive-soft p-4">
-      <OctagonX
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] border-2 border-destructive bg-card px-5 py-[18px] shadow-hero shadow-destructive">
+      <span
         aria-hidden="true"
-        className="mt-0.5 size-5 shrink-0 text-destructive"
-      />
-      <div className="min-w-[14rem] flex-1 space-y-1 text-sm">
-        <p className="font-semibold text-destructive">
+        className="flex size-11 shrink-0 -rotate-4 items-center justify-center rounded-[12px] border-2 border-m-ink bg-destructive text-status-foreground"
+      >
+        <OctagonX className="size-[22px]" />
+      </span>
+      <div className="min-w-[14rem] flex-[1_1_320px] space-y-0.5 text-sm">
+        <p className="font-display text-lg leading-6 font-extrabold">
           {failed
             ? t('dashboard.history.deadTitleAttempt', {
                 count: failed.step.attempt,
               })
             : t('dashboard.history.deadTitle')}
         </p>
-        <p className="text-foreground">
+        <p className="text-muted-foreground">
           {failed
             ? t('dashboard.history.deadResume', {
                 step: `${t('dashboard.history.stepNumber', { index: failed.index + 1 })} · ${failed.title}`,

@@ -38,14 +38,18 @@ const NODES: Record<
   RunStepStatus,
   { icon: LucideIcon; className: string; spin?: boolean }
 > = {
-  SUCCEEDED: { icon: Check, className: 'border-success bg-success text-card' },
+  // Status-filled nodes; pending and skipped are dashed and empty.
+  SUCCEEDED: {
+    icon: Check,
+    className: 'border-success bg-success text-status-foreground',
+  },
   FAILED: {
     icon: X,
-    className: 'border-destructive bg-destructive text-destructive-foreground',
+    className: 'border-destructive bg-destructive text-status-foreground',
   },
   RUNNING: {
     icon: Loader2,
-    className: 'border-info bg-info-soft text-info',
+    className: 'border-info bg-info text-status-foreground',
     spin: true,
   },
   PENDING: {
@@ -91,13 +95,13 @@ function CopyRunId({ id }: { id: string }) {
           .then(() => setCopied(true))
           .catch(() => {});
       }}
-      className="group inline-flex max-w-full items-center gap-2 rounded-md text-left font-mono text-[13px] [overflow-wrap:anywhere] hover:text-primary"
+      className="group inline-flex min-h-8 max-w-full items-center gap-2 rounded-sm border border-border bg-muted px-2.5 py-1 text-left font-mono text-xs [overflow-wrap:anywhere] hover:border-input"
     >
       <span className="sr-only">{t('dashboard.history.runId')}: </span>
       {id}
       <Copy
         aria-hidden="true"
-        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
       />
       <span aria-live="polite" className="font-sans text-xs text-success">
         {copied ? t('dashboard.history.copied') : ''}
@@ -135,49 +139,61 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border bg-card p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
+      <section className="overflow-hidden rounded-[16px] border-2 border-ink-strong bg-card shadow-hero">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-5 py-4">
+          <h2 className="font-display text-lg leading-6 font-extrabold">
             {t('dashboard.history.runHeading')}
           </h2>
           <StatusBadge kind="run" status={run.status} size="md" />
+          <span className="flex-1" />
+          <CopyRunId id={run.id} />
         </div>
 
-        <CopyRunId id={run.id} />
-
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-4">
+        {/* 4-column timing strip; 2 columns when narrow. */}
+        <dl className="grid grid-cols-2 border-t bg-muted sm:grid-cols-4">
           {timings.map(([key, value]) => (
-            <div key={key} className="bg-muted px-3 py-2.5">
+            <div key={key} className="min-w-0 px-4 py-3">
               <dt className="text-xs font-medium text-muted-foreground">
                 {t(`dashboard.history.${key}`)}
               </dt>
-              <dd className="mt-0.5 text-sm tabular-nums">{value ?? na}</dd>
+              <dd className="mt-1 text-sm font-medium tabular-nums">
+                {value ?? na}
+              </dd>
             </div>
           ))}
         </dl>
 
         {run.error && (
-          <div
-            role="alert"
-            className="flex gap-2.5 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
-          >
-            <X aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-medium">{t('dashboard.history.runError')}</p>
-              <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">
-                {run.error}
-              </p>
+          <div className="px-5 pt-4">
+            <div
+              role="alert"
+              className="flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3.5 py-3 text-sm shadow-card shadow-destructive"
+            >
+              <X
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+              />
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {t('dashboard.history.runError')}
+                </p>
+                <p className="mt-0.5 font-mono text-[13px] [overflow-wrap:anywhere]">
+                  {run.error}
+                </p>
+              </div>
             </div>
           </div>
         )}
 
-        <CodeJsonBlock
-          title={t('dashboard.history.triggerPayload')}
-          data={
-            hasRecordEntries(run.trigger_payload) ? run.trigger_payload : null
-          }
-          emptyText={t('dashboard.history.emptyPayload')}
-        />
+        <div className="px-5 pt-4 pb-5">
+          <CodeJsonBlock
+            title={t('dashboard.history.triggerPayload')}
+            data={
+              hasRecordEntries(run.trigger_payload) ? run.trigger_payload : null
+            }
+            emptyText={t('dashboard.history.emptyPayload')}
+          />
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -191,10 +207,11 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
         </div>
 
         {orderedSteps.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-input p-6 text-center text-sm text-muted-foreground">
             {t('dashboard.history.emptySteps')}
           </div>
         ) : (
+          // Calm zone: hairline spine, no hard shadows except on a failed step.
           <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[13px] before:w-0.5 before:bg-border">
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
@@ -240,17 +257,18 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
 
                   <div
                     className={cn(
-                      'min-w-0 flex-1 rounded-lg border p-4',
+                      'min-w-0 flex-1 rounded-[12px] border px-4 py-3.5',
                       skipped
-                        ? 'border-dashed bg-transparent'
-                        : 'bg-card shadow-xs',
-                      failed && 'border-destructive',
+                        ? 'border-dashed border-input bg-transparent'
+                        : 'bg-card',
+                      failed &&
+                        'border-destructive shadow-card shadow-destructive',
                     )}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium">
+                          <span className="inline-flex h-[22px] items-center rounded-sm bg-muted px-2 text-xs font-semibold text-muted-foreground">
                             {t('dashboard.history.stepNumber', {
                               index: index + 1,
                             })}
@@ -258,12 +276,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                           {nodeMeta && (
                             <span
                               className={cn(
-                                'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium',
+                                'inline-flex h-[22px] items-center rounded-sm px-2 text-xs font-bold text-status-foreground',
                                 nodeMeta.kind === 'trigger'
-                                  ? 'bg-info-soft text-info'
-                                  : nodeMeta.kind === 'condition'
-                                    ? 'bg-skipped-soft text-skipped'
-                                    : 'bg-accent text-primary',
+                                  ? 'bg-info'
+                                  : 'bg-skipped',
                               )}
                             >
                               {t(`dashboard.history.nodeKind.${nodeMeta.kind}`)}
@@ -272,10 +288,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                           {branch && (
                             <span
                               className={cn(
-                                'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium',
+                                'inline-flex h-[22px] items-center rounded-sm px-2 text-xs font-bold text-status-foreground',
                                 branch === 'true'
-                                  ? 'bg-success-soft text-success'
-                                  : 'bg-branch-false-soft text-branch-false',
+                                  ? 'bg-success'
+                                  : 'bg-branch-false',
                               )}
                             >
                               {t(`dashboard.history.branch.${branch}`)}
@@ -289,7 +305,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                             <ConditionBadge />
                           ) : null}
                           {title?.service && (
-                            <span className="text-sm font-medium">
+                            <span className="text-sm font-semibold">
                               {title.title}
                             </span>
                           )}
@@ -337,7 +353,9 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                     </div>
 
                     {routed && (
-                      <p className="mt-2 text-sm font-medium">{routed}</p>
+                      <p className="mt-2 text-[13px] font-medium text-success">
+                        {routed}
+                      </p>
                     )}
 
                     {skipped && (
@@ -353,14 +371,14 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                     {step.error && (
                       <div
                         role="alert"
-                        className="mt-3 flex gap-2.5 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
+                        className="mt-3 flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3 py-2.5 text-sm"
                       >
                         <X
                           aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0"
+                          className="mt-0.5 size-4 shrink-0 text-destructive"
                         />
                         <div className="min-w-0">
-                          <p className="font-medium">
+                          <p className="font-semibold">
                             {t('dashboard.history.stepError')}
                           </p>
                           <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">

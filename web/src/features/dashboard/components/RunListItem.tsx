@@ -27,15 +27,16 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
         to={`/workflows/${workflowId}/runs/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3 transition-colors',
+          'block rounded-[10px] bg-card transition-colors',
+          // Selected: a 3px blue edge and a hard 4px blue shadow.
           isSelected
-            ? 'border-2 border-primary bg-accent p-[11px]'
-            : 'bg-card hover:bg-muted',
+            ? 'border-[3px] border-link px-3 py-2.5 shadow-card shadow-link'
+            : 'border border-border px-3.5 py-3 hover:bg-muted',
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <StatusBadge kind="run" status={run.status} />
-          <code className="font-mono text-xs text-muted-foreground">
+          <code className="font-mono text-[13px] font-medium text-foreground">
             #{shortId(run.id)}
           </code>
         </div>
@@ -46,7 +47,9 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
         </p>
 
         {run.error && (
-          <p className="mt-1 truncate text-xs text-destructive">{run.error}</p>
+          <p className="mt-1 truncate font-mono text-xs text-destructive">
+            {run.error}
+          </p>
         )}
       </Link>
     </li>

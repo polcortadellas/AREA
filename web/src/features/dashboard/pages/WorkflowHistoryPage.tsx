@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Pause, Pencil, Play, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeft,
+  History,
+  Pause,
+  Pencil,
+  Play,
+  RefreshCw,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
 import { DeadRunBanner } from '../components/DeadRunBanner';
 import { RunListItem } from '../components/RunListItem';
@@ -107,15 +116,16 @@ export function WorkflowHistoryPage() {
       <div className="space-y-3">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground hover:underline"
+          className="inline-flex min-h-8 items-center gap-1.5 self-start text-sm font-medium"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {t('dashboard.history.backToDashboard')}
         </Link>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <h1 className="text-[26px] leading-[34px] font-semibold [overflow-wrap:anywhere]">
+        {/* Loud header card: Memphis blue, m-ink on it in both themes. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[20px] border-2 border-m-ink bg-m-blue px-7 py-6 text-m-ink shadow-hero">
+          <div className="flex min-w-0 flex-[1_1_360px] flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="font-display text-[32px] leading-[38px] font-extrabold tracking-[-0.02em] text-m-ink [overflow-wrap:anywhere]">
               {workflowName}
             </h1>
             {summary && (
@@ -155,6 +165,7 @@ export function WorkflowHistoryPage() {
             <Button
               type="button"
               variant="outline"
+              className="border-m-ink bg-m-paper text-m-ink shadow-press shadow-m-ink hover:bg-m-paper hover:text-m-ink"
               disabled={runsQuery.isFetching || runDetailQuery.isFetching}
               aria-busy={
                 runsQuery.isFetching || runDetailQuery.isFetching || undefined
@@ -172,7 +183,11 @@ export function WorkflowHistoryPage() {
               {t('dashboard.refresh')}
             </Button>
 
-            <Button variant="ghost" asChild>
+            <Button
+              variant="outline"
+              asChild
+              className="border-m-ink bg-transparent text-m-ink hover:bg-m-paper hover:text-m-ink"
+            >
               <Link to={`/workflows/${workflowId}/edit`}>
                 <Pencil aria-hidden="true" />
                 {t('dashboard.card.edit')}
@@ -184,76 +199,62 @@ export function WorkflowHistoryPage() {
 
       {isPaused && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Pause aria-hidden="true" className="size-4 text-warning" />
+          <Pause aria-hidden="true" className="size-4" />
           {t('dashboard.history.pausedNotice')}
         </p>
       )}
 
       {feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"
-        >
+        <Alert tone="info" aria-live="polite">
           {feedback}
-        </div>
+        </Alert>
       )}
 
-      {actionError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
-        >
-          {actionError}
-        </div>
-      )}
+      {actionError && <Alert tone="danger">{actionError}</Alert>}
 
       {runsQuery.isLoading ? (
         <p
           role="status"
-          className="rounded-lg border p-8 text-center text-sm text-muted-foreground"
+          className="rounded-lg border-2 border-ink bg-card p-8 text-center text-sm text-muted-foreground"
         >
           {t('dashboard.history.loadingRuns')}
         </p>
       ) : runsQuery.isError ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
+        <Alert
+          tone="danger"
+          title={t('dashboard.history.loadRunsError')}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void runsQuery.refetch()}
+            >
+              {t('dashboard.errors.retry')}
+            </Button>
+          }
         >
-          <p className="font-medium">{t('dashboard.history.loadRunsError')}</p>
-          <p>{t(dashboardErrorKey(runsQuery.error))}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void runsQuery.refetch()}
-          >
-            {t('dashboard.errors.retry')}
-          </Button>
-        </div>
+          {t(dashboardErrorKey(runsQuery.error))}
+        </Alert>
       ) : runs.length === 0 ? (
-        <div className="space-y-3 rounded-lg border border-dashed p-10 text-center">
-          <p className="text-base font-medium">
-            {t('dashboard.history.emptyRunsTitle')}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t('dashboard.history.emptyRunsDescription')}
-          </p>
-        </div>
+        <EmptyState
+          icon={History}
+          title={t('dashboard.history.emptyRunsTitle')}
+          text={t('dashboard.history.emptyRunsDescription')}
+        />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <section className="max-w-full min-w-0 flex-[1_1_300px] space-y-3 min-[900px]:max-w-[340px]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2">
-                <h2 className="text-base font-semibold">
-                  {t('dashboard.history.runsHeading')}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {t('dashboard.history.runsCount', { count: runs.length })}
-                </span>
-              </div>
-
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <section className="max-w-full min-w-0 flex-[1_1_300px] overflow-hidden rounded-[16px] border-2 border-ink-strong bg-card shadow-hero shadow-m-yellow min-[900px]:max-w-[340px]">
+            {/* Yellow header strip; m-ink on it in both themes. */}
+            <div className="flex flex-wrap items-center gap-2.5 border-b-2 border-ink-strong bg-m-yellow px-3.5 py-3 text-m-ink">
+              <h2 className="font-display text-xl leading-[26px] font-extrabold tracking-[-0.01em]">
+                {t('dashboard.history.runsHeading')}
+              </h2>
+              <span className="inline-flex h-6 -rotate-3 items-center rounded-full border-2 border-m-ink bg-m-paper px-[9px] font-mono text-xs font-semibold whitespace-nowrap">
+                {t('dashboard.history.runsCount', { count: runs.length })}
+              </span>
+              <span className="flex-1" />
+              <label className="flex items-center gap-1.5 text-[13px] font-medium">
                 <span className="sr-only">
                   {t('dashboard.history.limitLabel')}
                 </span>
@@ -261,7 +262,7 @@ export function WorkflowHistoryPage() {
                   aria-label={t('dashboard.history.limitLabel')}
                   value={limit}
                   onChange={event => setLimit(Number(event.target.value))}
-                  className="h-8 rounded-md border border-input bg-card px-2 text-xs text-foreground"
+                  className="h-8 rounded-md border-2 border-m-ink bg-m-paper px-2 text-[13px] font-medium text-m-ink shadow-[2px_2px_0_var(--m-ink)]"
                 >
                   {LIMIT_OPTIONS.map(option => (
                     <option key={option} value={option}>
@@ -272,7 +273,7 @@ export function WorkflowHistoryPage() {
               </label>
             </div>
 
-            <ul className="space-y-2">
+            <ul className="space-y-2.5 pt-3.5 pr-[18px] pb-[18px] pl-3.5">
               {runs.map(run => (
                 <RunListItem
                   key={run.id}
@@ -289,34 +290,33 @@ export function WorkflowHistoryPage() {
             className="min-w-0 flex-[999_1_560px] space-y-4"
           >
             {!selectedRunId ? (
-              <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-input p-8 text-center text-sm text-muted-foreground">
                 {t('dashboard.history.selectRunPrompt')}
               </div>
             ) : runDetailQuery.isLoading ? (
               <p
                 role="status"
-                className="rounded-lg border p-8 text-center text-sm text-muted-foreground"
+                className="rounded-lg border-2 border-ink bg-card p-8 text-center text-sm text-muted-foreground"
               >
                 {t('dashboard.history.loadingRunDetail')}
               </p>
             ) : runDetailQuery.isError ? (
-              <div
-                role="alert"
-                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive-soft p-6 text-sm text-destructive"
+              <Alert
+                tone="danger"
+                title={t('dashboard.history.loadRunDetailError')}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void runDetailQuery.refetch()}
+                  >
+                    {t('dashboard.errors.retry')}
+                  </Button>
+                }
               >
-                <p className="font-medium">
-                  {t('dashboard.history.loadRunDetailError')}
-                </p>
-                <p>{t(dashboardErrorKey(runDetailQuery.error))}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void runDetailQuery.refetch()}
-                >
-                  {t('dashboard.errors.retry')}
-                </Button>
-              </div>
+                {t(dashboardErrorKey(runDetailQuery.error))}
+              </Alert>
             ) : runDetailQuery.data ? (
               <>
                 {runDetailQuery.data.status === 'DEAD' && (
