@@ -1,10 +1,13 @@
 package connectors
 
 import (
+	"os"
+
 	"github.com/polcortadellas/AREA/server/internal/connectors/discord"
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
 	"github.com/polcortadellas/AREA/server/internal/connectors/email"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
+	"github.com/polcortadellas/AREA/server/internal/connectors/openweather"
 	"github.com/polcortadellas/AREA/server/internal/connectors/spotify"
 	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
 	"github.com/polcortadellas/AREA/server/internal/mail"
@@ -13,6 +16,7 @@ import (
 
 // Adding a node only needs its own file and one line here. mailer is used by
 // email.send; a nil mailer is fine where reactions are never executed.
+// OpenWeather uses the server's API key, read from OPENWEATHER_API_KEY.
 func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterService(dummy.Service)
 	r.RegisterTrigger(dummy.Counter{})
@@ -35,6 +39,11 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterService(spotify.Service)
 	r.RegisterTrigger(spotify.NewSavedTrack{})
 	r.RegisterReaction(spotify.AddToPlaylist{})
+
+	weatherKey := os.Getenv("OPENWEATHER_API_KEY")
+	r.RegisterService(openweather.Service)
+	r.RegisterTrigger(openweather.TemperatureAbove{Key: weatherKey})
+	r.RegisterTrigger(openweather.RainForecast{Key: weatherKey})
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})
