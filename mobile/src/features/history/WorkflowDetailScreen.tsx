@@ -140,7 +140,7 @@ export function WorkflowDetailScreen({
       <View
         style={[
           styles.topCard,
-          { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+          { backgroundColor: colors.surface, borderColor: colors.inkStrong },
         ]}
       >
         <View style={styles.headerRow}>
@@ -180,12 +180,13 @@ export function WorkflowDetailScreen({
             style={[
               styles.warningBox,
               {
-                backgroundColor: colors.warningSoft,
-                borderLeftColor: colors.warning,
+                backgroundColor: colors.surface,
+                borderColor: colors.warning,
+                boxShadow: `4px 4px 0px ${colors.warning}`,
               },
             ]}
           >
-            <Text style={[styles.warningText, { color: colors.warning }]}>
+            <Text style={[styles.warningText, { color: colors.text }]}>
               {t('workflows.unlinkedWarning.message', {
                 count: unlinkedServices.length,
                 services: formatServiceList(
@@ -364,7 +365,7 @@ function RunRow({
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
   topCard: {
-    borderWidth: 1,
+    borderWidth: 2,
     borderRadius: radius.xl,
     padding: spacing.md,
     gap: spacing.md,
@@ -378,7 +379,7 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', alignItems: 'center' },
   meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningBox: {
-    borderLeftWidth: 4,
+    borderWidth: 2,
     borderRadius: radius.md,
     padding: spacing.md,
     gap: spacing.sm,

@@ -26,6 +26,7 @@ import { Body } from '../../components/Typography';
 import {
   fontFamily,
   fontSize,
+  memphis,
   minTouchTarget,
   radius,
   spacing,
@@ -212,10 +213,12 @@ export function WorkflowList({
                   accessibilityState={{ checked: selected }}
                   style={[
                     styles.filterChip,
+                    selected && styles.filterChipSelected,
+                    // Selected: a lime fill (onPrimary on it) and a check.
                     selected
                       ? {
-                          backgroundColor: colors.primarySoft,
-                          borderColor: colors.primarySoft,
+                          backgroundColor: colors.primary,
+                          borderColor: colors.primaryEdge,
                         }
                       : {
                           backgroundColor: colors.surface,
@@ -223,11 +226,14 @@ export function WorkflowList({
                         },
                   ]}
                 >
-                  {selected ? <Check size={18} color={colors.primary} /> : null}
+                  {selected ? (
+                    <Check size={16} color={colors.onPrimary} strokeWidth={3} />
+                  ) : null}
                   <Text
                     style={[
                       styles.filterText,
-                      { color: selected ? colors.primary : colors.text },
+                      { color: selected ? colors.onPrimary : colors.text },
+                      selected && styles.filterTextSelected,
                     ]}
                   >
                     {filterLabel(option)}
@@ -307,83 +313,103 @@ function WorkflowRow({
           backgroundColor: workflow.enabled
             ? colors.surface
             : colors.surfaceMuted,
-          borderColor: colors.cardBorder,
+          borderColor: colors.inkStrong,
         },
       ]}
     >
-      <View style={styles.rowHeader}>
-        <Pressable
-          testID={`workflow-open-${workflow.id}`}
-          onPress={onSelect}
-          disabled={!onSelect}
-          accessibilityRole={onSelect ? 'button' : 'text'}
-          accessibilityLabel={t('workflows.itemLabel', {
-            name: workflow.name,
-            state: stateLabel,
-          })}
-          accessibilityHint={onSelect ? t('workflows.openHint') : undefined}
-          style={({ pressed }) => [styles.mainArea, pressed && styles.pressed]}
-        >
-          <View style={styles.mainText}>
-            <Text style={[styles.name, { color: colors.text }]}>
-              {workflow.name}
-            </Text>
-            <View style={styles.badgeRow}>
-              <StatusBadge
-                kind="workflow"
-                status={workflow.enabled ? 'active' : 'paused'}
-              />
-              {!workflow.enabled ? (
-                <Text style={[styles.meta, { color: colors.textMuted }]}>
-                  {t('workflows.noNewRuns')}
-                </Text>
+      {/* Colour stripe: lime when active, yellow when paused. */}
+      <View
+        style={[
+          styles.stripe,
+          {
+            backgroundColor: workflow.enabled ? memphis.lime : memphis.yellow,
+            borderRightColor: colors.inkStrong,
+          },
+        ]}
+      />
+      <View style={styles.cardBody}>
+        <View style={styles.rowHeader}>
+          <Pressable
+            testID={`workflow-open-${workflow.id}`}
+            onPress={onSelect}
+            disabled={!onSelect}
+            accessibilityRole={onSelect ? 'button' : 'text'}
+            accessibilityLabel={t('workflows.itemLabel', {
+              name: workflow.name,
+              state: stateLabel,
+            })}
+            accessibilityHint={onSelect ? t('workflows.openHint') : undefined}
+            style={({ pressed }) => [
+              styles.mainArea,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.mainText}>
+              <Text style={[styles.name, { color: colors.text }]}>
+                {workflow.name}
+              </Text>
+              <View style={styles.badgeRow}>
+                <StatusBadge
+                  kind="workflow"
+                  status={workflow.enabled ? 'active' : 'paused'}
+                />
+                {!workflow.enabled ? (
+                  <Text style={[styles.meta, { color: colors.textMuted }]}>
+                    {t('workflows.noNewRuns')}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            {onSelect ? (
+              <ChevronRight size={20} color={colors.textMuted} />
+            ) : null}
+          </Pressable>
+
+          <ToggleSwitch
+            testID={`workflow-toggle-${workflow.id}`}
+            checked={workflow.enabled}
+            pending={toggling}
+            onCheckedChange={onToggle}
+            label={t('workflows.toggleLabel', { name: workflow.name })}
+          />
+        </View>
+
+        {hasUnlinked ? (
+          <View
+            testID={`workflow-unlinked-${workflow.id}`}
+            style={styles.unlinkedWrap}
+          >
+            <View
+              style={[
+                styles.unlinkedStrip,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.warning,
+                  boxShadow: `4px 4px 0px ${colors.warning}`,
+                },
+              ]}
+            >
+              <Text style={[styles.warningText, { color: colors.text }]}>
+                {t('workflows.unlinkedWarning.message', {
+                  count: unlinkedServices!.length,
+                  services: formattedUnlinked,
+                })}
+              </Text>
+              {onOpenServices ? (
+                <Pressable
+                  onPress={onOpenServices}
+                  accessibilityRole="button"
+                  style={styles.warningAction}
+                >
+                  <Text style={[styles.warningLink, { color: colors.warning }]}>
+                    {t('workflows.unlinkedWarning.viewServices')}
+                  </Text>
+                </Pressable>
               ) : null}
             </View>
           </View>
-          {onSelect ? (
-            <ChevronRight size={20} color={colors.textMuted} />
-          ) : null}
-        </Pressable>
-
-        <ToggleSwitch
-          testID={`workflow-toggle-${workflow.id}`}
-          checked={workflow.enabled}
-          pending={toggling}
-          onCheckedChange={onToggle}
-          label={t('workflows.toggleLabel', { name: workflow.name })}
-        />
+        ) : null}
       </View>
-
-      {hasUnlinked ? (
-        <View
-          testID={`workflow-unlinked-${workflow.id}`}
-          style={[
-            styles.unlinkedStrip,
-            {
-              backgroundColor: colors.warningSoft,
-              borderTopColor: colors.cardBorder,
-            },
-          ]}
-        >
-          <Text style={[styles.warningText, { color: colors.warning }]}>
-            {t('workflows.unlinkedWarning.message', {
-              count: unlinkedServices!.length,
-              services: formattedUnlinked,
-            })}
-          </Text>
-          {onOpenServices ? (
-            <Pressable
-              onPress={onOpenServices}
-              accessibilityRole="button"
-              style={styles.warningAction}
-            >
-              <Text style={[styles.warningLink, { color: colors.primary }]}>
-                {t('workflows.unlinkedWarning.viewServices')}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -420,16 +446,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
   },
   filterText: { fontSize: fontSize.small, fontFamily: fontFamily.medium },
+  filterChipSelected: { borderWidth: 2 },
+  filterTextSelected: { fontFamily: fontFamily.semibold },
   list: { gap: spacing.sm + 4 },
   card: {
-    borderWidth: 1,
-    borderRadius: radius.xl,
+    flexDirection: 'row',
+    borderWidth: 2,
+    borderRadius: 16,
     overflow: 'hidden',
   },
+  stripe: { width: 12, borderRightWidth: 2 },
+  cardBody: { flex: 1, minWidth: 0 },
+  unlinkedWrap: { paddingHorizontal: 12, paddingBottom: 12 },
   rowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -455,9 +487,11 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   unlinkedStrip: {
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm + 2,
+    borderWidth: 2,
+    borderRadius: radius.md,
+    paddingLeft: 12,
+    paddingRight: spacing.sm,
+    paddingTop: spacing.sm,
     gap: spacing.xs,
   },
   warningText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
