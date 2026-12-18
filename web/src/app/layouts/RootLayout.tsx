@@ -1,10 +1,4 @@
-import {
-  LayoutDashboard,
-  OctagonX,
-  Plug,
-  Plus,
-  type LucideIcon,
-} from 'lucide-react';
+import { Blocks, OctagonX, Plug, type LucideIcon } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -16,12 +10,12 @@ import { BrandLogo } from '@/shared/ui/brand-mark';
 
 const NAV_ITEMS: ReadonlyArray<{
   to: string;
-  label: 'nav.dashboard' | 'nav.builder' | 'nav.services' | 'nav.failedRuns';
+  label: 'nav.dashboard' | 'nav.services' | 'nav.failedRuns';
   icon: LucideIcon;
   end?: boolean;
 }> = [
-  { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
-  { to: '/workflows/new', label: 'nav.builder', icon: Plus },
+  // "Create workflow" is a button on the Workflows page, not a nav item.
+  { to: '/', label: 'nav.dashboard', icon: Blocks, end: true },
   { to: '/services', label: 'nav.services', icon: Plug },
   { to: '/runs/dead', label: 'nav.failedRuns', icon: OctagonX },
 ];
@@ -50,7 +44,7 @@ export function RootLayout() {
         {t('layout.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b bg-card">
+      <header className="sticky top-0 z-30 border-b-2 border-ink-strong bg-card">
         <div
           className={cn(
             'mx-auto flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-8',
@@ -73,10 +67,10 @@ export function RootLayout() {
                       end={end}
                       className={({ isActive }) =>
                         cn(
-                          'inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors',
+                          'inline-flex h-9 items-center gap-2 rounded-md border-2 px-3 text-sm font-semibold whitespace-nowrap transition-colors',
                           isActive
-                            ? 'bg-muted text-foreground'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            ? 'border-primary-edge bg-primary text-primary-foreground'
+                            : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
                         )
                       }
                     >
@@ -107,7 +101,7 @@ export function RootLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t">
+      <footer className="border-t-2 border-ink-strong">
         <div
           className={cn(
             'mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-8',
@@ -118,7 +112,7 @@ export function RootLayout() {
           <a
             href="/AREA.apk"
             download
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-link underline underline-offset-3 hover:text-foreground"
           >
             {t('layout.downloadApk')}
           </a>

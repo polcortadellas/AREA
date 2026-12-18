@@ -67,11 +67,11 @@ export function AccountMenu() {
         aria-controls={open ? menuId : undefined}
         aria-label={t('layout.accountMenu', { email: user.email })}
         onClick={() => setOpen(value => !value)}
-        className="inline-flex h-10 max-w-64 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-sm transition-colors hover:bg-muted"
+        className="inline-flex h-10 max-w-64 items-center gap-2 rounded-full border-2 border-ink-strong bg-card py-1 pr-2 pl-1 text-[13px] font-medium hover:bg-muted"
       >
         <span
           aria-hidden="true"
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-primary uppercase"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm font-extrabold text-primary-foreground uppercase"
         >
           {user.email.charAt(0)}
         </span>
@@ -86,7 +86,7 @@ export function AccountMenu() {
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 z-40 mt-2 w-64 rounded-lg border bg-card p-1.5 shadow-popover">
+        <div className="absolute top-full right-0 z-40 mt-2 w-64 rounded-lg border-2 border-ink-strong bg-card p-1.5 shadow-card">
           <p className="truncate px-2.5 py-2 text-xs text-muted-foreground">
             {t('auth.signedInAs', { email: user.email })}
           </p>

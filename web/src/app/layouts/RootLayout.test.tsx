@@ -73,7 +73,7 @@ describe('RootLayout', () => {
     const { user } = renderRoute('/');
     await screen.findByRole('heading', { name: 'Your workflows' });
 
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Workflows' })).toHaveAttribute(
       'aria-current',
       'page',
     );
