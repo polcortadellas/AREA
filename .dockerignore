@@ -1,5 +1,6 @@
 .git/
 .env
+backups/
 **/node_modules/
 dist/
 web/dist/
