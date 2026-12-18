@@ -29,16 +29,22 @@ export function SettingsScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+            { backgroundColor: colors.surface, borderColor: colors.inkStrong },
           ]}
         >
           {email ? (
             <View style={styles.account}>
               <View
                 importantForAccessibility="no-hide-descendants"
-                style={[styles.avatar, { backgroundColor: colors.primarySoft }]}
+                style={[
+                  styles.avatar,
+                  {
+                    backgroundColor: colors.primary,
+                    borderColor: colors.primaryEdge,
+                  },
+                ]}
               >
-                <Text style={[styles.avatarText, { color: colors.primary }]}>
+                <Text style={[styles.avatarText, { color: colors.onPrimary }]}>
                   {email.charAt(0).toUpperCase()}
                 </Text>
               </View>
@@ -67,7 +73,7 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
   card: {
-    borderWidth: 1,
+    borderWidth: 2,
     borderRadius: radius.xl,
     padding: spacing.md,
     gap: spacing.md,
@@ -77,9 +83,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  avatarText: { fontSize: fontSize.body, fontFamily: fontFamily.display },
   email: { flex: 1, fontSize: fontSize.body, fontFamily: fontFamily.medium },
 });

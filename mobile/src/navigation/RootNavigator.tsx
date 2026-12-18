@@ -28,7 +28,7 @@ const TAB_ICONS: Record<keyof MainTabParamList, LucideIcon> = {
   Settings: Settings,
 };
 
-/** Active tab: a primarySoft pill behind the icon. */
+/** Active tab: a lime pill (onPrimary icon) with a primaryEdge outline. */
 function TabIcon({
   name,
   focused,
@@ -44,10 +44,17 @@ function TabIcon({
     <View
       style={[
         styles.tabPill,
-        focused && { backgroundColor: colors.primarySoft },
+        focused && {
+          backgroundColor: colors.primary,
+          borderColor: colors.primaryEdge,
+        },
       ]}
     >
-      <Icon size={22} color={color} strokeWidth={focused ? 2.25 : 2} />
+      <Icon
+        size={22}
+        color={focused ? colors.onPrimary : color}
+        strokeWidth={focused ? 2.25 : 2}
+      />
     </View>
   );
 }
@@ -73,11 +80,18 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerTitleStyle: {
-          fontFamily: fontFamily.semibold,
+          fontFamily: fontFamily.display,
           fontSize: fontSize.title,
         },
-        headerStyle: { height: 64 + insets.top },
-        tabBarActiveTintColor: colors.primary,
+        headerStyle: {
+          height: 64 + insets.top,
+          backgroundColor: colors.background,
+          borderBottomWidth: 2,
+          borderBottomColor: colors.inkStrong,
+        },
+        headerShadowVisible: false,
+        // Lime is a fill only: the active label stays in text colour.
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           height: 64 + insets.bottom,
@@ -127,7 +141,8 @@ export function RootNavigator() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.primary,
+      // Navigation tints text (back buttons) with `primary`: use link blue.
+      primary: colors.link,
       background: colors.background,
       card: colors.surface,
       text: colors.text,
@@ -192,6 +207,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 32,
     borderRadius: 16,
+    borderWidth: 2,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },

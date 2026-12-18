@@ -120,6 +120,7 @@ export function HomeScreen({ navigation }: MainTabScreenProps<'Workflows'>) {
               styles.statusDot,
               {
                 backgroundColor: connected ? colors.success : colors.textMuted,
+                borderColor: colors.inkStrong,
               },
             ]}
           />
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.full,
   },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   status: { fontSize: fontSize.small, fontFamily: fontFamily.medium },
   caption: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   serverUrl: { flex: 1 },
