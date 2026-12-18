@@ -144,6 +144,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 | `discord` | no | — | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
 | `spotify` | yes | `new_saved_track` (a song added to Liked Songs) | `add_to_playlist` |
+| `openweather` | no | `temperature_above` (once per crossing), `rain_forecast` (once per spell of rain in the next X hours) | — |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
 
@@ -153,6 +154,7 @@ Outbound calls are guarded:
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token. `create_issue` refuses the repository a `new_issue` trigger of the same workflow watches, otherwise each issue it opens would start the workflow again. This is checked on save (422 on that step), including `{{ trigger.repo }}`, and again before each run once references are resolved (the step fails and nothing is created). Reactions opt in through `node.LoopChecker`.
 - **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
 - **Spotify:** the Spotify app only works while its owner has an active Premium subscription (Spotify answers 403 to every call otherwise, shown as an error that says so), so the team app must belong to a Premium account. Playlist and song accept an ID, a `spotify:` URI or an `open.spotify.com` link, and are reduced to the 22-character ID before going into the URL. While the Spotify app is in Development Mode, only accounts listed in the dashboard can use it: Spotify answers 403 "not registered" for the others, shown as an error that says so. To add one (evaluators included, before the defense): developer.spotify.com/dashboard > the app > User Management > add the name and the e-mail of their Spotify account (at most 5 accounts per app). Spotify also refuses `localhost` in redirect URIs, so a local setup uses `http://127.0.0.1:8080` (see `.env.example`).
+- **OpenWeather:** uses the server's `OPENWEATHER_API_KEY`, never a node config. The key is kept out of errors and logs. Each workflow calls OpenWeather at most every 10 minutes (its data changes about that often), which keeps many workflows inside the free plan's 60 calls a minute. A location is a city or `lat` and `lon`, with no `{{ }}`. `temperature_above` fires again only after the temperature falls 0.5 °C below the threshold, so it does not fire on every small change around it.
 
 ## 5. Sessions and the clients
 
