@@ -14,10 +14,10 @@
     "themeToLight": "Cambiar al tema claro",
     "accountMenu": "Menú de la cuenta de {{email}}",
     "tagline": "AREA · Action → REAction",
-    "home": "AREA, ir al panel"
+    "home": "AREA, ir a tus flujos"
   },
   "nav": {
-    "dashboard": "Panel",
+    "dashboard": "Flujos",
     "builder": "Nuevo flujo",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -33,9 +33,10 @@
     "loading": "Cargando flujos de trabajo…",
     "stats": {
       "summary": "Resumen de flujos de trabajo",
-      "total": "Total",
+      "total": "Todos",
       "active": "Activos",
-      "paused": "Pausados"
+      "paused": "Pausados",
+      "filtering": "Filtrando"
     },
     "filters": {
       "label": "Filtrar flujos de trabajo",
@@ -188,7 +189,9 @@
       "text_one": "{{count}} ejecución fallida espera que la vuelvas a ejecutar.",
       "text_other": "{{count}} ejecuciones fallidas esperan que las vuelvas a ejecutar.",
       "link": "Revisar ejecuciones"
-    }
+    },
+    "countSticker_one": "{{count}} flujo · {{active}} en marcha",
+    "countSticker_other": "{{count}} flujos · {{active}} en marcha"
   },
   "builder": {
     "title": "Crear flujo de trabajo",
@@ -217,10 +220,10 @@
       "add": "Añadir condición (Si / Si no)",
       "addInBranch": "Añadir condición en {{branch}}",
       "remove": "Eliminar condición",
-      "leftLabel": "Operando izquierdo",
+      "leftLabel": "Valor a comprobar",
       "leftDescription": "Valor a comparar, normalmente una referencia {{ trigger.key }} o {{ node.key }}.",
-      "opLabel": "Operador",
-      "rightLabel": "Operando derecho",
+      "opLabel": "Regla",
+      "rightLabel": "Comparar con",
       "rightDescription": "Valor con el que comparar.",
       "operators": {
         "equal": "Igual a (equal)",
@@ -374,7 +377,17 @@
       "text_other": "No se ejecutará hasta que los vincules.",
       "conjunction": "y",
       "link": "Vincular servicios"
-    }
+    },
+    "accountsHeading": "Cuentas por vincular",
+    "linkedCount": "{{linked}} de {{total}} vinculadas",
+    "linkedBadge": "Vinculado",
+    "permissions": "Permisos",
+    "notLinkedHint": "Los flujos que usan {{service}} no se ejecutarán hasta que lo vincules. Lo confirmarás en la página de {{service}}.",
+    "unlinkConfirm": "¿Desvincular {{service}}? Los flujos que lo usan dejarán de ejecutarse hasta que lo vuelvas a vincular.",
+    "keepLinked": "Mantener vinculado",
+    "builtInHeading": "Sin cuenta necesaria",
+    "builtInText": "Listos para usar en cualquier flujo.",
+    "dismiss": "Cerrar mensaje"
   },
   "notFound": {
     "title": "Página no encontrada",

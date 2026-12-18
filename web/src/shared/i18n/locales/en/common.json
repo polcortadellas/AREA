@@ -14,10 +14,10 @@
     "themeToLight": "Switch to light theme",
     "accountMenu": "Account menu for {{email}}",
     "tagline": "AREA · Action → REAction",
-    "home": "AREA, go to the dashboard"
+    "home": "AREA, go to your workflows"
   },
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Workflows",
     "builder": "New workflow",
     "login": "Log in",
     "register": "Sign up",
@@ -33,9 +33,10 @@
     "loading": "Loading workflows…",
     "stats": {
       "summary": "Workflow summary",
-      "total": "Total",
+      "total": "All",
       "active": "Active",
-      "paused": "Paused"
+      "paused": "Paused",
+      "filtering": "Filtering"
     },
     "filters": {
       "label": "Filter workflows",
@@ -188,7 +189,9 @@
       "text_one": "{{count}} failed run is waiting for you to replay it.",
       "text_other": "{{count}} failed runs are waiting for you to replay them.",
       "link": "Review runs"
-    }
+    },
+    "countSticker_one": "{{count}} workflow · {{active}} running",
+    "countSticker_other": "{{count}} workflows · {{active}} running"
   },
   "builder": {
     "title": "Create workflow",
@@ -217,10 +220,10 @@
       "add": "Add condition (If / Else)",
       "addInBranch": "Add condition to {{branch}}",
       "remove": "Remove condition",
-      "leftLabel": "Left operand",
+      "leftLabel": "Value to check",
       "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
-      "opLabel": "Operator",
-      "rightLabel": "Right operand",
+      "opLabel": "Rule",
+      "rightLabel": "Compare with",
       "rightDescription": "Value to compare against.",
       "operators": {
         "equal": "Equals (equal)",
@@ -374,7 +377,17 @@
       "text_other": "It won’t run until you link them.",
       "conjunction": "and",
       "link": "Link services"
-    }
+    },
+    "accountsHeading": "Accounts to link",
+    "linkedCount": "{{linked}} of {{total}} linked",
+    "linkedBadge": "Linked",
+    "permissions": "Permissions",
+    "notLinkedHint": "Workflows that use {{service}} won’t run until you link it. You’ll confirm on {{service}}’s own page.",
+    "unlinkConfirm": "Unlink {{service}}? Workflows that use it stop running until you link it again.",
+    "keepLinked": "Keep linked",
+    "builtInHeading": "No account needed",
+    "builtInText": "Ready to use in any workflow.",
+    "dismiss": "Dismiss message"
   },
   "notFound": {
     "title": "Page not found",
