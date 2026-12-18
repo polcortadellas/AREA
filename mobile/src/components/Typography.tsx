@@ -33,7 +33,7 @@ export function Body({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: fontSize.heading, fontFamily: fontFamily.semibold },
+  heading: { fontSize: fontSize.title, fontFamily: fontFamily.display },
   body: {
     fontSize: fontSize.body,
     fontFamily: fontFamily.regular,

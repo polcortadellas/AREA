@@ -40,9 +40,14 @@ export function SegmentedTabs<T extends string>({
             accessibilityState={{ selected }}
             style={[
               styles.segment,
+              // Selected: a lime fill with a primaryEdge outline; lime is
+              // never text.
               selected && [
                 styles.selected,
-                { backgroundColor: colors.surface },
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.primaryEdge,
+                },
               ],
             ]}
           >
@@ -51,7 +56,7 @@ export function SegmentedTabs<T extends string>({
               style={[
                 styles.label,
                 {
-                  color: selected ? colors.primary : colors.textMuted,
+                  color: selected ? colors.onPrimary : colors.textMuted,
                   fontFamily: selected
                     ? fontFamily.semibold
                     : fontFamily.medium,
@@ -83,6 +88,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.full,
   },
-  selected: { elevation: 1 },
+  selected: { borderWidth: 2 },
   label: { fontSize: fontSize.small },
 });

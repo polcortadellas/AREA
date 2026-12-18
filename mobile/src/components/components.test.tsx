@@ -28,12 +28,12 @@ describe('ServiceBadge', () => {
     await render(
       <>
         <ServiceBadge service="github" showName />
-        <ServiceBadge service="openweather" />
+        <ServiceBadge service="acme_crm" />
       </>,
     );
     expect(screen.getByText('GitHub')).toBeOnTheScreen();
     expect(
-      screen.getByText('OP', { includeHiddenElements: true }),
+      screen.getByText('AC', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
   });
 });

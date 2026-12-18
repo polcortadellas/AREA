@@ -1,9 +1,12 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
+import { hardShadow, pressedStyle } from '../theme/memphis';
 import {
+  borderWidth,
   fontFamily,
   fontSize,
   minTouchTarget,
+  radius,
   spacing,
   useTheme,
 } from '../theme/theme';
@@ -36,9 +39,25 @@ export function Button({
 }: Props) {
   const { colors } = useTheme();
   const primary = variant === 'primary';
+  const danger = tone === 'danger';
   const inactive = disabled || busy;
-  const accent = tone === 'danger' ? colors.danger : colors.primary;
-  const fg = primary ? colors.onPrimary : accent;
+  // Primary: a lime (or danger) fill with a hard shadow. Secondary: an
+  // outline in ink, or in danger for a destructive action. Lime is never text.
+  const fill = danger ? colors.danger : colors.primary;
+  const fg = primary
+    ? danger
+      ? colors.onStatus
+      : colors.onPrimary
+    : danger
+      ? colors.danger
+      : colors.text;
+  const edge = primary
+    ? danger
+      ? colors.danger
+      : colors.primaryEdge
+    : danger
+      ? colors.danger
+      : colors.inkStrong;
 
   return (
     <Pressable
@@ -49,15 +68,17 @@ export function Button({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy }}
-      android_ripple={{ color: primary ? colors.onPrimary : accent }}
       style={({ pressed }) => [
         styles.base,
         compact && styles.compact,
         pill && styles.pill,
-        primary
-          ? { backgroundColor: accent }
-          : { borderColor: accent, borderWidth: compact ? 1.5 : 2 },
-        (pressed || inactive) && styles.dimmed,
+        {
+          borderColor: edge,
+          backgroundColor: primary ? fill : colors.surface,
+        },
+        primary && !inactive && hardShadow(colors.shadow),
+        pressed && !inactive && pressedStyle,
+        inactive && styles.dimmed,
       ]}
     >
       {busy ? <ActivityIndicator color={fg} /> : null}
@@ -74,7 +95,8 @@ const styles = StyleSheet.create({
   base: {
     minHeight: minTouchTarget,
     paddingHorizontal: spacing.md,
-    borderRadius: 8,
+    borderRadius: radius.md,
+    borderWidth: borderWidth.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -87,5 +109,5 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
   pill: { borderRadius: 999, alignSelf: 'stretch' },
   compactLabel: { fontSize: fontSize.small },
-  dimmed: { opacity: 0.7 },
+  dimmed: { opacity: 0.5 },
 });

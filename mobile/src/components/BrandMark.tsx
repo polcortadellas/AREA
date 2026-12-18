@@ -1,19 +1,31 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { fontFamily, useTheme } from '../theme/theme';
+import { fontFamily, memphis, useTheme } from '../theme/theme';
 
-/** The AREA mark: a trigger dot, an arrow and a reaction square. */
+/**
+ * The AREA mark: a black tile with a lime trigger dot, a white chevron and a
+ * blue reaction square tilted 14°. The same in both themes.
+ */
 export function BrandMark({ size = 32 }: { size?: number }) {
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32">
-      <Rect width={32} height={32} rx={8} fill={colors.primary} />
-      <Circle cx={9} cy={16} r={3.5} fill={colors.onPrimary} />
+      <Rect
+        x={0.75}
+        y={0.75}
+        width={30.5}
+        height={30.5}
+        rx={8}
+        fill={memphis.ink}
+        stroke={dark ? colors.ink : memphis.ink}
+        strokeWidth={1.5}
+      />
+      <Circle cx={9} cy={16} r={4} fill={memphis.lime} />
       <Path
-        d="M14.5 12.5 18 16l-3.5 3.5"
+        d="M14.6 12.6 18 16l-3.4 3.4"
         fill="none"
-        stroke={colors.onPrimary}
+        stroke={memphis.paper}
         strokeWidth={2.25}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -23,8 +35,9 @@ export function BrandMark({ size = 32 }: { size?: number }) {
         y={12.5}
         width={7}
         height={7}
-        rx={1.5}
-        fill={colors.onPrimary}
+        rx={1}
+        fill={memphis.blue}
+        transform="rotate(14 23 16)"
       />
     </Svg>
   );
@@ -48,5 +61,5 @@ export function BrandLogo() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  word: { fontSize: 17, fontFamily: fontFamily.semibold, letterSpacing: 1 },
+  word: { fontSize: 20, fontFamily: fontFamily.display },
 });

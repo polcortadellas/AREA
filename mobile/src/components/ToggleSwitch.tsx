@@ -59,7 +59,10 @@ export function ToggleSwitch({
         style={[
           styles.track,
           checked
-            ? { backgroundColor: colors.primary, borderColor: colors.primary }
+            ? {
+                backgroundColor: colors.primary,
+                borderColor: colors.primaryEdge,
+              }
             : { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >

@@ -34,14 +34,15 @@ type Tone = {
   dashed?: boolean;
 };
 
+// Solid fills with onStatus text: no tints. Icon + label + tone, always.
 const TONES: Record<Status, Tone> = {
-  active: { icon: CircleCheck, fg: 'success', bg: 'successSoft' },
-  paused: { icon: CirclePause, fg: 'warning', bg: 'warningSoft' },
-  PENDING: { icon: Clock, fg: 'skipped', bg: 'skippedSoft' },
-  RUNNING: { icon: 'spinner', fg: 'info', bg: 'infoSoft' },
-  SUCCEEDED: { icon: CircleCheck, fg: 'success', bg: 'successSoft' },
-  FAILED: { icon: CircleX, fg: 'danger', bg: 'dangerSoft' },
-  DEAD: { icon: OctagonX, fg: 'onPrimary', bg: 'danger' },
+  active: { icon: CircleCheck, fg: 'onStatus', bg: 'success' },
+  paused: { icon: CirclePause, fg: 'onStatus', bg: 'warning' },
+  PENDING: { icon: Clock, fg: 'onStatus', bg: 'skipped' },
+  RUNNING: { icon: 'spinner', fg: 'onStatus', bg: 'info' },
+  SUCCEEDED: { icon: CircleCheck, fg: 'onStatus', bg: 'success' },
+  FAILED: { icon: CircleX, fg: 'onStatus', bg: 'danger' },
+  DEAD: { icon: OctagonX, fg: 'onStatus', bg: 'danger', border: 'inkStrong' },
   SKIPPED: {
     icon: CircleMinus,
     fg: 'skipped',
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   },
   sm: { minHeight: 24, paddingHorizontal: 8 },
   md: { minHeight: 28, paddingHorizontal: 10 },
-  label: { fontFamily: fontFamily.medium },
+  label: { fontFamily: fontFamily.semibold },
   smText: { fontSize: 12 },
   mdText: { fontSize: 13 },
   dashed: { borderStyle: 'dashed' },

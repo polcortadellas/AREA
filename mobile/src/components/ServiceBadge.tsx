@@ -1,16 +1,25 @@
 import { serviceDisplayName, serviceMonogram } from '@area/shared';
 import {
+  CloudSun,
   FlaskConical,
   GitBranch,
   Mail,
   MessageSquare,
+  Music,
   Split,
   Timer,
   type LucideIcon,
 } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontFamily, fontSize, radius, useTheme } from '../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  memphis,
+  radius,
+  serviceColor,
+  useTheme,
+} from '../theme/theme';
 
 // Generic glyphs, not third-party logos. A service missing here gets a monogram.
 const SERVICE_ICONS: Partial<Record<string, LucideIcon>> = {
@@ -18,14 +27,45 @@ const SERVICE_ICONS: Partial<Record<string, LucideIcon>> = {
   dummy: FlaskConical,
   email: Mail,
   github: GitBranch,
+  openweather: CloudSun,
+  spotify: Music,
   timer: Timer,
 };
 
 const SIZES = {
-  22: { icon: 14, text: 10, radius: radius.sm },
-  24: { icon: 16, text: 11, radius: radius.sm },
-  40: { icon: 20, text: 14, radius: radius.md },
+  22: { icon: 14, text: 10, radius: 5, border: 1.5 },
+  24: { icon: 16, text: 11, radius: radius.sm, border: 1.5 },
+  30: { icon: 18, text: 12, radius: 7, border: 1.5 },
+  40: { icon: 20, text: 14, radius: 10, border: 2 },
 } as const;
+
+/** The service's bright, the same in both themes; grey when unknown. */
+export function serviceFill(service: string) {
+  return serviceColor[service] ?? memphis.grey;
+}
+
+/** Just the glyph (or monogram) in m-ink, for tiles drawn by the caller. */
+export function ServiceGlyph({
+  service,
+  size = 24,
+}: {
+  service: string;
+  size?: number;
+}) {
+  const Icon = SERVICE_ICONS[service];
+  return Icon ? (
+    <Icon size={size} color={memphis.ink} />
+  ) : (
+    <Text
+      style={[
+        styles.monogram,
+        { fontSize: Math.round(size * 0.75), color: memphis.ink },
+      ]}
+    >
+      {serviceMonogram(service)}
+    </Text>
+  );
+}
 
 export function ServiceBadge({
   service,
@@ -51,18 +91,21 @@ export function ServiceBadge({
             width: size,
             height: size,
             borderRadius: dims.radius,
-            borderColor: colors.cardBorder,
-            backgroundColor: Icon ? colors.surfaceMuted : colors.primarySoft,
+            borderWidth: dims.border,
+            // Known service: its bright with an m-ink edge. Unknown: a
+            // monogram on lime (a fill, with onPrimary on it).
+            borderColor: Icon ? memphis.ink : colors.primaryEdge,
+            backgroundColor: Icon ? serviceFill(service) : colors.primary,
           },
         ]}
       >
         {Icon ? (
-          <Icon size={dims.icon} color={colors.text} />
+          <Icon size={dims.icon} color={memphis.ink} />
         ) : (
           <Text
             style={[
               styles.monogram,
-              { fontSize: dims.text, color: colors.primary },
+              { fontSize: dims.text, color: colors.onPrimary },
             ]}
           >
             {serviceMonogram(service)}
@@ -78,9 +121,8 @@ export function ServiceBadge({
   );
 }
 
-/** Same tile as a ServiceBadge, for condition steps. */
+/** Same tile as a ServiceBadge, for condition steps: yellow, like the step. */
 export function ConditionBadge() {
-  const { colors } = useTheme();
   return (
     <View
       accessibilityElementsHidden
@@ -88,21 +130,23 @@ export function ConditionBadge() {
       style={[
         styles.tile,
         styles.conditionTile,
-        {
-          borderColor: colors.cardBorder,
-          backgroundColor: colors.surfaceMuted,
-        },
+        { borderColor: memphis.ink, backgroundColor: memphis.yellow },
       ]}
     >
-      <Split size={14} color={colors.text} />
+      <Split size={14} color={memphis.ink} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tile: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  conditionTile: { width: 22, height: 22, borderRadius: radius.sm },
-  monogram: { fontFamily: fontFamily.semibold },
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  conditionTile: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 1.5,
+  },
+  monogram: { fontFamily: fontFamily.display },
   name: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
 });
