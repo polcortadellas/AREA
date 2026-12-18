@@ -316,6 +316,66 @@ paths:
                 type: string
                 example: area_session=<jwt>; Path=/; Max-Age=3600; HttpOnly; SameSite=Strict
 
+  /auth/google/mobile:
+    get:
+      tags: [auth]
+      operationId: getGoogleMobileConfig
+      summary: Get the Google client the Android app signs in with
+      description: |
+        The Android client ID (`GOOGLE_ANDROID_CLIENT_ID`). The app runs the
+        authorization code flow with Google itself, with PKCE (S256), `state`
+        and `nonce`, in a Custom Tab, and Google redirects to
+        `com.areamobile:/oauth2redirect`. A client ID is public, not a secret.
+      security: []
+      responses:
+        "200":
+          description: Google sign-in is configured for the Android app.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleMobileConfig"
+        "503":
+          $ref: "#/components/responses/GoogleNotConfigured"
+    post:
+      tags: [auth]
+      operationId: googleMobileSignIn
+      summary: Sign in with the ID token the Android app got from Google
+      description: |
+        Verifies the ID token (signature against Google's keys, issuer,
+        audience = the Android client ID, expiry) and that its `nonce` is the
+        one the app sent to Google. The account is then found or created as
+        in `/auth/google/callback`, and the answer is the same as
+        `/auth/login`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleMobileSignIn"
+      responses:
+        "200":
+          $ref: "#/components/responses/Token"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Invalid or expired ID token, or another `nonce` (`invalid_id_token`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: |
+            Google has not verified the e-mail (`unverified_email`), or the
+            e-mail is already linked to another Google account
+            (`oidc_failed`). No account is created or linked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/GoogleNotConfigured"
+
   /services:
     get:
       tags: [services]
@@ -758,6 +818,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Token"
+    GoogleNotConfigured:
+      description: Google sign-in is not configured for the Android app (`not_configured`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     BadRequest:
       description: |
         The body is not `application/json`, not valid JSON or has unknown
@@ -1015,6 +1081,26 @@ components:
           type: integer
           description: Seconds until the token expires.
           example: 3600
+
+    GoogleMobileConfig:
+      type: object
+      required: [client_id]
+      properties:
+        client_id:
+          type: string
+          example: 1234-abcd.apps.googleusercontent.com
+
+    GoogleMobileSignIn:
+      type: object
+      required: [id_token, nonce]
+      additionalProperties: false
+      properties:
+        id_token:
+          type: string
+          description: ID token from Google's token endpoint.
+        nonce:
+          type: string
+          description: The `nonce` the app sent in its authorization request.
 
     User:
       type: object

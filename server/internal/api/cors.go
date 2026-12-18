@@ -5,9 +5,7 @@ import (
 	"strings"
 )
 
-// CORS lets the given browser origins call the API with the session cookie.
-// Origins must match exactly; other origins get no CORS headers, so the
-// browser blocks their requests and never sends them the cookie.
+// Origins must match exactly; others get no CORS headers, so the browser never sends them the cookie.
 func CORS(origins []string, next http.Handler) http.Handler {
 	allowed := make(map[string]bool, len(origins))
 	for _, o := range origins {

@@ -239,11 +239,12 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	}()
 
 	google := sso.NewGoogle(sso.Config{
-		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
-		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
-		APIBaseURL:   apiBaseURL,
-		WebBaseURL:   webBaseURL,
-		Endpoints:    sso.GoogleEndpoints,
+		ClientID:        os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret:    os.Getenv("GOOGLE_CLIENT_SECRET"),
+		APIBaseURL:      apiBaseURL,
+		WebBaseURL:      webBaseURL,
+		AndroidClientID: os.Getenv("GOOGLE_ANDROID_CLIENT_ID"),
+		Endpoints:       sso.GoogleEndpoints,
 	}, redisClient, authSvc)
 	slog.Info("google sign-in", "configured", google.Configured())
 

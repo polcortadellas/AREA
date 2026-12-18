@@ -12,10 +12,8 @@ import (
 
 const maxMinutes = 7 * 24 * 60
 
-// EveryInterval fires once every `minutes`. The cursor is the Unix time of
-// the last tick, and the first poll only records it. Ticks are counted from
-// that time, so the schedule does not drift with the scheduler's polling.
-// Intervals missed while no scheduler was running start a single run.
+// Ticks count from the last tick, not the poll, so the schedule does not drift;
+// intervals missed while no scheduler ran start a single run.
 type EveryInterval struct {
 	node.NoWebhook
 	// Nil uses time.Now; tests set a fixed clock.

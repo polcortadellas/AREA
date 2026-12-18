@@ -26,14 +26,12 @@ const (
 var errInvalidState = errors.New("missing, unknown or expired state")
 
 type pendingSignIn struct {
-	Verifier string `json:"verifier"`
-	Nonce    string `json:"nonce"`
-	// BindingHash is the SHA-256 of the binding cookie's value.
+	Verifier    string `json:"verifier"`
+	Nonce       string `json:"nonce"`
 	BindingHash string `json:"binding_hash"`
 }
 
-// Only a hash of the state is used as the key, so the Redis contents alone
-// cannot be replayed against the callback.
+// Only a hash of the state is the key, so Redis contents alone cannot be replayed.
 func stateKey(state string) string {
 	return "sso:state:" + sha256Hex(state)
 }
@@ -60,7 +58,7 @@ func (g *Google) saveState(ctx context.Context, state string, p pendingSignIn) e
 	return nil
 }
 
-// takeState deletes the state as it reads it, so each state works once.
+// Deleted as it is read, so each state works once.
 func (g *Google) takeState(ctx context.Context, state string) (pendingSignIn, error) {
 	if state == "" {
 		return pendingSignIn{}, errInvalidState
@@ -79,8 +77,7 @@ func (g *Google) takeState(ctx context.Context, state string) (pendingSignIn, er
 	return p, nil
 }
 
-// setBinding is Lax, not Strict like the session cookie: the browser must send
-// it on the top-level redirect coming back from Google.
+// Lax, not Strict: the browser must send it on the redirect back from Google.
 func (g *Google) setBinding(w http.ResponseWriter, value string, maxAge int) {
 	// Secure follows the API's scheme: plain-HTTP dev and LAN setups would lose the cookie.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec
