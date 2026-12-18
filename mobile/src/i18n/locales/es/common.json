@@ -105,7 +105,10 @@
     "noActions": "Sin acciones disparadoras.",
     "noReactions": "Sin reacciones.",
     "inputsCount_one": "{{count}} parámetro",
-    "inputsCount_other": "{{count}} parámetros"
+    "inputsCount_other": "{{count}} parámetros",
+    "accountsHeading": "Cuentas por vincular",
+    "builtInHeading": "Sin cuenta necesaria",
+    "linkedCount": "{{linked}} de {{total}} vinculadas"
   },
   "history": {
     "title": "Historial de ejecuciones",

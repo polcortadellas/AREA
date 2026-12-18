@@ -158,7 +158,7 @@ describe('ServicesScreen', () => {
     const githubCard = await screen.findByTestId('service-github');
     expect(within(githubCard).getByText('Linked')).toBeOnTheScreen();
     expect(
-      within(githubCard).getByText('Permissions: repo read:user'),
+      within(githubCard).getByLabelText('Permissions: repo read:user'),
     ).toBeOnTheScreen();
     expect(
       within(githubCard).getByTestId('service-node-github.new_issue'),

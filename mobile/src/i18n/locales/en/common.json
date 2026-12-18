@@ -105,7 +105,10 @@
     "noActions": "No trigger actions.",
     "noReactions": "No reactions.",
     "inputsCount_one": "{{count}} parameter",
-    "inputsCount_other": "{{count}} parameters"
+    "inputsCount_other": "{{count}} parameters",
+    "accountsHeading": "Accounts to link",
+    "builtInHeading": "No account needed",
+    "linkedCount": "{{linked}} of {{total}} linked"
   },
   "history": {
     "title": "Execution history",
