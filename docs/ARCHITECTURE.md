@@ -42,7 +42,7 @@ The decision from v1 holds: a modular monolith with the run table as an outbox a
                                      +---------------------------------------------------------------+
 ```
 
-One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
+One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `backup`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
 
 ## 2. Server modules
 
@@ -192,6 +192,8 @@ Two more guards are not unique keys:
 - The index `(status, created_at)` keeps the recovery sweep's query cheap.
 
 Every row hangs from `users` with `ON DELETE CASCADE`, so deleting an account or a workflow removes its runs and steps.
+
+**Backups.** The `backup` container ([`scripts/backup.sh`](../scripts/backup.sh)) runs `pg_dump` every `BACKUP_INTERVAL` into a folder of the host and keeps the newest `BACKUP_RETENTION` files. `./restore.sh <file>` replaces the database with one of them ([README](../README.md#backup-and-restore)). The worst-case data loss is one interval. Redis is not backed up: it only carries run IDs, and after a restore the sweep publishes the `PENDING` runs again. The container does not receive the server's keys, so a backup never contains them.
 
 ## 7. Timeouts
 
