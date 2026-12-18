@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  Check,
   ChevronRight,
-  CircleCheck,
-  CircleX,
   Loader2,
   OctagonX,
   Plus,
@@ -23,6 +22,7 @@ import {
   type WorkflowSummary,
 } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
+import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Input } from '@/shared/ui/input';
@@ -152,88 +152,129 @@ export function DashboardPage() {
     setSearch('');
   };
 
+  // Stat cards are the status filter: solid Memphis blocks, m-ink text on all
+  // three in both themes.
   const STAT_OPTIONS = [
     {
       key: 'all',
       label: t('dashboard.stats.total'),
       value: stats.total,
-      dot: 'bg-primary',
+      fill: 'bg-m-pink',
     },
     {
       key: 'active',
       label: t('dashboard.stats.active'),
       value: stats.active,
-      dot: 'bg-success',
+      fill: 'bg-m-lime',
     },
     {
       key: 'paused',
       label: t('dashboard.stats.paused'),
       value: stats.paused,
-      dot: 'bg-warning',
+      fill: 'bg-m-yellow',
     },
   ] as const;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-tight">
+    <div className="space-y-5">
+      <section className="flex flex-wrap items-end gap-x-6 gap-y-4 py-1">
+        <div className="flex max-w-[620px] min-w-0 flex-[1_1_420px] flex-col gap-2.5">
+          {ready && (
+            <span className="inline-flex h-7 -rotate-3 items-center self-start rounded-full border-2 border-primary-edge bg-primary px-3 font-mono text-xs font-semibold text-primary-foreground">
+              {t('dashboard.countSticker', {
+                count: stats.total,
+                active: stats.active,
+              })}
+            </span>
+          )}
+          <h1 className="font-display text-[40px] leading-none font-extrabold tracking-[-0.03em] lg:text-[52px]">
             {t('dashboard.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base font-medium text-muted-foreground">
             {t('dashboard.subtitle')}
           </p>
+          <div className="flex flex-wrap gap-3 pt-2.5">
+            <Button asChild className="min-h-11 shadow-card">
+              <Link to="/workflows/new">
+                <Plus aria-hidden="true" />
+                {t('dashboard.newWorkflow')}
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              aria-busy={workflowsQuery.isFetching || undefined}
+              disabled={workflowsQuery.isFetching}
+              onClick={() => {
+                void workflowsQuery.refetch();
+                void deadRunsQuery.refetch();
+                refetchUnlinked();
+              }}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={
+                  workflowsQuery.isFetching ? 'animate-spin' : undefined
+                }
+              />
+              {t('dashboard.refresh')}
+            </Button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            aria-busy={workflowsQuery.isFetching || undefined}
-            disabled={workflowsQuery.isFetching}
-            onClick={() => {
-              void workflowsQuery.refetch();
-              void deadRunsQuery.refetch();
-              refetchUnlinked();
-            }}
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={workflowsQuery.isFetching ? 'animate-spin' : undefined}
-            />
-            {t('dashboard.refresh')}
-          </Button>
-          <Button asChild>
-            <Link to="/workflows/new">
-              <Plus aria-hidden="true" />
-              {t('dashboard.newWorkflow')}
-            </Link>
-          </Button>
-        </div>
-      </div>
+      </section>
 
       {deadCount > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-destructive/30 bg-destructive-soft px-4 py-2.5 text-sm">
-          <OctagonX
-            aria-hidden="true"
-            className="size-4 shrink-0 text-destructive"
-          />
-          <p className="min-w-0 flex-1 text-foreground">
-            {t('dashboard.dlq.text', { count: deadCount })}
-          </p>
-          <Link
-            to="/runs/dead"
-            className="inline-flex items-center gap-0.5 font-medium text-destructive underline-offset-4 hover:underline"
-          >
-            {t('dashboard.dlq.link')}
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </Link>
-        </div>
+        <Alert
+          tone="danger"
+          role="status"
+          icon={OctagonX}
+          iconStyle="tile"
+          className="rounded-lg border-ink-strong"
+          action={
+            <Button asChild variant="destructive">
+              <Link to="/runs/dead">
+                {t('dashboard.dlq.link')}
+                <ChevronRight aria-hidden="true" />
+              </Link>
+            </Button>
+          }
+        >
+          {t('dashboard.dlq.text', { count: deadCount })}
+        </Alert>
       )}
+
+      {feedback && (
+        <Alert
+          tone="success"
+          className="py-2 pr-2"
+          action={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label={t('dashboard.feedback.dismiss')}
+              title={t('dashboard.feedback.dismiss')}
+              onClick={() => setFeedback(null)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          }
+        >
+          {feedback}
+        </Alert>
+      )}
+
+      {actionError && <Alert tone="danger">{actionError}</Alert>}
 
       {ready && (
         <section aria-label={t('dashboard.stats.summary')}>
-          <div className="grid grid-cols-3 gap-3">
+          <div
+            role="group"
+            aria-label={t('dashboard.filters.label')}
+            className="grid grid-cols-1 gap-5 sm:grid-cols-3"
+          >
             {STAT_OPTIONS.map(option => {
               const selected = filter === option.key;
               return (
@@ -243,20 +284,27 @@ export function DashboardPage() {
                   aria-pressed={selected}
                   onClick={() => setFilter(option.key)}
                   className={cn(
-                    'rounded-lg border bg-card px-4 py-3 text-left transition-colors hover:bg-muted',
-                    selected && 'border-2 border-primary px-[15px] py-[11px]',
+                    'flex min-h-28 items-end justify-between gap-3 rounded-[16px] border-m-ink px-5 py-[18px] text-left text-m-ink shadow-card',
+                    option.fill,
+                    selected
+                      ? '-translate-x-0.5 -translate-y-0.5 border-[3px] shadow-[7px_7px_0_var(--shadow)]'
+                      : 'border-2 hover:-translate-y-px',
                   )}
                 >
-                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <span
-                      aria-hidden="true"
-                      className={cn('size-2 rounded-full', option.dot)}
-                    />
-                    {option.label}
+                  <span className="flex flex-col gap-1">
+                    <span className="text-sm leading-[18px] font-semibold">
+                      {option.label}
+                    </span>
+                    <span className="font-display text-[52px] leading-[48px] font-extrabold tracking-[-0.03em] tabular-nums">
+                      {option.value}
+                    </span>
                   </span>
-                  <span className="mt-1 block text-2xl font-semibold tabular-nums">
-                    {option.value}
-                  </span>
+                  {selected && (
+                    <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-m-ink px-2.5 text-xs font-semibold text-m-paper">
+                      <Check aria-hidden="true" className="size-3.5" />
+                      {t('dashboard.stats.filtering')}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -264,101 +312,44 @@ export function DashboardPage() {
         </section>
       )}
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-md border border-success/30 bg-success-soft px-4 py-2.5 text-sm"
-        >
-          <CircleCheck
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-success"
-          />
-          <p className="min-w-0 flex-1 text-foreground">{feedback}</p>
-          <button
-            type="button"
-            aria-label={t('dashboard.feedback.dismiss')}
-            title={t('dashboard.feedback.dismiss')}
-            onClick={() => setFeedback(null)}
-            className="-my-1 -mr-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-success/10 hover:text-foreground"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-      )}
-
-      {actionError && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-md border border-destructive/40 bg-destructive-soft px-4 py-2.5 text-sm text-destructive"
-        >
-          <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <p>{actionError}</p>
-        </div>
-      )}
-
       {ready && workflows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
-            <Label htmlFor="workflow-search" className="sr-only">
-              {t('dashboard.filters.searchLabel')}
-            </Label>
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id="workflow-search"
-              type="search"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Escape') setSearch('');
-              }}
-              placeholder={t('dashboard.filters.searchPlaceholder')}
-              className="pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {search !== '' && (
-              <button
-                type="button"
-                aria-label={t('dashboard.filters.clearSearch')}
-                title={t('dashboard.filters.clearSearch')}
-                onClick={() => setSearch('')}
-                className="absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
-            )}
-          </div>
-
-          <div
-            role="group"
-            aria-label={t('dashboard.filters.label')}
-            className="inline-flex flex-wrap items-center gap-0.5 rounded-md border bg-muted p-0.5"
-          >
-            {(['all', 'active', 'paused'] as const).map(option => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={filter === option}
-                onClick={() => setFilter(option)}
-                className={cn(
-                  'h-[34px] rounded-[6px] px-3.5 text-sm font-medium transition-colors',
-                  filter === option
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t(`dashboard.filters.${option}`)}
-              </button>
-            ))}
-          </div>
+        <div className="relative w-full max-w-[420px]">
+          <Label htmlFor="workflow-search" className="sr-only">
+            {t('dashboard.filters.searchLabel')}
+          </Label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            id="workflow-search"
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape') setSearch('');
+            }}
+            placeholder={t('dashboard.filters.searchPlaceholder')}
+            className="h-12 rounded-full border-2 border-ink-strong pr-12 pl-11 text-[15px] md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search !== '' && (
+            <button
+              type="button"
+              aria-label={t('dashboard.filters.clearSearch')}
+              title={t('dashboard.filters.clearSearch')}
+              onClick={() => setSearch('')}
+              className="absolute top-1/2 right-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
         </div>
       )}
 
       {workflowsQuery.isLoading ? (
         <p
           role="status"
-          className="flex items-center justify-center gap-2 rounded-lg border p-8 text-sm text-muted-foreground"
+          className="flex items-center justify-center gap-2 rounded-lg border-2 border-ink bg-card p-8 text-sm text-muted-foreground"
         >
           <Loader2 aria-hidden="true" className="size-4 animate-spin" />
           {t('dashboard.loading')}

@@ -26,11 +26,11 @@ describe('ServiceBadge', () => {
     render(
       <>
         <ServiceBadge service="github" showName />
-        <ServiceBadge service="openweather" showName />
+        <ServiceBadge service="acme_crm" showName />
       </>,
     );
     expect(screen.getByText('GitHub')).toBeInTheDocument();
-    expect(screen.getByText('Openweather')).toBeInTheDocument();
-    expect(screen.getByText('OP')).toBeInTheDocument();
+    expect(screen.getByText('Acme crm')).toBeInTheDocument();
+    expect(screen.getByText('AC')).toBeInTheDocument();
   });
 });

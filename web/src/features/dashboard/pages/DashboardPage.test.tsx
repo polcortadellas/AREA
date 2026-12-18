@@ -32,7 +32,7 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
 
     const summary = screen.getByRole('region', { name: 'Workflow summary' });
-    expect(summary).toHaveTextContent('Total3');
+    expect(summary).toHaveTextContent('All3');
     expect(summary).toHaveTextContent('Active2');
     expect(summary).toHaveTextContent('Paused1');
 
@@ -48,7 +48,7 @@ describe('DashboardPage', () => {
     await user.click(
       within(screen.getByRole('group', { name: 'Filter workflows' })).getByRole(
         'button',
-        { name: 'Paused' },
+        { name: /^Paused/ },
       ),
     );
     expect(
@@ -63,7 +63,7 @@ describe('DashboardPage', () => {
     await user.click(
       within(screen.getByRole('group', { name: 'Filter workflows' })).getByRole(
         'button',
-        { name: 'All' },
+        { name: /^All/ },
       ),
     );
     await user.type(screen.getByLabelText('Search workflows'), 'forum');
@@ -87,27 +87,27 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps the stat buttons and the segmented filter in sync, and clears the search', async () => {
+  it('uses the stat cards as the status filter, and clears the search', async () => {
     const { user } = renderRoute('/');
     await screen.findByRole('heading', {
       name: 'Notify Discord on new GitHub issue',
     });
     const summary = screen.getByRole('region', { name: 'Workflow summary' });
-    const segmented = screen.getByRole('group', { name: 'Filter workflows' });
 
     await user.click(within(summary).getByRole('button', { name: /Paused/ }));
     expect(
-      within(segmented).getByRole('button', { name: 'Paused' }),
+      within(summary).getByRole('button', { name: /Paused/ }),
     ).toHaveAttribute('aria-pressed', 'true');
+    expect(within(summary).getByText('Filtering')).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', {
         name: 'Notify Discord on new GitHub issue',
       }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(segmented).getByRole('button', { name: 'All' }));
+    await user.click(within(summary).getByRole('button', { name: /All/ }));
     expect(
-      within(summary).getByRole('button', { name: /Total/ }),
+      within(summary).getByRole('button', { name: /All/ }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
       within(summary).getByRole('button', { name: /Paused/ }),
@@ -125,17 +125,29 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('explains why Run now is disabled on a paused workflow', async () => {
-    renderRoute('/');
+  it('offers Resume instead of Run now on a paused workflow', async () => {
+    const { user } = renderRoute('/');
     const heading = await screen.findByRole('heading', {
       name: 'Echo counter updates',
     });
     const card = heading.closest('article')!;
-    const runNow = within(card).getByRole('button', { name: 'Run now' });
 
-    expect(runNow).toBeDisabled();
-    expect(runNow).toHaveAccessibleDescription('Resume to run');
+    expect(
+      within(card).queryByRole('button', { name: 'Run now' }),
+    ).not.toBeInTheDocument();
     expect(within(card).getByText('Polling paused')).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Resume' }));
+    expect(
+      await screen.findByText(
+        '“Echo counter updates” resumed. Future runs are enabled.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole('switch', {
+        name: 'Active state for Echo counter updates',
+      }),
+    ).toBeChecked();
   });
 
   it('lets the user dismiss the feedback banner', async () => {
@@ -163,12 +175,12 @@ describe('DashboardPage', () => {
     renderRoute('/');
     const link = await screen.findByRole('link', { name: 'Review runs' });
     expect(link).toHaveAttribute('href', '/runs/dead');
-    expect(link.parentElement).toHaveTextContent(
+    expect(link.closest('[role="status"]')).toHaveTextContent(
       /failed runs? (is|are) waiting/,
     );
   });
 
-  it('pauses an active workflow via PATCH, disables running it, and can resume it', async () => {
+  it('pauses an active workflow via PATCH, swaps Run now for Resume, and can resume it', async () => {
     const { user } = renderRoute('/');
     const heading = await screen.findByRole('heading', {
       name: 'Notify Discord on new GitHub issue',
@@ -178,10 +190,8 @@ describe('DashboardPage', () => {
     const toggle = within(card).getByRole('switch', {
       name: 'Active state for Notify Discord on new GitHub issue',
     });
-    const runBtn = within(card).getByRole('button', { name: 'Run now' });
-
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(runBtn).toBeEnabled();
+    expect(within(card).getByRole('button', { name: 'Run now' })).toBeEnabled();
 
     await user.click(toggle);
 
@@ -191,7 +201,10 @@ describe('DashboardPage', () => {
       ),
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(runBtn).toBeDisabled();
+    expect(
+      within(card).queryByRole('button', { name: 'Run now' }),
+    ).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Resume' })).toBeEnabled();
     expect(within(card).getByText('Polling paused')).toBeInTheDocument();
     expect(
       getMockWorkflows().find(
@@ -207,7 +220,7 @@ describe('DashboardPage', () => {
       ),
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(runBtn).toBeEnabled();
+    expect(within(card).getByRole('button', { name: 'Run now' })).toBeEnabled();
     expect(
       getMockWorkflows().find(
         wf => wf.name === 'Notify Discord on new GitHub issue',
@@ -380,7 +393,7 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('Saved')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Dashboard' }));
+    await user.click(screen.getByRole('link', { name: 'Workflows' }));
     expect(
       await screen.findByRole('heading', {
         name: 'Renamed GitHub issue alert',

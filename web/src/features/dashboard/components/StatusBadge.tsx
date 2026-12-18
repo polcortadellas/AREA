@@ -21,7 +21,9 @@ type StatusBadgeProps = { size?: 'sm' | 'md' } & (
   | { kind: 'step'; status: RunStepStatus }
 );
 
-const SUCCESS = 'border-transparent bg-success-soft text-success';
+// Solid fills with status-foreground: no tints. Every status also has an icon
+// and a label, so it never depends on colour alone.
+const SUCCESS = 'border-transparent bg-success text-status-foreground';
 
 const STYLES: Record<
   WorkflowStatus | RunStatus | RunStepStatus,
@@ -30,25 +32,26 @@ const STYLES: Record<
   active: { icon: CircleCheck, tone: SUCCESS },
   paused: {
     icon: CirclePause,
-    tone: 'border-transparent bg-warning-soft text-warning',
+    tone: 'border-transparent bg-warning text-status-foreground',
   },
   PENDING: {
     icon: Clock,
-    tone: 'border-transparent bg-skipped-soft text-skipped',
+    tone: 'border-transparent bg-skipped text-status-foreground',
   },
   RUNNING: {
     icon: Loader2,
-    tone: 'border-transparent bg-info-soft text-info',
+    tone: 'border-transparent bg-info text-status-foreground',
     spin: true,
   },
   SUCCEEDED: { icon: CircleCheck, tone: SUCCESS },
   FAILED: {
     icon: CircleX,
-    tone: 'border-transparent bg-destructive-soft text-destructive',
+    tone: 'border-transparent bg-destructive text-status-foreground',
   },
+  // Dead-lettered: the same solid danger, plus a hard ink edge.
   DEAD: {
     icon: OctagonX,
-    tone: 'border-destructive bg-destructive text-destructive-foreground',
+    tone: 'border-ink-strong bg-destructive text-status-foreground font-semibold',
   },
   SKIPPED: {
     icon: CircleMinus,
