@@ -112,7 +112,7 @@ export function VariablePicker({
       role="dialog"
       aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
-      className="absolute top-full right-0 z-40 mt-1.5 w-[min(400px,calc(100vw-2rem))] overflow-hidden rounded-lg border bg-card text-left shadow-popover"
+      className="absolute top-full right-0 z-40 mt-1.5 w-[min(400px,calc(100vw-2rem))] overflow-hidden rounded-[14px] border-2 border-ink-strong bg-card text-left shadow-[5px_5px_0_var(--shadow)]"
     >
       <h4 id={titleId} className="sr-only">
         {t('builder.picker.title')}
@@ -179,10 +179,10 @@ export function VariablePicker({
                   onClick={() => onSelect(option)}
                   className={cn(
                     'mx-1 flex cursor-pointer flex-wrap items-baseline gap-x-2 rounded-md px-2 py-1.5',
-                    selected && 'bg-accent',
+                    selected && 'bg-link-soft',
                   )}
                 >
-                  <span className="font-mono text-[13px] text-primary">
+                  <span className="font-mono text-[13px] font-medium text-foreground">
                     {option.field.key}
                   </span>
                   <span className="rounded-sm bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">

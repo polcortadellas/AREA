@@ -158,7 +158,7 @@ export function DeclaredOutputsList({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-1.5 border-t pt-3">
+    <div className="space-y-1.5 border-t border-dashed pt-3">
       <p className="text-xs font-medium text-muted-foreground">
         {t('builder.outputs.declaredHeading')}
       </p>
@@ -172,7 +172,7 @@ export function DeclaredOutputsList({
             <li
               key={output.key}
               title={output.description}
-              className="inline-flex items-center gap-1.5 rounded-sm bg-accent px-2 py-0.5 font-mono text-xs text-primary"
+              className="inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-muted px-2 font-mono text-xs text-foreground"
             >
               <span>{`{{ ${referencePrefix}.${output.key} }}`}</span>
               <span className="text-muted-foreground">{output.type}</span>

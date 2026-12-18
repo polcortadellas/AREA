@@ -3,17 +3,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
+import { stepFillClass, type StepTone } from '@/shared/lib/serviceColor';
 import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
 
-export type StepTone = 'trigger' | 'true' | 'false' | 'neutral' | 'condition';
-
-const PILL_TONES: Record<StepTone, string> = {
-  trigger: 'bg-info-soft text-info',
-  true: 'bg-success-soft text-success',
-  false: 'bg-branch-false-soft text-branch-false',
-  neutral: 'bg-muted text-foreground',
-  condition: 'bg-skipped-soft text-skipped',
-};
+export type { StepTone };
 
 /**
  * The shell every builder step shares: a bar that opens and closes the step,
@@ -60,18 +53,30 @@ export function StepCard({
       data-testid={`step-${nodeId}`}
       data-node-id={nodeId}
       className={cn(
-        'scroll-mt-36 rounded-lg border bg-card shadow-xs',
-        hasProblems && 'border-destructive',
+        'scroll-mt-36 rounded-[16px] bg-card',
+        hasProblems
+          ? 'border-[3px] border-destructive'
+          : 'border-2 border-ink-strong',
+        expanded && 'shadow-[5px_5px_0_var(--shadow)]',
       )}
     >
-      <div className="flex items-center gap-2 py-2 pr-2 pl-2">
+      {/* Loud header band in the step's colour; m-ink on it in both themes. */}
+      <div
+        className={cn(
+          'flex items-center gap-1 p-1.5 text-m-ink',
+          stepFillClass(tone, service),
+          expanded
+            ? 'rounded-t-[13px] border-b-2 border-m-ink'
+            : 'rounded-[13px]',
+        )}
+      >
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls={bodyId}
           aria-labelledby={headingId}
           onClick={onToggle}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-m-ink hover:text-m-paper"
         >
           <ChevronRight
             aria-hidden="true"
@@ -83,36 +88,31 @@ export function StepCard({
         </button>
 
         <div
-          className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 py-1"
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 py-1"
           onClick={onToggle}
         >
           <h3 id={headingId} className="contents">
-            <span
-              className={cn(
-                'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold',
-                PILL_TONES[tone],
-              )}
-            >
+            <span className="inline-flex h-6 shrink-0 items-center rounded-sm bg-m-ink px-[9px] font-mono text-xs font-semibold text-m-paper">
               {title}
             </span>
           </h3>
           {service ? (
-            <ServiceBadge service={service} />
+            <ServiceBadge service={service} size={24} />
           ) : tone === 'condition' ? (
             <ConditionBadge />
           ) : null}
           {summary && (
-            <span className="text-sm font-medium [overflow-wrap:anywhere]">
+            <span className="font-display text-[17px] leading-[22px] font-extrabold [overflow-wrap:anywhere]">
               {summary}
             </span>
           )}
           {!expanded && preview && (
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+            <span className="max-w-60 min-w-0 flex-1 truncate font-mono text-xs font-medium">
               {preview}
             </span>
           )}
           {hasProblems && (
-            <span className="inline-flex h-6 items-center rounded-full bg-destructive-soft px-2.5 text-xs font-medium text-destructive">
+            <span className="inline-flex h-6 items-center rounded-full bg-m-ink px-[9px] text-xs font-semibold text-m-pink">
               {t('builder.step.problems', { count: problemCount })}
             </span>
           )}
@@ -125,11 +125,7 @@ export function StepCard({
         )}
       </div>
 
-      <div
-        id={bodyId}
-        hidden={!expanded}
-        className="space-y-4 border-t px-5 pt-4 pb-5"
-      >
+      <div id={bodyId} hidden={!expanded} className="space-y-4 px-5 pt-4 pb-5">
         {children}
       </div>
     </section>
@@ -158,11 +154,59 @@ export function StepIconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4',
-        danger && 'hover:bg-destructive-soft hover:text-destructive',
+        // Sits on the coloured band: m-ink on the bright, inverted on hover.
+        'inline-flex size-8 items-center justify-center rounded-md text-m-ink hover:bg-m-ink hover:text-m-paper disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4',
+        danger && 'hover:bg-destructive hover:text-status-foreground',
       )}
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * One row of the vertical spine: a dot filled with the step's colour, a line
+ * down to the next step, and the step itself. `dot={false}` only carries the
+ * line past something that is not a step (the "Add reaction" bar).
+ */
+export function SpineRow({
+  fill,
+  size = 'md',
+  dot = true,
+  last = false,
+  children,
+}: {
+  fill?: string;
+  size?: 'md' | 'sm';
+  dot?: boolean;
+  last?: boolean;
+  children: ReactNode;
+}) {
+  const md = size === 'md';
+  return (
+    <div className="flex gap-3.5">
+      <div
+        aria-hidden="true"
+        className={cn(
+          'flex shrink-0 flex-col items-center',
+          md ? 'w-8' : 'w-7',
+          dot && 'pt-3',
+        )}
+      >
+        {dot && (
+          <span
+            className={cn(
+              'shrink-0 rounded-full border-2 border-ink-strong',
+              md ? 'size-8' : 'size-7',
+              fill,
+            )}
+          />
+        )}
+        {!last && <span className="min-h-3 w-0.5 flex-1 bg-ink-strong" />}
+      </div>
+      <div className={cn('min-w-0 flex-1', !last && 'pb-[18px]')}>
+        {children}
+      </div>
+    </div>
   );
 }

@@ -16,7 +16,13 @@ const TOKEN = /(\{\{\s*[a-z0-9_]+\.[a-z0-9_]+\s*\}\})/gi;
 function highlight(value: string): ReactNode {
   return value.split(TOKEN).map((part, index) =>
     index % 2 === 1 ? (
-      <mark key={index} className="rounded-sm bg-accent text-transparent">
+      // The field's own text sits on top, so the chip is the soft lime with a
+      // primary-edge outline: readable in both themes (lime itself is fill-only
+      // and would put light text on lime in dark mode).
+      <mark
+        key={index}
+        className="rounded-sm bg-primary-soft text-transparent shadow-[inset_0_0_0_1px_var(--primary-edge)]"
+      >
         {part}
       </mark>
     ) : (
@@ -160,7 +166,7 @@ export function VariableTokenInput({
               caretRef.current = fieldRef.current?.selectionStart ?? null;
               setOpen(value => !value);
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary hover:bg-accent"
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-[13px] font-medium whitespace-nowrap text-link hover:bg-accent"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t('builder.keyMap.insert')}

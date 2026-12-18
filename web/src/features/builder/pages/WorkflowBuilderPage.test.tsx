@@ -205,17 +205,14 @@ describe('WorkflowBuilderPage', () => {
     await insertVariable(
       user,
       within(conditionStep),
-      'Left operand',
+      'Value to check',
       '{{ trigger.number }}',
     );
     await user.selectOptions(
-      within(conditionStep).getByLabelText('Operator'),
+      within(conditionStep).getByLabelText('Rule'),
       'greater_than',
     );
-    await user.type(
-      within(conditionStep).getByLabelText('Right operand'),
-      '10',
-    );
+    await user.type(within(conditionStep).getByLabelText('Compare with'), '10');
 
     const trueStep1 = screen.getByTestId('step-true_1');
     await user.type(within(trueStep1).getByLabelText('Message'), 'Issue');
@@ -358,14 +355,14 @@ describe('WorkflowBuilderPage', () => {
     await insertVariable(
       user,
       within(outer),
-      'Left operand',
+      'Value to check',
       '{{ reaction_1.message }}',
     );
     await user.selectOptions(
-      within(outer).getByLabelText('Operator'),
+      within(outer).getByLabelText('Rule'),
       'contains_any',
     );
-    await user.type(within(outer).getByLabelText('Right operand'), 'hi,hello');
+    await user.type(within(outer).getByLabelText('Compare with'), 'hi,hello');
     await user.type(
       within(screen.getByTestId('step-true_1')).getByLabelText('Message'),
       'yes',
@@ -387,8 +384,8 @@ describe('WorkflowBuilderPage', () => {
         name: 'Condition (If / Else) in True branch',
       }),
     ).toBeInTheDocument();
-    await user.type(within(inner).getByLabelText('Left operand'), 'a');
-    await user.type(within(inner).getByLabelText('Right operand'), 'a');
+    await user.type(within(inner).getByLabelText('Value to check'), 'a');
+    await user.type(within(inner).getByLabelText('Compare with'), 'a');
     const innerTrue = screen.getByTestId('branch-true-true');
     const innerFalse = screen.getByTestId('branch-true-false');
     await user.type(within(innerTrue).getByLabelText('Message'), 'inner yes');
@@ -494,10 +491,10 @@ describe('WorkflowBuilderPage', () => {
 
     const conditionStep = screen.getByTestId('step-condition');
     await user.type(
-      within(conditionStep).getByLabelText('Left operand'),
+      within(conditionStep).getByLabelText('Value to check'),
       '{{ trigger.count }}',
     );
-    await user.type(within(conditionStep).getByLabelText('Right operand'), '5');
+    await user.type(within(conditionStep).getByLabelText('Compare with'), '5');
 
     const trueStep = screen.getByTestId('step-true_1');
     await user.type(within(trueStep).getByLabelText('Message'), 'ok');

@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import { ConditionStepCard } from '@/features/builder/components/ConditionStepCard';
 import { ReactionStepCard } from '@/features/builder/components/ReactionStepCard';
+import { SpineRow } from '@/features/builder/components/StepCard';
 import { TriggerStepCard } from '@/features/builder/components/TriggerStepCard';
 import {
   buildUpstreamOutputs,
@@ -53,6 +54,7 @@ import {
   useGetWorkflow,
   useReplaceWorkflow,
 } from '@/shared/api/generated/workflows/workflows';
+import { stepFillClass } from '@/shared/lib/serviceColor';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
@@ -524,159 +526,171 @@ function WorkflowBuilderForm({
       : [];
 
     return (
-      <div className="space-y-3">
+      <div>
         {reactions.length === 0 && !condition && (
-          <p className="rounded-md border border-dashed bg-card p-4 text-sm text-muted-foreground">
+          <p className="mb-3 rounded-md border border-dashed border-input bg-card p-4 text-sm text-muted-foreground">
             {t('builder.condition.emptyBranch')}
           </p>
         )}
 
         {reactions.length > 0 && (
-          <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[23px] before:w-0.5 before:bg-border">
+          <ol>
             {reactions.map((reaction, index) => (
-              <li key={reaction.id} className="relative">
-                <ReactionStepCard
-                  about={about}
-                  reaction={reaction}
-                  stepTitle={reactionTitle(branchLabel, index)}
-                  tone={tone}
-                  upstreamOutputs={buildUpstreamOutputs(
-                    about,
-                    draft.trigger.type,
-                    [...before, ...reactions.slice(0, index)],
-                  )}
-                  stepLabels={stepLabels}
-                  problems={serverErrors.byNode[reaction.id]}
-                  fieldErrors={serverErrors.byField[reaction.id]}
-                  expanded={isExpanded(reaction.id)}
-                  onToggle={() => toggleStep(reaction.id)}
-                  canMoveUp={index > 0}
-                  canMoveDown={index < reactions.length - 1}
-                  canRemove={canTakeOut}
-                  moveTargets={moveTargets}
-                  onMoveTo={value =>
-                    handleMoveReactionTo(
-                      path,
-                      index,
-                      value === 'top' ? [] : (value.split('-') as Branch[]),
-                    )
-                  }
-                  onServiceChange={serviceName =>
-                    handleReactionServiceChange(path, index, serviceName)
-                  }
-                  onReactionChange={reactionType =>
-                    handleReactionTypeChange(path, index, reactionType)
-                  }
-                  onConfigChange={(key, value) =>
-                    handleReactionConfigChange(path, index, key, value)
-                  }
-                  onMoveUp={() => handleMoveReaction(path, index, -1)}
-                  onMoveDown={() => handleMoveReaction(path, index, 1)}
-                  onRemove={() => handleRemoveReaction(path, index)}
-                />
+              <li key={reaction.id}>
+                <SpineRow
+                  size="sm"
+                  fill={stepFillClass('neutral', reaction.service)}
+                >
+                  <ReactionStepCard
+                    about={about}
+                    reaction={reaction}
+                    stepTitle={reactionTitle(branchLabel, index)}
+                    tone={tone}
+                    upstreamOutputs={buildUpstreamOutputs(
+                      about,
+                      draft.trigger.type,
+                      [...before, ...reactions.slice(0, index)],
+                    )}
+                    stepLabels={stepLabels}
+                    problems={serverErrors.byNode[reaction.id]}
+                    fieldErrors={serverErrors.byField[reaction.id]}
+                    expanded={isExpanded(reaction.id)}
+                    onToggle={() => toggleStep(reaction.id)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < reactions.length - 1}
+                    canRemove={canTakeOut}
+                    moveTargets={moveTargets}
+                    onMoveTo={value =>
+                      handleMoveReactionTo(
+                        path,
+                        index,
+                        value === 'top' ? [] : (value.split('-') as Branch[]),
+                      )
+                    }
+                    onServiceChange={serviceName =>
+                      handleReactionServiceChange(path, index, serviceName)
+                    }
+                    onReactionChange={reactionType =>
+                      handleReactionTypeChange(path, index, reactionType)
+                    }
+                    onConfigChange={(key, value) =>
+                      handleReactionConfigChange(path, index, key, value)
+                    }
+                    onMoveUp={() => handleMoveReaction(path, index, -1)}
+                    onMoveDown={() => handleMoveReaction(path, index, 1)}
+                    onRemove={() => handleRemoveReaction(path, index)}
+                  />
+                </SpineRow>
               </li>
             ))}
           </ol>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handleAddReaction(path)}
-          >
-            <Plus aria-hidden="true" />
-            {branchLabel
-              ? t('builder.condition.addBranchReaction', {
-                  branch: branchLabel,
-                })
-              : t('builder.reactions.add')}
-          </Button>
-          {!condition && (
+        <SpineRow size="sm" dot={false} last={!condition}>
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
-              onClick={() => handleAddCondition(path)}
+              onClick={() => handleAddReaction(path)}
             >
-              <Split aria-hidden="true" />
+              <Plus aria-hidden="true" />
               {branchLabel
-                ? t('builder.condition.addInBranch', { branch: branchLabel })
-                : t('builder.condition.add')}
+                ? t('builder.condition.addBranchReaction', {
+                    branch: branchLabel,
+                  })
+                : t('builder.reactions.add')}
             </Button>
-          )}
-        </div>
+            {!condition && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => handleAddCondition(path)}
+              >
+                <Split aria-hidden="true" />
+                {branchLabel
+                  ? t('builder.condition.addInBranch', { branch: branchLabel })
+                  : t('builder.condition.add')}
+              </Button>
+            )}
+          </div>
+        </SpineRow>
 
         {condition && (
-          <div className="space-y-4">
-            <ConditionStepCard
-              about={about}
-              condition={condition}
-              heading={conditionTitle(branchLabel)}
-              upstreamOutputs={buildUpstreamOutputs(about, draft.trigger.type, [
-                ...before,
-                ...reactions,
-              ])}
-              stepLabels={stepLabels}
-              problems={serverErrors.byNode[condition.id]}
-              fieldErrors={serverErrors.byField[condition.id]}
-              expanded={isExpanded(condition.id)}
-              onToggle={() => toggleStep(condition.id)}
-              onChange={next => handleConditionChange(path, next)}
-              onRemove={() => handleRemoveCondition(path)}
-            />
+          <SpineRow fill="bg-m-yellow" last>
+            <div className="space-y-4">
+              <ConditionStepCard
+                about={about}
+                condition={condition}
+                heading={conditionTitle(branchLabel)}
+                upstreamOutputs={buildUpstreamOutputs(
+                  about,
+                  draft.trigger.type,
+                  [...before, ...reactions],
+                )}
+                stepLabels={stepLabels}
+                problems={serverErrors.byNode[condition.id]}
+                fieldErrors={serverErrors.byField[condition.id]}
+                expanded={isExpanded(condition.id)}
+                onToggle={() => toggleStep(condition.id)}
+                onChange={next => handleConditionChange(path, next)}
+                onRemove={() => handleRemoveCondition(path)}
+              />
 
-            <div className="grid gap-4 pl-4 lg:grid-cols-2">
-              {(['true', 'false'] as const).map(branch => {
-                const branchPath = [...path, branch];
-                const fullLabel = pathLabel(branchPath);
-                const isTrue = branch === 'true';
-                return (
-                  <div
-                    key={branch}
-                    data-testid={`branch-${branchPath.join('-')}`}
-                    className={cn(
-                      'min-w-0 space-y-3 border-l-[3px] pl-4',
-                      isTrue
-                        ? 'border-solid border-success'
-                        : 'border-dashed border-branch-false',
-                    )}
-                  >
-                    <div className="space-y-1">
-                      <h2
-                        className={cn(
-                          'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold',
-                          isTrue
-                            ? 'bg-success-soft text-success'
-                            : 'bg-branch-false-soft text-branch-false',
-                        )}
-                      >
-                        {isTrue ? (
-                          <Check aria-hidden="true" className="size-3.5" />
-                        ) : (
-                          <X aria-hidden="true" className="size-3.5" />
-                        )}
-                        {fullLabel}
-                      </h2>
-                      <p className="text-sm text-muted-foreground">
-                        {t(
-                          isTrue
-                            ? 'builder.condition.trueBranchDescription'
-                            : 'builder.condition.falseBranchDescription',
-                        )}
-                      </p>
-                    </div>
-                    {renderChain(
-                      isTrue ? condition.whenTrue : condition.whenFalse,
-                      branchPath,
-                      fullLabel,
-                    )}
-                  </div>
-                );
-              })}
+              {/* Side by side from 1024px, stacked below. */}
+              <div className="grid gap-6 pt-2 lg:grid-cols-2">
+                {(['true', 'false'] as const).map(branch => {
+                  const branchPath = [...path, branch];
+                  const fullLabel = pathLabel(branchPath);
+                  const isTrue = branch === 'true';
+                  return (
+                    <section
+                      key={branch}
+                      aria-label={fullLabel}
+                      data-testid={`branch-${branchPath.join('-')}`}
+                      className={cn(
+                        // Rail: solid lime for True, dashed pink for False, so
+                        // line style, icon and label each tell them apart.
+                        'min-w-0 space-y-3 border-l-[6px] pt-0.5 pb-1 pl-4',
+                        isTrue
+                          ? 'border-solid border-m-lime'
+                          : 'border-dashed border-m-pink',
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h2
+                          className={cn(
+                            'inline-flex h-[30px] -rotate-2 items-center gap-1.5 rounded-full border-2 border-m-ink px-3 font-display text-sm font-extrabold text-m-ink',
+                            isTrue ? 'bg-m-lime' : 'bg-m-pink',
+                          )}
+                        >
+                          {isTrue ? (
+                            <Check aria-hidden="true" className="size-3.5" />
+                          ) : (
+                            <X aria-hidden="true" className="size-3.5" />
+                          )}
+                          {fullLabel}
+                        </h2>
+                        <p className="text-[13px] text-muted-foreground">
+                          {t(
+                            isTrue
+                              ? 'builder.condition.trueBranchDescription'
+                              : 'builder.condition.falseBranchDescription',
+                          )}
+                        </p>
+                      </div>
+                      {renderChain(
+                        isTrue ? condition.whenTrue : condition.whenFalse,
+                        branchPath,
+                        fullLabel,
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </SpineRow>
         )}
       </div>
     );
@@ -704,18 +718,19 @@ function WorkflowBuilderForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="sticky top-[61px] z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+      {/* Black, full-bleed sticky bar: the same in both themes. */}
+      <div className="sticky top-[61px] z-20 -mx-[calc(50vw-50%)] -mt-8 border-b-2 border-ink-strong bg-m-ink px-[calc(50vw-50%)] py-3 text-m-paper">
         <h1 className="sr-only">{pageTitle}</h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Link
-            to={workflowId ? `/workflows/${workflowId}/runs` : '/'}
-            aria-label={t('builder.header.back')}
-            title={t('builder.header.back')}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ArrowLeft aria-hidden="true" className="size-5" />
-          </Link>
-          <div className="min-w-[12rem] flex-1">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex min-w-0 flex-[1_1_360px] items-center gap-2">
+            <Link
+              to={workflowId ? `/workflows/${workflowId}/runs` : '/'}
+              aria-label={t('builder.header.back')}
+              title={t('builder.header.back')}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-m-paper hover:bg-m-paper hover:text-m-ink"
+            >
+              <ArrowLeft aria-hidden="true" className="size-5" />
+            </Link>
             <label htmlFor="workflow-name" className="sr-only">
               {t('builder.nameLabel')}
             </label>
@@ -733,13 +748,13 @@ function WorkflowBuilderForm({
               aria-invalid={nameError || undefined}
               aria-describedby={nameError ? 'workflow-name-error' : undefined}
               className={cn(
-                'h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-xl font-semibold hover:border-input focus:border-input',
-                nameError && 'border-destructive',
+                'h-10 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 font-display text-xl font-extrabold tracking-[-0.01em] text-m-paper placeholder:text-m-grey hover:border-m-grey focus:border-m-grey',
+                nameError && 'border-2 border-m-pink',
               )}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-2.5 text-sm font-medium text-m-grey">
               <label htmlFor="workflow-enabled">
                 {t('builder.enabledLabel')}
               </label>
@@ -752,29 +767,27 @@ function WorkflowBuilderForm({
                 }
               />
             </span>
-            <p
-              role="status"
-              className="inline-flex min-w-[5rem] items-center gap-1.5 text-[13px] text-muted-foreground"
-            >
+            <p role="status" className="inline-flex items-center">
               {saved ? (
-                <>
-                  <Check aria-hidden="true" className="size-4 text-success" />
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap text-m-lime">
+                  <Check aria-hidden="true" className="size-4" />
                   {t('builder.actions.saved')}
-                </>
+                </span>
               ) : dirty ? (
-                <>
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-m-yellow px-3 text-[13px] font-semibold whitespace-nowrap text-m-ink">
                   <span
                     aria-hidden="true"
-                    className="size-2 rounded-full bg-warning"
+                    className="size-[7px] rounded-full bg-m-ink"
                   />
                   {t('builder.header.unsaved')}
-                </>
+                </span>
               ) : null}
             </p>
             <Button
               type="submit"
               disabled={isSubmitting}
               aria-busy={isSubmitting || undefined}
+              className="border-m-lime px-[18px] font-bold shadow-m-pink"
             >
               {isSubmitting
                 ? t('builder.actions.saving')
@@ -786,7 +799,7 @@ function WorkflowBuilderForm({
           <p
             id="workflow-name-error"
             role="alert"
-            className="mt-1 pl-12 text-sm text-destructive"
+            className="mt-1 pl-12 text-sm font-medium text-m-pink"
           >
             {t('builder.errors.nameRequired')}
           </p>
@@ -798,35 +811,37 @@ function WorkflowBuilderForm({
       {showErrorAlert && (
         <div
           role="alert"
-          className="flex gap-3 rounded-[10px] border border-destructive/40 bg-destructive-soft p-4 text-sm"
+          className="flex gap-3.5 rounded-lg border-2 border-ink-strong bg-card px-4 py-3.5 text-sm shadow-[5px_5px_0_var(--m-pink)]"
         >
-          <CircleX
+          <span
             aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-destructive"
-          />
+            className="flex size-9 shrink-0 -rotate-4 items-center justify-center rounded-[10px] border-2 border-m-ink bg-m-pink text-m-ink"
+          >
+            <CircleX className="size-5" />
+          </span>
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="font-semibold text-destructive">
+            <p className="font-display text-[17px] leading-[22px] font-extrabold tracking-[-0.01em]">
               {problemCount > 0
                 ? t('builder.errors.summary', { count: problemCount })
                 : serverErrors.bannerKey && t(serverErrors.bannerKey)}
             </p>
             {problemCount > 0 && (
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {stepProblems.map(({ nodeId, message }, index) => (
                   <li
                     key={`${nodeId}-${index}`}
                     className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                   >
-                    <span className="min-w-0 text-foreground">
-                      <span className="font-medium">
+                    <span className="min-w-0 text-muted-foreground">
+                      <span className="font-semibold text-foreground">
                         {stepLabels[nodeId] ?? nodeId}
                       </span>
                       : {message}
                     </span>
                     <Button
                       type="button"
-                      variant="outline"
                       size="sm"
+                      className="border-m-ink bg-m-pink text-m-ink hover:bg-m-pink hover:brightness-105"
                       onClick={() => showStep(nodeId)}
                     >
                       {t('builder.errors.showStep')}
@@ -845,21 +860,23 @@ function WorkflowBuilderForm({
       )}
 
       <h2 className="sr-only">{t('builder.stepsHeading')}</h2>
-      <ol className="relative space-y-4">
+      <ol>
         <li>
-          <TriggerStepCard
-            about={about}
-            trigger={draft.trigger}
-            problems={serverErrors.byNode[draft.trigger.id]}
-            fieldErrors={serverErrors.byField[draft.trigger.id]}
-            expanded={isExpanded(draft.trigger.id)}
-            onToggle={() => toggleStep(draft.trigger.id)}
-            onServiceChange={handleTriggerServiceChange}
-            onActionChange={handleTriggerActionChange}
-            onConfigChange={handleTriggerConfigChange}
-          />
+          <SpineRow fill="bg-m-lime">
+            <TriggerStepCard
+              about={about}
+              trigger={draft.trigger}
+              problems={serverErrors.byNode[draft.trigger.id]}
+              fieldErrors={serverErrors.byField[draft.trigger.id]}
+              expanded={isExpanded(draft.trigger.id)}
+              onToggle={() => toggleStep(draft.trigger.id)}
+              onServiceChange={handleTriggerServiceChange}
+              onActionChange={handleTriggerActionChange}
+              onConfigChange={handleTriggerConfigChange}
+            />
+          </SpineRow>
         </li>
-        <li className="space-y-3">
+        <li>
           <h2 className="sr-only">{t('builder.reactions.heading')}</h2>
           {renderChain(draft.chain, [])}
         </li>

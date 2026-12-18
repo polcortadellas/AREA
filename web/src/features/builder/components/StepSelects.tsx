@@ -39,7 +39,7 @@ export function StepSelects({
             {t('builder.serviceLabel')}
           </Label>
           {selectedService?.oauth2 && (
-            <span className="rounded-sm bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">
+            <span className="rounded-sm bg-warning px-1.5 py-0.5 text-[11px] font-medium text-status-foreground">
               {t('builder.oauth2Badge')}
             </span>
           )}

@@ -21,9 +21,12 @@ export function StepErrorAlert({
       id={`step-error-${nodeId}`}
       data-testid={`step-error-${nodeId}`}
       role="alert"
-      className="flex gap-2.5 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive"
+      className="flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3 py-2.5 text-sm text-foreground shadow-card shadow-destructive"
     >
-      <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <CircleX
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-destructive"
+      />
       <div>
         <p className="font-medium">
           {t('builder.errors.stepProblems', { step: stepLabel })}
