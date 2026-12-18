@@ -31,6 +31,7 @@ func New(pool *pgxpool.Pool, registry *node.Registry) *Engine {
 type run struct {
 	id       uuid.UUID
 	userID   uuid.UUID
+	owner    node.Owner
 	trigger  string                       // key of the trigger node
 	nodes    map[string]node.WorkflowNode // by key, the ID clients and {{ }} references use
 	rowIDs   map[string]string            // key -> nodes.id, for run_steps
@@ -54,10 +55,11 @@ func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	var workflowID uuid.UUID
 	var payload node.Values
 	if err := e.pool.QueryRow(ctx, `
-		SELECT r.workflow_id, r.trigger_payload, w.user_id
-		FROM runs r JOIN workflows w ON w.id = r.workflow_id
+		SELECT r.workflow_id, r.trigger_payload, w.user_id,
+		       CASE WHEN u.email_verified_at IS NOT NULL THEN u.email ELSE '' END
+		FROM runs r JOIN workflows w ON w.id = r.workflow_id JOIN users u ON u.id = w.user_id
 		WHERE r.id = $1`, runID,
-	).Scan(&workflowID, &payload, &r.userID); err != nil {
+	).Scan(&workflowID, &payload, &r.userID, &r.owner.VerifiedEmail); err != nil {
 		return fmt.Errorf("load run: %w", err)
 	}
 	trigger, err := e.load(ctx, workflowID, r)
@@ -134,6 +136,9 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 			if lc, ok := reaction.(node.LoopChecker); ok {
 				err = lc.CheckLoop(r.nodes[r.trigger], inputs)
 			}
+		}
+		if err == nil {
+			err = node.CheckOwner(reaction, inputs, r.owner)
 		}
 		if err == nil {
 			var creds node.Credentials

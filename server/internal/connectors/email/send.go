@@ -23,13 +23,13 @@ func (Send) Metadata() node.Metadata {
 	return node.Metadata{
 		Service:     Service.Name,
 		Name:        "send",
-		Description: "Sends a plain-text e-mail to one address.",
+		Description: "Sends a plain-text e-mail to the workflow's owner.",
 	}
 }
 
 func (Send) InputSchema() node.Schema {
 	return node.Schema{
-		{Key: "to", Type: node.TypeString, Required: true, Description: "One recipient address, like name@example.com. Cannot use {{ }} references."},
+		{Key: "to", Type: node.TypeString, Required: true, Description: "Your own verified e-mail address: only the workflow's owner can receive. Cannot use {{ }} references."},
 		{Key: "subject", Type: node.TypeString, Required: true, Description: "Subject line. Line breaks are replaced by spaces."},
 		{Key: "body", Type: node.TypeString, Required: true, Description: "Plain-text message."},
 	}
@@ -64,6 +64,15 @@ func (s Send) Execute(ctx context.Context, inputs node.Values, _ node.Credential
 		return nil, fmt.Errorf("email: send: %w", err)
 	}
 	return node.Values{}, nil
+}
+
+// Only the owner can receive, so the server's SMTP account cannot send spam (F-22).
+func (Send) CheckOwner(config node.Values, owner node.Owner) error {
+	to, _ := config["to"].(string)
+	if owner.VerifiedEmail == "" || !strings.EqualFold(to, owner.VerifiedEmail) {
+		return fmt.Errorf("%w: to must be your own verified e-mail address", node.ErrInvalidConfig)
+	}
+	return nil
 }
 
 // The address goes straight into SMTP RCPT TO, so only a bare address is
