@@ -23,6 +23,7 @@ type providerSpec struct {
 
 var providerSpecs = []providerSpec{
 	{name: "github", envKey: "GITHUB", endpoint: endpoints.GitHub, scopes: []string{"repo", "read:user"}},
+	{name: "spotify", envKey: "SPOTIFY", endpoint: endpoints.Spotify, scopes: []string{"user-library-read", "playlist-modify-public", "playlist-modify-private"}},
 	// Without both params Google returns a refresh token only on the first consent.
 	{
 		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google, scopes: []string{"openid", "email"},
