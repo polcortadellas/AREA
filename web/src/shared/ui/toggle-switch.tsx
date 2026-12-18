@@ -44,7 +44,7 @@ export function ToggleSwitch({
       className={cn(
         'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         small ? 'h-7 w-11' : 'h-8 w-13',
-        checked ? 'border-primary bg-primary' : 'border-input bg-card',
+        checked ? 'border-primary-edge bg-primary' : 'border-input bg-card',
         pending && 'cursor-progress',
         className,
       )}

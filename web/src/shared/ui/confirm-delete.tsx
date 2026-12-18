@@ -75,7 +75,7 @@ export function ConfirmDelete({
       <Button
         ref={cancelRef}
         type="button"
-        variant="outline"
+        variant={variant === 'dialog' ? 'outline' : 'ghost'}
         size={variant === 'dialog' ? 'default' : 'sm'}
         disabled={deleting}
         onClick={onCancel}
@@ -110,11 +110,18 @@ export function ConfirmDelete({
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive-soft px-3.5 py-2.5',
+          'flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-destructive bg-card py-2.5 pr-2.5 pl-3.5 shadow-card shadow-destructive',
           className,
         )}
       >
-        <p id={titleId} className="min-w-0 flex-1 text-sm text-foreground">
+        <Trash2
+          aria-hidden="true"
+          className="size-4 shrink-0 text-destructive"
+        />
+        <p
+          id={titleId}
+          className="min-w-[min(100%,220px)] flex-1 text-sm text-foreground"
+        >
           {t('ui.confirmDelete.inlineText', { name: workflowName })}
         </p>
         {actions}
@@ -137,21 +144,21 @@ export function ConfirmDelete({
         aria-describedby={textId}
         onKeyDown={handleKeyDown}
         className={cn(
-          'w-full max-w-md space-y-4 rounded-xl border bg-card p-6 shadow-dialog',
+          'w-full max-w-md space-y-4 rounded-xl border-2 border-ink-strong bg-card p-6 shadow-hero',
           className,
         )}
       >
         <div className="flex items-start gap-4">
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-md bg-destructive-soft text-destructive"
+            className="flex size-10 shrink-0 -rotate-6 items-center justify-center rounded-[10px] border-2 border-m-ink bg-destructive text-status-foreground"
           >
             <Trash2 className="size-5" />
           </span>
           <div className="min-w-0 space-y-1.5">
             <h2
               id={titleId}
-              className="text-lg font-semibold [overflow-wrap:anywhere]"
+              className="font-display text-xl font-extrabold [overflow-wrap:anywhere]"
             >
               {t('ui.confirmDelete.dialogTitle', { name: workflowName })}
             </h2>

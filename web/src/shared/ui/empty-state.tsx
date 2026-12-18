@@ -25,23 +25,25 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-12 text-center',
+        'flex flex-col items-center gap-3 rounded-lg border-2 border-ink bg-card px-6 py-12 text-center',
         className,
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-12 items-center justify-center rounded-lg',
+          'flex size-14 -rotate-6 items-center justify-center rounded-full border-2 shadow-press',
           tone === 'danger'
-            ? 'bg-destructive-soft text-destructive'
-            : 'bg-muted text-muted-foreground',
+            ? 'border-m-ink bg-destructive text-status-foreground'
+            : 'border-primary-edge bg-primary text-primary-foreground',
         )}
       >
         <Icon className="size-6" />
       </span>
       <div className="space-y-1">
-        <Heading className="text-base font-semibold">{title}</Heading>
+        <Heading className="font-display text-xl leading-[26px] font-extrabold">
+          {title}
+        </Heading>
         {text && (
           <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
             {text}
