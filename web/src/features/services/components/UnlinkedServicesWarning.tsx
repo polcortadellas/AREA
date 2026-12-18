@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { cn } from '@/shared/lib/utils';
+import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 
 /**
@@ -31,60 +32,50 @@ export function UnlinkedServicesWarning({
   );
   const count = services.length;
 
+  const link = (
+    <Link
+      to="/services"
+      className="inline-flex min-h-8 shrink-0 items-center gap-1 px-2 font-semibold text-warning underline-offset-4 hover:underline"
+    >
+      {t('services.unlinkedWarning.link')}
+      <ChevronRight aria-hidden="true" className="size-3.5" />
+    </Link>
+  );
+
   if (variant === 'compact') {
     return (
-      <div
-        role="status"
+      <Alert
+        tone="warning"
+        size="sm"
+        icon={TriangleAlert}
         data-testid="unlinked-services-warning"
-        className={cn(
-          'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning',
-          className,
-        )}
+        action={link}
+        className={cn('py-1.5 pr-1.5', className)}
       >
-        <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-        <p className="min-w-0 flex-1 text-foreground">
-          <Trans
-            i18nKey="services.unlinkedWarning.compact"
-            count={count}
-            values={{ services: names }}
-            components={[<strong key="names" className="font-semibold" />]}
-          />
-        </p>
-        <Link
-          to="/services"
-          className="inline-flex shrink-0 items-center gap-0.5 font-medium text-warning underline-offset-4 hover:underline"
-        >
-          {t('services.unlinkedWarning.link')}
-          <ChevronRight aria-hidden="true" className="size-3.5" />
-        </Link>
-      </div>
+        <Trans
+          i18nKey="services.unlinkedWarning.compact"
+          count={count}
+          values={{ services: names }}
+          components={[<strong key="names" className="font-semibold" />]}
+        />
+      </Alert>
     );
   }
 
   return (
-    <div
-      role="status"
+    <Alert
+      tone="warning"
+      icon={TriangleAlert}
       data-testid="unlinked-services-warning"
-      className={cn(
-        'flex flex-wrap items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-soft p-4',
-        className,
-      )}
+      title={t('services.unlinkedWarning.title', { count, services: names })}
+      action={
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/services">{t('services.unlinkedWarning.link')}</Link>
+        </Button>
+      }
+      className={className}
     >
-      <TriangleAlert
-        aria-hidden="true"
-        className="mt-0.5 size-5 shrink-0 text-warning"
-      />
-      <div className="min-w-0 flex-1 space-y-0.5 text-sm">
-        <p className="font-semibold text-foreground">
-          {t('services.unlinkedWarning.title', { count, services: names })}
-        </p>
-        <p className="text-muted-foreground">
-          {t('services.unlinkedWarning.text', { count })}
-        </p>
-      </div>
-      <Button variant="outline" size="sm" asChild className="shrink-0">
-        <Link to="/services">{t('services.unlinkedWarning.link')}</Link>
-      </Button>
-    </div>
+      {t('services.unlinkedWarning.text', { count })}
+    </Alert>
   );
 }
