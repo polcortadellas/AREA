@@ -95,7 +95,7 @@ You need:
 3. Create a workflow:
    - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
    - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
-   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to any address, subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
+   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to the address you signed up with (the only one AREA sends to, see [ARCHITECTURE §4](docs/ARCHITECTURE.md#4-nodes-and-connectors)), subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
    - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
 4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
 5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.
