@@ -277,6 +277,8 @@ func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out 
 	// shortcut: no idempotency yet, F-05 replays and providers that accept a key reuse this one.
 	// A reaction is written RUNNING first and finished by the second call, which keeps started_at.
 	// PENDING is a reaction waiting for its next attempt at next_retry_at.
+	// Each resume walks the tree again and records the trigger and conditions once more:
+	// a step that succeeds again with the same output keeps the time it first finished.
 	if _, err := e.pool.Exec(ctx, `
 		INSERT INTO run_steps (run_id, node_id, status, attempt, idempotency_key, output, error, next_retry_at, started_at, finished_at)
 		VALUES ($1, $2, $3::text, $7, $6, $4, $5, $8,
@@ -284,7 +286,11 @@ func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out 
 		        CASE WHEN $3::text IN ('RUNNING', 'SKIPPED', 'PENDING') THEN NULL ELSE now() END)
 		ON CONFLICT (run_id, node_id) DO UPDATE
 		SET status = EXCLUDED.status, attempt = EXCLUDED.attempt, output = EXCLUDED.output,
-		    error = EXCLUDED.error, next_retry_at = EXCLUDED.next_retry_at, finished_at = EXCLUDED.finished_at`,
+		    error = EXCLUDED.error, next_retry_at = EXCLUDED.next_retry_at,
+		    finished_at = CASE
+		        WHEN run_steps.status = 'SUCCEEDED' AND EXCLUDED.status = 'SUCCEEDED'
+		         AND run_steps.output IS NOT DISTINCT FROM EXCLUDED.output
+		        THEN run_steps.finished_at ELSE EXCLUDED.finished_at END`,
 		r.id, r.rowIDs[nodeID], status, output, errText, r.id.String()+":"+r.rowIDs[nodeID], attempt, r.nextRetry); err != nil {
 		return fmt.Errorf("record step %s: %w", nodeID, err)
 	}
