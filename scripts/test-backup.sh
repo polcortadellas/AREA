@@ -141,14 +141,17 @@ for bad in "$tmp/damaged.dump" "$tmp/missing.dump"; do
 done
 [ "$(fingerprint)" = "$expected" ] || fail "a refused restore changed the data"
 
-step "Destroyed tables come back"
-sql "DROP TABLE users, workflows CASCADE" 2>/dev/null
-sleep 1 # a dump that was already running ends
-files=$(ls "$BACKUP_DIR")
-sleep 8
-[ "$(ls "$BACKUP_DIR")" = "$files" ] || fail "the destroyed database was backed up"
-./restore.sh "$tmp/good.dump"
-[ "$(fingerprint)" = "$expected" ] || fail "the restored data is different"
+# One at a time: each missing table alone must stop the backups
+for table in users user_services workflows nodes edges; do
+  step "A destroyed $table table stops the backups and comes back"
+  sql "DROP TABLE $table CASCADE" 2>/dev/null
+  sleep 1 # a dump that was already running ends
+  files=$(ls "$BACKUP_DIR")
+  sleep 8
+  [ "$(ls "$BACKUP_DIR")" = "$files" ] || fail "the database was backed up without $table"
+  ./restore.sh "$tmp/good.dump"
+  [ "$(fingerprint)" = "$expected" ] || fail "the restored data is different"
+done
 check_product
 
 step "A deleted volume comes back"

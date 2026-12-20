@@ -5,6 +5,8 @@ set -eu
 
 dir=/backups
 retry=10
+# What users cannot recreate by themselves. No backup is taken while one of these is missing.
+tables='users user_services workflows nodes edges'
 
 die() {
   echo "backup: $*" >&2
@@ -36,10 +38,11 @@ backups() {
 }
 
 backup() {
-  # A destroyed database must not be dumped: the empty files would push out the good ones.
-  exists=$(psql -XAtc "SELECT to_regclass('public.users') IS NOT NULL") || return 1
-  if [ "$exists" != t ]; then
-    echo "backup: skipped, the database has no users table" >&2
+  # A destroyed database must not be dumped: the bad files would push out the good ones.
+  missing=$(psql -XAtc "SELECT string_agg(t, ', ') FROM unnest(string_to_array('$tables', ' ')) t
+    WHERE to_regclass('public.' || t) IS NULL") || return 1
+  if [ -n "$missing" ]; then
+    echo "backup: skipped, missing tables: $missing" >&2
     return 1
   fi
   file=$dir/area-$(date -u -d "@$1" +%Y%m%dT%H%M%SZ).dump

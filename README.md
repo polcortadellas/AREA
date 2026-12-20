@@ -99,9 +99,9 @@ Good to know:
 - The backups hold personal data (e-mail addresses, password hashes, workflow settings), so only the owner of the folder can read them, and Git ignores them.
 - They are on the same disk as the stack. To survive a disk failure, point `BACKUP_DIR` to another disk.
 - A restore takes the triggers back to where they were at the backup, so events since then can run their workflows a second time.
-- After the tables are destroyed, the service stops making backups, so empty files do not push out the good ones. If the whole volume is deleted, the api creates empty tables and the backups go on: restore before the good ones reach the retention limit.
+- If a table with user data (`users`, `user_services`, `workflows`, `nodes` or `edges`) is missing, the service stops making backups, so incomplete files do not push out the good ones. If the whole volume is deleted, the api creates empty tables and the backups go on: restore before the good ones reach the retention limit.
 
-`make test-backup` checks all this in a separate Compose project, as CI does: it destroys the tables and then the volume, and compares the data after each restore.
+`make test-backup` checks all this in a separate Compose project, as CI does: it destroys each of these tables in turn and then the volume, and compares the data after each restore.
 
 ## MVP demo: a bug report reaches Discord and e-mail
 
