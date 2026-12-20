@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -94,8 +95,14 @@ func TestOneLeaderAndTakeover(t *testing.T) {
 	}
 
 	a.resign() // same as the leader dying: its session closes
-	if !b.tryLead(ctx) {
-		t.Fatal("b should take over once a is gone")
+	// PostgreSQL releases the lock shortly after the client disconnects, so b
+	// retries as Run does.
+	deadline := time.Now().Add(5 * time.Second)
+	for !b.tryLead(ctx) {
+		if time.Now().After(deadline) {
+			t.Fatal("b should take over once a is gone")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	if a.tryLead(ctx) {
 		t.Fatal("a must not lead again while b holds the lock")
