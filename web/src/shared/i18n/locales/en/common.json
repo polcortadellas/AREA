@@ -9,10 +9,15 @@
     "skipToContent": "Skip to main content",
     "mainNav": "Main",
     "loading": "Loading…",
-    "downloadApk": "Download the Android app (APK)"
+    "downloadApk": "Download the Android app (APK)",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme",
+    "accountMenu": "Account menu for {{email}}",
+    "tagline": "AREA · Action → REAction",
+    "home": "AREA, go to your workflows"
   },
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Workflows",
     "builder": "New workflow",
     "login": "Log in",
     "register": "Sign up",
@@ -22,15 +27,16 @@
   },
   "dashboard": {
     "title": "Your workflows",
-    "subtitle": "Monitor, pause, delete, and inspect step-by-step execution history for your automations.",
+    "subtitle": "Automations that run when something happens in your connected services.",
     "newWorkflow": "Create workflow",
     "refresh": "Refresh",
     "loading": "Loading workflows…",
     "stats": {
       "summary": "Workflow summary",
-      "total": "Total",
+      "total": "All",
       "active": "Active",
-      "paused": "Paused"
+      "paused": "Paused",
+      "filtering": "Filtering"
     },
     "filters": {
       "label": "Filter workflows",
@@ -39,7 +45,8 @@
       "all": "All",
       "active": "Active",
       "paused": "Paused",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "clearSearch": "Clear search"
     },
     "status": {
       "active": "Active",
@@ -64,19 +71,22 @@
       "deleteConfirmTitle": "Delete “{{name}}”?",
       "deleteConfirmDescription": "This permanently deletes the workflow and all of its execution history.",
       "deleteConfirm": "Delete workflow",
-      "deleteCancel": "Cancel"
+      "deleteCancel": "Cancel",
+      "pollingPaused": "Polling paused",
+      "resumeToRun": "Resume to run"
     },
     "empty": {
       "title": "No workflows yet",
-      "description": "Create your first workflow to start automating triggers and reactions.",
-      "filteredTitle": "No matching workflows",
-      "filteredDescription": "Try a different search term or status filter."
+      "description": "Connect a trigger to one or more reactions and AREA runs it for you.",
+      "filteredTitle": "No workflows match your filters",
+      "filteredDescription": "Try another name or show all statuses."
     },
     "feedback": {
       "paused": "“{{name}}” paused. Future runs are stopped.",
       "resumed": "“{{name}}” resumed. Future runs are enabled.",
       "deleted": "“{{name}}” deleted.",
-      "triggered": "Run queued for “{{name}}”."
+      "triggered": "Run queued for “{{name}}”.",
+      "dismiss": "Dismiss message"
     },
     "errors": {
       "loadFailed": "Could not load your workflows.",
@@ -85,7 +95,8 @@
       "unauthorized": "Your session expired. Log in again.",
       "network": "Cannot reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again.",
-      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore."
+      "notReplayable": "This run can no longer be replayed: it is not dead or failed anymore.",
+      "loadFailedHint": "Check your connection or the server, then try again."
     },
     "history": {
       "backToDashboard": "Back to dashboard",
@@ -123,7 +134,6 @@
       "output": "Output",
       "noOutput": "No output recorded.",
       "stepError": "Step error",
-      "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
       "runStatus": {
         "PENDING": "Pending",
         "RUNNING": "Running",
@@ -142,6 +152,21 @@
         "trigger": "Trigger",
         "condition": "Condition",
         "reaction": "Reaction"
+      },
+      "pausedNotice": "Paused. Polling is stopped, but you can still inspect past runs.",
+      "copyRunId": "Copy run ID",
+      "copied": "Copied",
+      "deadTitle": "Dead-lettered: retries exhausted",
+      "deadTitleAttempt": "Dead-lettered: retries exhausted (attempt {{count}})",
+      "deadResume": "Replay resumes from {{step}}. Steps that already succeeded won’t run again.",
+      "replayFailedSteps": "Replay failed steps",
+      "routedTrue": "Routed to the True branch",
+      "routedFalse": "Routed to the False branch",
+      "skippedBranch": "Skipped: branch not taken",
+      "skippedFailed": "Skipped: an earlier step failed",
+      "branch": {
+        "true": "True branch",
+        "false": "False branch"
       }
     },
     "dead": {
@@ -159,7 +184,14 @@
       "replayPending": "Replay started. Waiting for the result…",
       "replaySucceeded": "Replay succeeded: the run finished.",
       "replayFailedAgain": "The replay failed again. Check the step error below."
-    }
+    },
+    "dlq": {
+      "text_one": "{{count}} failed run is waiting for you to replay it.",
+      "text_other": "{{count}} failed runs are waiting for you to replay them.",
+      "link": "Review runs"
+    },
+    "countSticker_one": "{{count}} workflow · {{active}} running",
+    "countSticker_other": "{{count}} workflows · {{active}} running"
   },
   "builder": {
     "title": "Create workflow",
@@ -170,14 +202,14 @@
     "emptyCatalogue": "No trigger actions or reactions are available in /about.json.",
     "nameLabel": "Workflow name",
     "namePlaceholder": "e.g. Notify Discord on new GitHub issue",
-    "enabledLabel": "Enable workflow immediately",
+    "enabledLabel": "Enabled",
     "oauth2Badge": "OAuth2 required",
     "requiredField": "Required",
     "optionalField": "Optional",
     "nodeIdLabel": "Node ID: {{id}}",
     "serviceLabel": "Service",
     "trigger": {
-      "heading": "1. Trigger (Action)",
+      "heading": "1 · Trigger",
       "description": "Select the external event that starts this workflow.",
       "actionLabel": "Action"
     },
@@ -188,10 +220,10 @@
       "add": "Add condition (If / Else)",
       "addInBranch": "Add condition to {{branch}}",
       "remove": "Remove condition",
-      "leftLabel": "Left operand",
+      "leftLabel": "Value to check",
       "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
-      "opLabel": "Operator",
-      "rightLabel": "Right operand",
+      "opLabel": "Rule",
+      "rightLabel": "Compare with",
       "rightDescription": "Value to compare against.",
       "operators": {
         "equal": "Equals (equal)",
@@ -207,7 +239,7 @@
       "falseBranch": "False branch",
       "falseBranchDescription": "Runs when the condition evaluates to false.",
       "addBranchReaction": "Add reaction to {{branch}}",
-      "emptyBranch": "No reactions in this branch yet."
+      "emptyBranch": "No reactions yet — add at least one."
     },
     "reactions": {
       "heading": "Reactions",
@@ -229,13 +261,13 @@
       "availableHeading": "Available upstream outputs"
     },
     "keyMap": {
-      "insertLabel": "Insert output key into {{field}}",
-      "placeholder": "Insert {{ node.key }}…"
+      "insertLabel": "Insert variable into {{field}}",
+      "insert": "Insert variable"
     },
     "actions": {
       "save": "Save workflow",
       "saving": "Saving…",
-      "saved": "Workflow validated and saved."
+      "saved": "Saved"
     },
     "errors": {
       "nameRequired": "Enter a workflow name.",
@@ -244,8 +276,29 @@
       "badRequest": "The workflow payload was rejected by the server.",
       "unauthorized": "You must be signed in to save a workflow.",
       "network": "Cannot reach the server.",
-      "unknown": "Could not save the workflow. Please try again."
-    }
+      "unknown": "Could not save the workflow. Please try again.",
+      "summary_one": "This workflow can’t be saved yet: {{count}} problem.",
+      "summary_other": "This workflow can’t be saved yet: {{count}} problems.",
+      "showStep": "Show step"
+    },
+    "step": {
+      "problems_one": "{{count}} problem",
+      "problems_other": "{{count}} problems"
+    },
+    "picker": {
+      "title": "Insert variable",
+      "filterLabel": "Filter variables",
+      "filterPlaceholder": "Filter variables…",
+      "listLabel": "Upstream outputs",
+      "footer": "Only steps that run before this one are listed.",
+      "empty": "No variable matches “{{query}}”.",
+      "none": "No earlier step declares an output yet."
+    },
+    "header": {
+      "back": "Back",
+      "unsaved": "Unsaved changes"
+    },
+    "stepsHeading": "Steps"
   },
   "auth": {
     "email": "Email",
@@ -328,11 +381,25 @@
       "unknown": "Something went wrong. Try again."
     },
     "unlinkedWarning": {
-      "message_one": "This workflow uses {{services}}, which is not linked to your account yet. It will not run until you link it.",
-      "message_other": "This workflow uses {{services}}, which are not linked to your account yet. It will not run until you link them.",
+      "compact_one": "<0>{{services}}</0> isn’t linked. This workflow won’t run until it is.",
+      "compact_other": "<0>{{services}}</0> aren’t linked. This workflow won’t run until they are.",
+      "title_one": "This workflow uses {{services}}, which isn’t linked to your account yet.",
+      "title_other": "This workflow uses {{services}}, which aren’t linked to your account yet.",
+      "text_one": "It won’t run until you link it.",
+      "text_other": "It won’t run until you link them.",
       "conjunction": "and",
       "link": "Link services"
-    }
+    },
+    "accountsHeading": "Accounts to link",
+    "linkedCount": "{{linked}} of {{total}} linked",
+    "linkedBadge": "Linked",
+    "permissions": "Permissions",
+    "notLinkedHint": "Workflows that use {{service}} won’t run until you link it. You’ll confirm on {{service}}’s own page.",
+    "unlinkConfirm": "Unlink {{service}}? Workflows that use it stop running until you link it again.",
+    "keepLinked": "Keep linked",
+    "builtInHeading": "No account needed",
+    "builtInText": "Ready to use in any workflow.",
+    "dismiss": "Dismiss message"
   },
   "notFound": {
     "title": "Page not found",
@@ -350,5 +417,24 @@
     "minLength": "Too short",
     "passwordLength": "Use 8 to 128 characters",
     "passwordMismatch": "Passwords do not match"
+  },
+  "ui": {
+    "codeBlock": {
+      "fieldCount_one": "{{count}} field",
+      "fieldCount_other": "{{count}} fields",
+      "empty": "empty",
+      "copy": "Copy",
+      "copyLabel": "Copy {{title}}",
+      "copied": "Copied",
+      "copyFailed": "Could not copy"
+    },
+    "confirmDelete": {
+      "dialogTitle": "Delete “{{name}}”?",
+      "dialogText": "This permanently deletes the workflow and all of its execution history. This can’t be undone.",
+      "inlineText": "Delete “{{name}}” and all its execution history? This can’t be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete workflow",
+      "deleting": "Deleting…"
+    }
   }
 }

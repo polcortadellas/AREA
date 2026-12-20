@@ -130,7 +130,7 @@ describe('WorkflowList', () => {
     await render(<App />);
 
     expect(
-      await screen.findByRole('header', { name: 'Flujos de trabajo' }),
+      await screen.findByRole('heading', { name: 'Flujos de trabajo' }),
     ).toBeOnTheScreen();
     expect(
       await screen.findByLabelText('Echo every count, Activo'),
@@ -288,15 +288,17 @@ describe('WorkflowList', () => {
 
     await render(<App />);
 
-    const toggle = await screen.findByTestId('workflow-toggle-wf-1');
-    expect(toggle.props.value).toBe(true);
+    const toggle = await screen.findByRole('switch', {
+      name: 'Active state for Echo every count',
+    });
+    expect(toggle).toBeChecked();
 
-    await fireEvent(toggle, 'valueChange', false);
+    await fireEvent.press(toggle);
 
     expect(
       await screen.findByText('“Echo every count” paused.'),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+    expect(screen.getByTestId('workflow-toggle-wf-1')).not.toBeChecked();
     expect(globalThis.fetch).toHaveBeenCalledWith(
       `${SERVER_URL}/workflows/wf-1`,
       expect.objectContaining({
@@ -307,18 +309,14 @@ describe('WorkflowList', () => {
 
     // Failed PATCH rolls back to the previous enabled state and shows an alert.
     failPatch = true;
-    await fireEvent(
-      screen.getByTestId('workflow-toggle-wf-1'),
-      'valueChange',
-      true,
-    );
+    await fireEvent.press(screen.getByTestId('workflow-toggle-wf-1'));
 
     expect(
       await screen.findByRole('alert', {
         name: 'Could not update “Echo every count”.',
       }),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('workflow-toggle-wf-1').props.value).toBe(false);
+    expect(screen.getByTestId('workflow-toggle-wf-1')).not.toBeChecked();
   });
 
   it('filters workflows by All, Active, and Paused', async () => {
@@ -412,5 +410,83 @@ describe('WorkflowList', () => {
         'Uses github, which is not linked yet. Link it from the web app so it can run.',
       ),
     ).toBeOnTheScreen();
+
+    // The strip at the bottom of the card opens the Services tab.
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'View services' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Services' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('searches workflows by name and clears the search', async () => {
+    mockApi(jsonResponse(200, workflows));
+
+    await render(<App />);
+
+    const search = await screen.findByLabelText('Search workflows by name');
+    await fireEvent.changeText(search, 'night');
+    expect(screen.getByLabelText('Nightly digest, Paused')).toBeOnTheScreen();
+    expect(
+      screen.queryByLabelText('Echo every count, Active'),
+    ).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByLabelText('Echo every count, Active')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nightly digest, Paused')).toBeOnTheScreen();
+  });
+
+  it('marks the selected filter chip as checked', async () => {
+    mockApi(jsonResponse(200, workflows));
+
+    await render(<App />);
+
+    const all = await screen.findByRole('radio', { name: 'All (2)' });
+    expect(all).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Paused (1)' }));
+    expect(screen.getByRole('radio', { name: 'Paused (1)' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'All (2)' })).not.toBeChecked();
+  });
+});
+
+describe('Bottom tabs', () => {
+  it('switches between Workflows, Services and Settings', async () => {
+    mockApi(jsonResponse(200, workflows));
+
+    await render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Workflows' }),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('tab-services'));
+    expect(
+      await screen.findByRole('heading', { name: 'Services' }),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('tab-settings'));
+    expect(
+      await screen.findByRole('heading', { name: 'Settings' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('tab-workflows'));
+    expect(
+      await screen.findByLabelText('Echo every count, Active'),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens Settings from the connection row', async () => {
+    mockApi(jsonResponse(200, workflows));
+
+    await render(<App />);
+
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: `Connected, ${SERVER_URL}`,
+      }),
+    );
+    expect(await screen.findByLabelText('Server address')).toBeOnTheScreen();
   });
 });

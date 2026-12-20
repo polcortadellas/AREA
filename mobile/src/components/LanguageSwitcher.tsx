@@ -2,7 +2,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { setLanguage, supportedLanguages, type Language } from '../i18n';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../theme/theme';
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
@@ -31,19 +37,26 @@ export function LanguageSwitcher() {
             accessibilityLanguage={lng}
             style={[
               styles.option,
-              { borderColor: selected ? colors.primary : colors.border },
+              selected && styles.optionSelected,
+              { borderColor: selected ? colors.inkStrong : colors.border },
             ]}
           >
             <View
               importantForAccessibility="no"
               style={[
                 styles.radio,
-                { borderColor: selected ? colors.primary : colors.border },
+                { borderColor: selected ? colors.inkStrong : colors.border },
               ]}
             >
               {selected ? (
                 <View
-                  style={[styles.dot, { backgroundColor: colors.primary }]}
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: colors.primary,
+                      borderColor: colors.primaryEdge,
+                    },
+                  ]}
                 />
               ) : null}
             </View>
@@ -74,6 +87,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  label: { fontSize: fontSize.body },
+  optionSelected: { borderWidth: 2 },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
+  label: { fontSize: fontSize.body, fontFamily: fontFamily.regular },
 });

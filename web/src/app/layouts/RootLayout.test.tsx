@@ -53,6 +53,39 @@ describe('RootLayout', () => {
     ).toHaveAttribute('href', '/AREA.apk');
   });
 
+  it('toggles the dark theme and remembers it', async () => {
+    const { user } = renderRoute('/');
+    await screen.findByRole('heading', { name: 'Your workflows' });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to dark theme' }),
+    );
+    expect(document.documentElement).toHaveClass('dark');
+    expect(window.localStorage.getItem('area.theme')).toBe('dark');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to light theme' }),
+    );
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+
+  it('marks the current page in the nav and closes the account menu on Esc', async () => {
+    const { user } = renderRoute('/');
+    await screen.findByRole('heading', { name: 'Your workflows' });
+
+    expect(screen.getByRole('link', { name: 'Workflows' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    const account = screen.getByRole('button', { name: /^Account menu for / });
+    await user.click(account);
+    expect(account).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = renderRoute('/');
     await screen.findByRole('heading', { name: 'Your workflows' });

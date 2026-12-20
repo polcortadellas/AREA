@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../theme/theme';
 
 export type BadgeTone = 'success' | 'danger' | 'warning' | 'info' | 'muted';
 
@@ -12,16 +12,17 @@ type BadgeProps = {
 
 export function Badge({ label, tone = 'muted', testID }: BadgeProps) {
   const { colors } = useTheme();
+  // Solid fills with onStatus text, like the status badges.
   const palette =
     tone === 'success'
-      ? { fg: colors.success, bg: colors.successSoft }
+      ? { fg: colors.onStatus, bg: colors.success }
       : tone === 'danger'
-        ? { fg: colors.danger, bg: colors.dangerSoft }
+        ? { fg: colors.onStatus, bg: colors.danger }
         : tone === 'warning'
-          ? { fg: colors.warning, bg: colors.warningSoft }
+          ? { fg: colors.onStatus, bg: colors.warning }
           : tone === 'info'
-            ? { fg: colors.primary, bg: colors.primarySoft }
-            : { fg: colors.textMuted, bg: colors.surfaceMuted };
+            ? { fg: colors.onStatus, bg: colors.info }
+            : { fg: colors.text, bg: colors.surfaceMuted };
 
   return (
     <View
@@ -41,5 +42,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
   },
-  text: { fontSize: fontSize.small, fontWeight: '600' },
+  text: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
 });

@@ -21,12 +21,15 @@ describe('GoogleCallbackPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Your workflows' }),
     ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(mockUser.email) }),
+    );
     expect(
-      await screen.findByText(`Signed in as ${mockUser.email}`),
+      screen.getByText(`Signed in as ${mockUser.email}`),
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Log in' }),
