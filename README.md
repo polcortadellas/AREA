@@ -57,6 +57,13 @@ docker compose up --build # add -d to run it in the background
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
 
+### Google and Spotify only work for listed accounts
+
+Both apps are in testing mode, so only the accounts listed in them can link the service. Google keeps the app in testing mode because `gmail.readonly` is a restricted scope, and publishing it needs Google's security review. Before the defense, add the evaluators' accounts:
+
+- Google: Google Cloud console > Google Auth Platform > Audience > Test users > Add users (up to 100).
+- Spotify: developer.spotify.com/dashboard > the app > User Management (up to 5).
+
 ## Usage
 
 | What | Where |
