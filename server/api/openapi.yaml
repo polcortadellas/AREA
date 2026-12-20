@@ -60,13 +60,16 @@ paths:
       summary: Check every dependency a run needs
       description: |
         Checks PostgreSQL, Redis, the workers (a consumer of the run stream
-        read in the last 10 s) and the scheduler (its advisory lock is held),
-        in parallel, within 800 ms. A check whose dependency is down is
-        `skipped`, so the answer names the dependency that failed.
+        read in the last 10 s), the scheduler (its advisory lock is held) and
+        the Google sign-in provider (its JWKS answers), in parallel, within
+        800 ms. A check whose dependency is down is `skipped`, so the answer
+        names the dependency that failed. Google being down only makes the
+        status `degraded` (still 200), since local login and runs keep working.
+        `oidc` is `not_configured` when Google sign-in is not set up.
       security: []
       responses:
         "200":
-          description: Every check passed.
+          description: Every check passed, or only `oidc` failed (`degraded`).
           content:
             application/json:
               schema:
@@ -800,22 +803,23 @@ components:
       properties:
         status:
           type: string
-          enum: [ok, unavailable]
+          enum: [ok, degraded, unavailable]
         checks:
           type: object
-          required: [postgres, redis, workers, scheduler]
+          required: [postgres, redis, workers, scheduler, oidc]
           properties:
             postgres: { $ref: "#/components/schemas/HealthState" }
             redis: { $ref: "#/components/schemas/HealthState" }
             workers: { $ref: "#/components/schemas/HealthState" }
             scheduler: { $ref: "#/components/schemas/HealthState" }
+            oidc: { $ref: "#/components/schemas/HealthState" }
       example:
         status: unavailable
-        checks: { postgres: ok, redis: down, workers: skipped, scheduler: ok }
+        checks: { postgres: ok, redis: down, workers: skipped, scheduler: ok, oidc: ok }
 
     HealthState:
       type: string
-      enum: [ok, down, skipped, timeout]
+      enum: [ok, down, skipped, timeout, not_configured]
 
     Error:
       type: object
