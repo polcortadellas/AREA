@@ -42,7 +42,7 @@ The decision from v1 holds: a modular monolith with the run table as an outbox a
                                      +---------------------------------------------------------------+
 ```
 
-One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
+One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `backup`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
 
 ## 2. Server modules
 
@@ -102,7 +102,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
 - Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
 
-Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`) and Google (`openid`, `email`, offline access).
+Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`), Google (`openid`, `email`, offline access) and Spotify (`user-library-read`, `playlist-modify-public`, `playlist-modify-private`).
 
 ### 3.4 The engine
 
@@ -142,15 +142,17 @@ A condition can come after reactions, and a branch can hold another condition, s
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
-| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment` |
+| `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
+| `spotify` | yes | `new_saved_track` (a song added to Liked Songs) | `add_to_playlist` |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
 
 Outbound calls are guarded:
 
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
-- **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token.
-- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
+- **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token. `create_issue` refuses the repository a `new_issue` trigger of the same workflow watches, otherwise each issue it opens would start the workflow again. This is checked on save (422 on that step), including `{{ trigger.repo }}`, and again before each run once references are resolved (the step fails and nothing is created). Reactions opt in through `node.LoopChecker`.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. `to` must also be the workflow owner's verified e-mail (F-22), checked at save time (HTTP 422) and again before each send, where a refusal fails the step without sending. Otherwise anyone could use the server's SMTP account to send spam once it is a real mail server. We chose this over a per-user hourly limit because a limit still lets each account send some spam, and the owner-only rule needs no counter.
+- **Spotify:** the Spotify app only works while its owner has an active Premium subscription (Spotify answers 403 to every call otherwise, shown as an error that says so), so the team app must belong to a Premium account. Playlist and song accept an ID, a `spotify:` URI or an `open.spotify.com` link, and are reduced to the 22-character ID before going into the URL. While the Spotify app is in Development Mode, only accounts listed in the dashboard can use it: Spotify answers 403 "not registered" for the others, shown as an error that says so. To add one (evaluators included, before the defense): developer.spotify.com/dashboard > the app > User Management > add the name and the e-mail of their Spotify account (at most 5 accounts per app). Spotify also refuses `localhost` in redirect URIs, so a local setup uses `http://127.0.0.1:8080` (see `.env.example`).
 
 ## 5. Sessions and the clients
 
@@ -190,6 +192,8 @@ Two more guards are not unique keys:
 - The index `(status, created_at)` keeps the recovery sweep's query cheap.
 
 Every row hangs from `users` with `ON DELETE CASCADE`, so deleting an account or a workflow removes its runs and steps.
+
+**Backups.** The `backup` container ([`scripts/backup.sh`](../scripts/backup.sh)) runs `pg_dump` every `BACKUP_INTERVAL` into a folder of the host and keeps the newest `BACKUP_RETENTION` files. `./restore.sh <file>` replaces the database with one of them ([README](../README.md#backup-and-restore)). The worst-case data loss is one interval. Redis is not backed up: it only carries run IDs, and after a restore the sweep publishes the `PENDING` runs again. The container does not receive the server's keys, so a backup never contains them.
 
 ## 7. Timeouts
 

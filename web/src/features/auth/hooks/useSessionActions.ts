@@ -10,12 +10,12 @@ import { currentUserQueryOptions } from './useCurrentUser';
 const isCurrentUser = (query: Query) =>
   query.queryKey[0] === getGetMeQueryKey()[0];
 
-/** Call after the server set the session cookie (login, email confirmation). */
+/** Call after the server set the session cookie (login, email confirmation, OIDC). */
 export function useStartSession() {
   const queryClient = useQueryClient();
   return useCallback(async () => {
     await queryClient.resetQueries();
-    await queryClient.fetchQuery(currentUserQueryOptions());
+    return queryClient.fetchQuery(currentUserQueryOptions());
   }, [queryClient]);
 }
 

@@ -5,6 +5,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
 	"github.com/polcortadellas/AREA/server/internal/connectors/email"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
+	"github.com/polcortadellas/AREA/server/internal/connectors/spotify"
 	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
 	"github.com/polcortadellas/AREA/server/internal/mail"
 	"github.com/polcortadellas/AREA/server/internal/node"
@@ -29,6 +30,11 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterTrigger(github.PRMerged{})
 	r.RegisterTrigger(github.CIFailed{})
 	r.RegisterReaction(github.CreateComment{})
+	r.RegisterReaction(github.CreateIssue{})
+
+	r.RegisterService(spotify.Service)
+	r.RegisterTrigger(spotify.NewSavedTrack{})
+	r.RegisterReaction(spotify.AddToPlaylist{})
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})

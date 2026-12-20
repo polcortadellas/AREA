@@ -82,6 +82,28 @@ func TestCreateWorkflowReturnsProblemsPerNode(t *testing.T) {
 	}
 }
 
+// F-07e: new issue in o/r -> create issue in o/r would start itself forever.
+func TestCreateWorkflowRejectsIssueLoop(t *testing.T) {
+	h := api.CreateWorkflow(nil, registry())
+	body := `{"name":"loop","nodes":[{"id":"t","kind":"trigger","type":"github.new_issue","config":{"repo":"o/r"}},
+		{"id":"copy","kind":"reaction","type":"github.create_issue","config":{"repo":"o/r","title":"{{ t.title }}"}}],
+		"edges":[{"from":"t","to":"copy"}]}`
+	rec := httptest.NewRecorder()
+	h(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/workflows", strings.NewReader(body)))
+
+	var got struct {
+		Problems []struct {
+			Node    string `json:"node"`
+			Message string `json:"message"`
+		} `json:"problems"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &got)
+	if rec.Code != http.StatusUnprocessableEntity || len(got.Problems) != 1 || got.Problems[0].Node != "copy" ||
+		!strings.Contains(got.Problems[0].Message, "the new_issue trigger watches") {
+		t.Fatalf("got %d %s, want 422 with the loop problem on node copy", rec.Code, rec.Body)
+	}
+}
+
 // start -> cond (count > 3) ? true: big : false: small
 const branched = `{"name":"Demo","nodes":[
 	{"id":"start","kind":"trigger","type":"dummy.counter","config":{}},
@@ -282,6 +304,34 @@ func TestInvalidWorkflowIsNotSaved(t *testing.T) {
 	var got workflowBody
 	if c.do(http.MethodGet, "/workflows/"+wf.ID, "", &got); len(got.Edges) != 3 {
 		t.Fatalf("edges %+v, want the 3 saved before the rejected replace", got.Edges)
+	}
+}
+
+func TestEmailIsSavedOnlyToTheOwnersAddress(t *testing.T) {
+	pool := triggerPool(t)
+	address := uuid.NewString() + "@example.com"
+	var user uuid.UUID
+	if err := pool.QueryRow(t.Context(),
+		`INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id`, address,
+	).Scan(&user); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(t, pool, user)
+	sendTo := func(to string) string {
+		return `{"name":"Mail","nodes":[{"id":"start","kind":"trigger","type":"dummy.counter","config":{}},
+			{"id":"mail","kind":"reaction","type":"email.send","config":{"to":"` + to + `","subject":"Hi","body":"{{ start.count }}"}}],
+			"edges":[{"from":"start","to":"mail"}]}`
+	}
+
+	if code := c.do(http.MethodPost, "/workflows", sendTo("eve@example.com"), nil); code != http.StatusUnprocessableEntity {
+		t.Fatalf("create to another address: %d, want 422", code)
+	}
+	var wf workflowBody
+	if code := c.do(http.MethodPost, "/workflows", sendTo(address), &wf); code != http.StatusCreated {
+		t.Fatalf("create to the owner: %d, want 201", code)
+	}
+	if code := c.do(http.MethodPut, "/workflows/"+wf.ID, sendTo("eve@example.com"), nil); code != http.StatusUnprocessableEntity {
+		t.Fatalf("replace to another address: %d, want 422", code)
 	}
 }
 

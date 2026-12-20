@@ -22,6 +22,8 @@ x-server: &server
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+    SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
 
 services:
   # Server roles
@@ -73,6 +75,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Scheduled pg_dump into a host folder, restored with ./restore.sh
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    command: ["/backup.sh"]
+    entrypoint: ["sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-15m}
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-96}
+    volumes:
+      - ./scripts/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
 
   redis:
     image: redis:7.4-alpine
