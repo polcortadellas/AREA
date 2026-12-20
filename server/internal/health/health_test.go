@@ -79,11 +79,23 @@ func expect(t *testing.T, got body, want map[string]string) {
 
 func TestHealthyWithAFreshConsumerAndTheLock(t *testing.T) {
 	c := checker(t)
-	ctx := t.Context()
 
 	// Nothing reads the stream and nobody holds the lock yet.
 	expect(t, probe(t, c, 503), map[string]string{"postgres": "ok", "redis": "ok", "workers": "down", "scheduler": "down"})
 
+	workerAndScheduler(t, c)
+
+	got := probe(t, c, 200)
+	if got.Status != "ok" {
+		t.Errorf("status %q, want ok", got.Status)
+	}
+	expect(t, got, map[string]string{"oidc": "not_configured"})
+}
+
+// workerAndScheduler makes a consumer read the stream and holds the scheduler lock until the test ends.
+func workerAndScheduler(t *testing.T, c health.Checker) {
+	t.Helper()
+	ctx := t.Context()
 	if err := c.Redis.XGroupCreateMkStream(ctx, c.Stream, c.Group, "0").Err(); err != nil {
 		t.Fatal(err)
 	}
@@ -97,15 +109,42 @@ func TestHealthyWithAFreshConsumerAndTheLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Release()
 	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, c.LockKey); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, c.LockKey) }()
+	t.Cleanup(func() {
+		_, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, c.LockKey)
+		conn.Release()
+	})
+}
 
-	got := probe(t, c, 200)
-	if got.Status != "ok" {
-		t.Errorf("status %q, want ok", got.Status)
+func TestOIDCProvider(t *testing.T) {
+	for _, tc := range []struct {
+		name, state, status string
+		handler             http.HandlerFunc
+	}{
+		{"up", "ok", "ok", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"keys":[]}`)) }},
+		{"down", "down", "degraded", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) }},
+		{"slow", "timeout", "degraded", func(w http.ResponseWriter, r *http.Request) {
+			select {
+			case <-time.After(2 * time.Second):
+			case <-r.Context().Done():
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := checker(t)
+			workerAndScheduler(t, c)
+			provider := httptest.NewServer(tc.handler)
+			t.Cleanup(provider.Close)
+			c.OIDC = provider.URL + "/certs"
+
+			got := probe(t, c, 200)
+			expect(t, got, map[string]string{"oidc": tc.state, "postgres": "ok", "redis": "ok", "workers": "ok", "scheduler": "ok"})
+			if got.Status != tc.status {
+				t.Errorf("status %q, want %s", got.Status, tc.status)
+			}
+		})
 	}
 }
 

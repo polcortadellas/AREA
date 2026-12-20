@@ -4,8 +4,10 @@ import {
   NavigationContainer,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Plug, Settings, Workflow, type LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { LoginScreen, useAuth } from '../features/auth';
@@ -13,33 +15,113 @@ import { RunDetailScreen, WorkflowDetailScreen } from '../features/history';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
 import { ServicesScreen } from '../features/services';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
-import type { RootStackParamList } from './types';
+import { SettingsScreen } from '../features/settings';
+import { fontFamily, fontSize, spacing, useTheme } from '../theme/theme';
+import type { MainTabParamList, RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
-function HeaderSettingsButton({
-  label,
+const TAB_ICONS: Record<keyof MainTabParamList, LucideIcon> = {
+  Workflows: Workflow,
+  Services: Plug,
+  Settings: Settings,
+};
+
+/** Active tab: a lime pill (onPrimary icon) with a primaryEdge outline. */
+function TabIcon({
+  name,
+  focused,
   color,
-  onPress,
 }: {
-  label: string;
+  name: keyof MainTabParamList;
+  focused: boolean;
   color: string;
-  onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const Icon = TAB_ICONS[name];
   return (
-    <Pressable
-      testID="home-open-settings"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.headerButton,
-        pressed && styles.headerButtonPressed,
+    <View
+      style={[
+        styles.tabPill,
+        focused && {
+          backgroundColor: colors.primary,
+          borderColor: colors.primaryEdge,
+        },
       ]}
     >
-      <Text style={[styles.headerButtonText, { color }]}>{label}</Text>
-    </Pressable>
+      <Icon
+        size={22}
+        color={focused ? colors.onPrimary : color}
+        strokeWidth={focused ? 2.25 : 2}
+      />
+    </View>
+  );
+}
+
+function tabIconFor(name: keyof MainTabParamList) {
+  return function renderTabIcon({
+    focused,
+    color,
+  }: {
+    focused: boolean;
+    color: string;
+  }) {
+    return <TabIcon name={name} focused={focused} color={color} />;
+  };
+}
+
+function MainTabs() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerTitleStyle: {
+          fontFamily: fontFamily.display,
+          fontSize: fontSize.title,
+        },
+        headerStyle: {
+          height: 64 + insets.top,
+          backgroundColor: colors.background,
+          borderBottomWidth: 2,
+          borderBottomColor: colors.inkStrong,
+        },
+        headerShadowVisible: false,
+        // Lime is a fill only: the active label stays in text colour.
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: {
+          height: 64 + insets.bottom,
+          paddingTop: spacing.xs + 2,
+          borderTopColor: colors.cardBorder,
+        },
+        tabBarLabelStyle: {
+          fontFamily: fontFamily.medium,
+          fontSize: fontSize.caption,
+        },
+        tabBarButtonTestID: `tab-${route.name.toLowerCase()}`,
+        tabBarIcon: tabIconFor(route.name),
+      })}
+    >
+      <Tab.Screen
+        name="Workflows"
+        component={HomeScreen}
+        options={{ title: t('workflows.title') }}
+      />
+      <Tab.Screen
+        name="Services"
+        component={ServicesScreen}
+        options={{ title: t('nav.services') }}
+      />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: t('settings.title') }}
+      />
+    </Tab.Navigator>
   );
 }
 
@@ -48,17 +130,6 @@ export function RootNavigator() {
   const { serverUrl, loaded: serverLoaded } = useServerConfig();
   const { token, loaded: authLoaded } = useAuth();
   const { colors, dark } = useTheme();
-
-  const renderHomeHeaderRight = useCallback(
-    (onPress: () => void) => (
-      <HeaderSettingsButton
-        label={t('settings.title')}
-        color={colors.primary}
-        onPress={onPress}
-      />
-    ),
-    [colors.primary, t],
-  );
 
   // Wait for both saved config and Keystore token so the first screen is right.
   if (!serverLoaded || !authLoaded) {
@@ -70,7 +141,8 @@ export function RootNavigator() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.primary,
+      // Navigation tints text (back buttons) with `primary`: use link blue.
+      primary: colors.link,
       background: colors.background,
       card: colors.surface,
       text: colors.text,
@@ -80,7 +152,11 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
-      <Stack.Navigator>
+      <Stack.Navigator
+        screenOptions={{
+          headerTitleStyle: { fontFamily: fontFamily.semibold },
+        }}
+      >
         {!serverUrl ? (
           <Stack.Screen
             name="ServerSetup"
@@ -103,18 +179,9 @@ export function RootNavigator() {
         ) : (
           <>
             <Stack.Screen
-              name="Home"
-              component={HomeScreen}
-              options={({ navigation }) => ({
-                title: t('home.title'),
-                headerRight: () =>
-                  renderHomeHeaderRight(() => navigation.navigate('Settings')),
-              })}
-            />
-            <Stack.Screen
-              name="Services"
-              component={ServicesScreen}
-              options={{ title: t('nav.services') }}
+              name="Main"
+              component={MainTabs}
+              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="WorkflowDetail"
@@ -128,11 +195,6 @@ export function RootNavigator() {
               component={RunDetailScreen}
               options={{ title: t('nav.runDetail') }}
             />
-            <Stack.Screen
-              name="Settings"
-              component={ServerSettingsScreen}
-              options={{ title: t('settings.title') }}
-            />
           </>
         )}
       </Stack.Navigator>
@@ -141,13 +203,13 @@ export function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
-  headerButton: {
-    minHeight: minTouchTarget,
-    minWidth: minTouchTarget,
-    paddingHorizontal: spacing.sm,
+  tabPill: {
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerButtonPressed: { opacity: 0.6 },
-  headerButtonText: { fontSize: fontSize.small, fontWeight: '600' },
 });

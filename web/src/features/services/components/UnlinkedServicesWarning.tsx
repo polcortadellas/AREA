@@ -1,15 +1,23 @@
-import { formatServiceList } from '@area/shared';
-import { TriangleAlert } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { formatServiceList, serviceDisplayName } from '@area/shared';
+import { ChevronRight, TriangleAlert } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { cn } from '@/shared/lib/utils';
+import { Alert } from '@/shared/ui/alert';
+import { Button } from '@/shared/ui/button';
 
+/**
+ * Names the OAuth2 services a workflow needs but the user has not linked.
+ * `compact` sits inside a card; `full` heads a page.
+ */
 export function UnlinkedServicesWarning({
   services,
+  variant = 'full',
   className,
 }: {
   services: ReadonlyArray<string>;
+  variant?: 'compact' | 'full';
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -18,37 +26,56 @@ export function UnlinkedServicesWarning({
     return null;
   }
 
-  const formattedServices = formatServiceList(
-    services,
+  const names = formatServiceList(
+    services.map(serviceDisplayName),
     t('services.unlinkedWarning.conjunction'),
   );
+  const count = services.length;
+
+  const link = (
+    <Link
+      to="/services"
+      className="inline-flex min-h-8 shrink-0 items-center gap-1 px-2 font-semibold text-warning underline-offset-4 hover:underline"
+    >
+      {t('services.unlinkedWarning.link')}
+      <ChevronRight aria-hidden="true" className="size-3.5" />
+    </Link>
+  );
+
+  if (variant === 'compact') {
+    return (
+      <Alert
+        tone="warning"
+        size="sm"
+        icon={TriangleAlert}
+        data-testid="unlinked-services-warning"
+        action={link}
+        className={cn('py-1.5 pr-1.5', className)}
+      >
+        <Trans
+          i18nKey="services.unlinkedWarning.compact"
+          count={count}
+          values={{ services: names }}
+          components={[<strong key="names" className="font-semibold" />]}
+        />
+      </Alert>
+    );
+  }
 
   return (
-    <div
+    <Alert
+      tone="warning"
+      icon={TriangleAlert}
       data-testid="unlinked-services-warning"
-      className={cn(
-        'flex flex-wrap items-start justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200',
-        className,
-      )}
+      title={t('services.unlinkedWarning.title', { count, services: names })}
+      action={
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/services">{t('services.unlinkedWarning.link')}</Link>
+        </Button>
+      }
+      className={className}
     >
-      <div className="flex items-start gap-2">
-        <TriangleAlert
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
-        />
-        <p>
-          {t('services.unlinkedWarning.message', {
-            count: services.length,
-            services: formattedServices,
-          })}
-        </p>
-      </div>
-      <Link
-        to="/services"
-        className="shrink-0 font-medium underline underline-offset-4 hover:text-amber-900 focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:hover:text-amber-100"
-      >
-        {t('services.unlinkedWarning.link')}
-      </Link>
-    </div>
+      {t('services.unlinkedWarning.text', { count })}
+    </Alert>
   );
 }

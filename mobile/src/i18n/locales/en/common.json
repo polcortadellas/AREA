@@ -80,7 +80,11 @@
       "message_other": "Uses {{services}}, which are not linked yet. Link them from the web app so it can run.",
       "conjunction": "and",
       "viewServices": "View services"
-    }
+    },
+    "searchPlaceholder": "Search workflows",
+    "searchLabel": "Search workflows by name",
+    "clearSearch": "Clear search",
+    "noNewRuns": "No new runs"
   },
   "services": {
     "title": "Services",
@@ -101,7 +105,10 @@
     "noActions": "No trigger actions.",
     "noReactions": "No reactions.",
     "inputsCount_one": "{{count}} parameter",
-    "inputsCount_other": "{{count}} parameters"
+    "inputsCount_other": "{{count}} parameters",
+    "accountsHeading": "Accounts to link",
+    "builtInHeading": "No account needed",
+    "linkedCount": "{{linked}} of {{total}} linked"
   },
   "history": {
     "title": "Execution history",
@@ -143,7 +150,6 @@
     "output": "Output",
     "noOutput": "No output recorded.",
     "stepError": "Step error",
-    "skippedNotice": "Skipped because this branch was not taken or an earlier step failed.",
     "runStatus": {
       "PENDING": "Pending",
       "RUNNING": "Running",
@@ -166,7 +172,12 @@
     "branch": {
       "true": "True branch",
       "false": "False branch"
-    }
+    },
+    "editOnWeb": "Edit steps from the web app.",
+    "routedTrue": "Routed to the True branch",
+    "routedFalse": "Routed to the False branch",
+    "skippedBranch": "Skipped: branch not taken",
+    "skippedFailed": "Skipped: an earlier step failed"
   },
   "settings": {
     "title": "Settings",
@@ -178,7 +189,8 @@
     "save": "Save",
     "saved": "Server address saved.",
     "saveFailed": "Could not save the server address on this device.",
-    "languageSection": "Language"
+    "languageSection": "Language",
+    "accountSection": "Account"
   },
   "connection": {
     "checking": "Checking connection…",
@@ -193,5 +205,9 @@
     "scheme": "The address must start with http:// or https://.",
     "host": "Enter a valid host name or IP address.",
     "port": "The port must be a number between 1 and 65535."
+  },
+  "common": {
+    "fieldCount_one": "{{count}} field",
+    "fieldCount_other": "{{count}} fields"
   }
 }

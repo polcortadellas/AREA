@@ -1,5 +1,6 @@
 import {
   formatDateTime,
+  serviceDisplayName,
   type AboutNode,
   type AboutService,
   type LinkedService,
@@ -9,12 +10,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage } from '../../api';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { ServiceGlyph, serviceFill } from '../../components/ServiceBadge';
 import { Screen } from '../../components/Screen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { Body, Heading } from '../../components/Typography';
-import { fontSize, spacing, useTheme } from '../../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  memphis,
+  radius,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 import { useServicesCatalog } from './useServices';
 
 export function ServicesScreen() {
@@ -39,6 +47,21 @@ export function ServicesScreen() {
 
   const services =
     about.status === 'loaded' ? (about.data.server?.services ?? []) : [];
+  const accounts = services.filter(service => service.oauth2);
+  const builtIn = services.filter(service => !service.oauth2);
+  const linkedCount = accounts.filter(service =>
+    linkedByService.has(service.name),
+  ).length;
+
+  const renderCards = (list: ReadonlyArray<AboutService>) =>
+    list.map(service => (
+      <ServiceCard
+        key={service.name}
+        service={service}
+        link={linkedByService.get(service.name)}
+        locale={i18n.language}
+      />
+    ));
 
   return (
     <Screen
@@ -75,19 +98,35 @@ export function ServicesScreen() {
           {t('services.empty')}
         </Body>
       ) : (
-        <View
-          testID="services-list"
-          accessibilityRole="list"
-          style={styles.list}
-        >
-          {services.map(service => (
-            <ServiceCard
-              key={service.name}
-              service={service}
-              link={linkedByService.get(service.name)}
-              locale={i18n.language}
-            />
-          ))}
+        <View testID="services-list" style={styles.list}>
+          {accounts.length > 0 ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeading}>
+                <Heading style={styles.sectionTitle}>
+                  {t('services.accountsHeading')}
+                </Heading>
+                <Text style={styles.countSticker}>
+                  {t('services.linkedCount', {
+                    linked: linkedCount,
+                    total: accounts.length,
+                  })}
+                </Text>
+              </View>
+              <View accessibilityRole="list" style={styles.list}>
+                {renderCards(accounts)}
+              </View>
+            </View>
+          ) : null}
+          {builtIn.length > 0 ? (
+            <View style={styles.section}>
+              <Heading style={styles.sectionTitle}>
+                {t('services.builtInHeading')}
+              </Heading>
+              <View accessibilityRole="list" style={styles.list}>
+                {renderCards(builtIn)}
+              </View>
+            </View>
+          ) : null}
         </View>
       )}
     </Screen>
@@ -109,77 +148,109 @@ function ServiceCard({
   const actions = service.actions ?? [];
   const reactions = service.reactions ?? [];
 
+  const status = service.oauth2
+    ? link
+      ? t('services.linked')
+      : t('services.notLinked')
+    : t('services.noAuthNeeded');
+
   return (
     <View
       testID={`service-${service.name}`}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+        { backgroundColor: colors.surface, borderColor: colors.inkStrong },
       ]}
     >
-      <View style={styles.cardHeader}>
-        <Heading style={styles.serviceName}>{service.name}</Heading>
-        <View style={styles.badges}>
-          {service.oauth2 ? (
-            <Badge label={t('services.oauth2Badge')} tone="info" />
-          ) : null}
-          {service.oauth2 ? (
-            link ? (
-              <Badge
-                testID={`service-status-${service.name}`}
-                label={t('services.linked')}
-                tone="success"
-              />
-            ) : (
-              <Badge
-                testID={`service-status-${service.name}`}
-                label={t('services.notLinked')}
-                tone="warning"
-              />
-            )
-          ) : (
-            <Badge
-              testID={`service-status-${service.name}`}
-              label={t('services.noAuthNeeded')}
-              tone="muted"
-            />
-          )}
+      {/* Band in the service's bright: m-ink on it in both themes. */}
+      <View
+        style={[styles.band, { backgroundColor: serviceFill(service.name) }]}
+      >
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.bandTile}
+        >
+          <ServiceGlyph service={service.name} size={22} />
         </View>
+        <View style={styles.bandText}>
+          <Text accessibilityRole="header" style={styles.serviceName}>
+            {serviceDisplayName(service.name)}
+          </Text>
+          {service.description ? (
+            <Text style={styles.bandDescription}>{service.description}</Text>
+          ) : null}
+        </View>
+        <Text
+          testID={`service-status-${service.name}`}
+          style={[
+            styles.statusSticker,
+            service.oauth2 && link
+              ? styles.stickerLinked
+              : service.oauth2
+                ? styles.stickerNotLinked
+                : styles.stickerReady,
+          ]}
+        >
+          {status}
+        </Text>
       </View>
 
-      {service.description ? <Body muted>{service.description}</Body> : null}
+      <View style={styles.cardBody}>
+        {service.oauth2 ? (
+          link ? (
+            <View style={styles.metaGroup}>
+              {linkedDate ? (
+                <Text style={[styles.metaText, { color: colors.textMuted }]}>
+                  {t('services.linkedOn', { date: linkedDate })}
+                </Text>
+              ) : null}
+              {link.scopes ? (
+                <View
+                  accessibilityLabel={t('services.scopes', {
+                    scopes: link.scopes,
+                  })}
+                  style={styles.scopes}
+                >
+                  {link.scopes
+                    .split(/[\s,]+/)
+                    .filter(Boolean)
+                    .map(scope => (
+                      <Text
+                        key={scope}
+                        style={[
+                          styles.scope,
+                          {
+                            backgroundColor: colors.surfaceMuted,
+                            borderColor: colors.border,
+                            color: colors.text,
+                          },
+                        ]}
+                      >
+                        {scope}
+                      </Text>
+                    ))}
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <Text style={[styles.metaText, { color: colors.textMuted }]}>
+              {t('services.linkOnWebHint')}
+            </Text>
+          )
+        ) : null}
 
-      {service.oauth2 ? (
-        link ? (
-          <View style={styles.metaGroup}>
-            {linkedDate ? (
-              <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                {t('services.linkedOn', { date: linkedDate })}
-              </Text>
-            ) : null}
-            {link.scopes ? (
-              <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                {t('services.scopes', { scopes: link.scopes })}
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={[styles.metaText, { color: colors.textMuted }]}>
-            {t('services.linkOnWebHint')}
-          </Text>
-        )
-      ) : null}
-
-      <NodeGroup
-        heading={t('services.actionsHeading')}
-        emptyLabel={t('services.noActions')}
-        nodes={actions}
-      />
-      <NodeGroup
-        heading={t('services.reactionsHeading')}
-        emptyLabel={t('services.noReactions')}
-        nodes={reactions}
-      />
+        <NodeGroup
+          heading={t('services.actionsHeading')}
+          emptyLabel={t('services.noActions')}
+          nodes={actions}
+        />
+        <NodeGroup
+          heading={t('services.reactionsHeading')}
+          emptyLabel={t('services.noReactions')}
+          nodes={reactions}
+        />
+      </View>
     </View>
   );
 }
@@ -253,25 +324,100 @@ const styles = StyleSheet.create({
   header: { gap: spacing.xs },
   section: { gap: spacing.md },
   list: { gap: spacing.md },
-  card: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  cardHeader: {
+  sectionHeading: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  serviceName: { textTransform: 'capitalize' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  sectionTitle: { fontSize: 20, lineHeight: 26 },
+  countSticker: {
+    height: 24,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: memphis.ink,
+    backgroundColor: memphis.yellow,
+    color: memphis.ink,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 20,
+    transform: [{ rotate: '-4deg' }],
+  },
+  card: {
+    borderWidth: 2,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  band: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: memphis.ink,
+  },
+  bandTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: memphis.ink,
+    backgroundColor: memphis.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-4deg' }],
+  },
+  bandText: { flex: 1, minWidth: 120 },
+  serviceName: {
+    fontSize: 20,
+    lineHeight: 24,
+    fontFamily: fontFamily.display,
+    color: memphis.ink,
+  },
+  bandDescription: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: fontFamily.medium,
+    color: memphis.ink,
+  },
+  statusSticker: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: memphis.ink,
+    fontSize: 12,
+    fontFamily: fontFamily.semibold,
+    overflow: 'hidden',
+  },
+  stickerLinked: {
+    backgroundColor: memphis.ink,
+    color: memphis.lime,
+    transform: [{ rotate: '3deg' }],
+  },
+  stickerNotLinked: {
+    backgroundColor: memphis.paper,
+    color: memphis.ink,
+    borderStyle: 'dashed',
+  },
+  stickerReady: { backgroundColor: memphis.paper, color: memphis.ink },
+  cardBody: { padding: 14, gap: spacing.sm + 2 },
+  scopes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  scope: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    fontSize: 12,
+    fontFamily: fontFamily.mono,
+  },
   metaGroup: { gap: spacing.xs },
-  metaText: { fontSize: fontSize.small },
+  metaText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   nodeGroup: { gap: spacing.xs, paddingTop: spacing.xs },
-  groupHeading: { fontSize: fontSize.small, fontWeight: '700' },
+  groupHeading: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
   nodeList: { gap: spacing.xs },
   nodeRow: {
     borderWidth: 1,
@@ -286,6 +432,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.xs,
   },
-  nodeName: { fontSize: fontSize.small, fontWeight: '600' },
-  nodeType: { fontSize: fontSize.small, fontFamily: 'monospace' },
+  nodeName: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
+  nodeType: { fontSize: fontSize.small, fontFamily: fontFamily.mono },
 });

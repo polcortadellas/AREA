@@ -55,10 +55,14 @@ func newAPIHandler(d apiDeps) (http.Handler, []string) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("pong\n"))
 	})
-	mux.Handle("GET /healthz", health.Checker{
+	checker := health.Checker{
 		Pool: d.pool, Redis: d.redis,
 		Stream: queue.Stream, Group: worker.Group, LockKey: scheduler.DefaultLockKey,
-	})
+	}
+	if d.google.Configured() {
+		checker.OIDC = sso.GoogleEndpoints.JWKSURL
+	}
+	mux.Handle("GET /healthz", checker)
 	mux.Handle("GET /workflows", d.tokens.RequireAuth(api.ListWorkflows(d.pool)))
 	mux.Handle("POST /workflows", d.tokens.RequireAuth(api.CreateWorkflow(d.pool, d.registry)))
 	mux.Handle("GET /workflows/{workflowId}", d.tokens.RequireAuth(api.GetWorkflow(d.pool)))

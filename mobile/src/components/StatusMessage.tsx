@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontSize, spacing, useTheme } from '../theme/theme';
+import { fontFamily, fontSize, spacing, useTheme } from '../theme/theme';
 
 type Props = {
   tone: 'info' | 'success' | 'error';
@@ -25,9 +25,14 @@ export function StatusMessage({ tone, message, testID }: Props) {
       accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}
       accessibilityLabel={message}
+      // Surface card, 2dp edge and a hard 4dp shadow in the tone's colour.
       style={[
         styles.row,
-        { backgroundColor: colors.surface, borderLeftColor: color },
+        {
+          backgroundColor: colors.surface,
+          borderColor: color,
+          boxShadow: `4px 4px 0px ${color}`,
+        },
       ]}
     >
       <Text style={[styles.text, { color: colors.text }]}>{message}</Text>
@@ -39,8 +44,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     padding: spacing.md,
-    borderRadius: 8,
-    borderLeftWidth: 4,
+    borderRadius: 10,
+    borderWidth: 2,
   },
-  text: { flex: 1, fontSize: fontSize.body },
+  text: { flex: 1, fontSize: fontSize.body, fontFamily: fontFamily.regular },
 });

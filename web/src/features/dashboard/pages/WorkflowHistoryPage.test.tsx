@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server } from '@/mocks/node';
 import { expectNoA11yViolations } from '@/test/axe';
@@ -29,6 +29,7 @@ describe('WorkflowHistoryPage', () => {
     expect(screen.getByText('discord_bug_alert')).toBeInTheDocument();
     expect(screen.getByText('echo_other')).toBeInTheDocument();
 
+    // Payloads and outputs start collapsed to a one-line summary.
     expect(
       screen.getAllByText(/Fix OAuth callback redirect/).length,
     ).toBeGreaterThanOrEqual(1);
@@ -36,11 +37,8 @@ describe('WorkflowHistoryPage', () => {
     expect(screen.getByText(/#bug-alerts/)).toBeInTheDocument();
 
     expect(screen.getByText('Skipped')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Skipped because this branch was not taken or an earlier step failed.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Skipped: branch not taken')).toBeInTheDocument();
+    expect(screen.getByText('Routed to the True branch')).toBeInTheDocument();
 
     await expectNoA11yViolations(container);
   });
@@ -205,5 +203,44 @@ describe('WorkflowHistoryPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Datos del disparador')).toBeInTheDocument();
     expect(screen.getByText('Omitido')).toBeInTheDocument();
+  });
+
+  it('copies the full run ID and expands a step output', async () => {
+    const { user } = renderRoute(`/workflows/${GITHUB_WORKFLOW_ID}/runs`);
+    await screen.findByText('discord_bug_alert');
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+
+    await user.click(screen.getByRole('button', { name: /^Run ID:/ }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^aaaa1111-/));
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+
+    const [output] = screen.getAllByRole('button', {
+      name: /^Output\s*\d+ fields?$/,
+      expanded: false,
+    });
+    await user.click(output);
+    expect(output).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('explains a dead-lettered run and replays it from the history view', async () => {
+    const { user } = renderRoute(
+      `/workflows/${GITHUB_WORKFLOW_ID}/runs/aaaa3333-3333-4333-8333-333333333333`,
+    );
+
+    expect(
+      await screen.findByText(/^Dead-lettered: retries exhausted/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Replay resumes from Step \d/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Replay failed steps' }),
+    );
+    expect(
+      await screen.findByText('Replay started. Waiting for the result…'),
+    ).toBeInTheDocument();
   });
 });

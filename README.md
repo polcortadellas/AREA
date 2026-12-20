@@ -57,6 +57,13 @@ docker compose up --build # add -d to run it in the background
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
 
+### Google and Spotify only work for listed accounts
+
+Both apps are in testing mode, so only the accounts listed in them can link the service. Google keeps the app in testing mode because `gmail.readonly` is a restricted scope, and publishing it needs Google's security review. Before the defense, add the evaluators' accounts:
+
+- Google: Google Cloud console > Google Auth Platform > Audience > Test users > Add users (up to 100).
+- Spotify: developer.spotify.com/dashboard > the app > User Management (up to 5).
+
 ## Usage
 
 | What | Where |
@@ -80,6 +87,29 @@ make down      # stop the stack (data volumes are kept)
 docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
 
+## Backup and restore
+
+The `backup` service runs `pg_dump` when the stack first starts and then every `BACKUP_INTERVAL` (15 minutes). The files go to `backups/` on your machine, outside the database container and its volume, so they survive `docker compose down -v`. The name is the UTC time of the data: `area-20261212T120000Z.dump`. The newest `BACKUP_RETENTION` (96, which is 24 hours) are kept and older ones are deleted. The settings are in `.env`.
+
+```bash
+ls backups                                   # the newest has the latest date
+./restore.sh backups/area-20261212T120000Z.dump
+```
+
+`restore.sh` stops the server roles, replaces the whole database with the backup, starts them again and prints how many users, linked services and workflows came back. It also works when the tables or the whole PostgreSQL volume are gone. The backup is loaded into a second database first, so a damaged file is refused and the current data stays.
+
+**Worst-case data loss (RPO): one `BACKUP_INTERVAL`, 15 minutes by default.** Everything written since the last backup is lost. This holds while the backups succeed: after a failure the service tries again every 10 seconds and says so in `docker compose logs backup`.
+
+Good to know:
+
+- **Keep a copy of `.env` somewhere else.** The backups do not contain the keys. Linked-service tokens are in the backup as they are in the database, encrypted with `TOKEN_ENCRYPTION_KEY`. Without the key that was in use at the time of the backup, users must link their services again.
+- The backups hold personal data (e-mail addresses, password hashes, workflow settings), so only the owner of the folder can read them, and Git ignores them.
+- They are on the same disk as the stack. To survive a disk failure, point `BACKUP_DIR` to another disk.
+- A restore takes the triggers back to where they were at the backup, so events since then can run their workflows a second time.
+- If a table with user data (`users`, `user_services`, `workflows`, `nodes` or `edges`) is missing, the service stops making backups, so incomplete files do not push out the good ones. If the whole volume is deleted, the api creates empty tables and the backups go on: restore before the good ones reach the retention limit.
+
+`make test-backup` checks all this in a separate Compose project, as CI does: it destroys each of these tables in turn and then the volume, and compares the data after each restore.
+
 ## MVP demo: a bug report reaches Discord and e-mail
 
 A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only leaves a note in the run history.
@@ -95,7 +125,7 @@ You need:
 3. Create a workflow:
    - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
    - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
-   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to any address, subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
+   - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to the address you signed up with (the only one AREA sends to, see [ARCHITECTURE §4](docs/ARCHITECTURE.md#4-nodes-and-connectors)), subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
    - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
 4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
 5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.

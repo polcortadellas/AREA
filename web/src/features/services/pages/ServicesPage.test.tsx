@@ -58,13 +58,13 @@ describe('ServicesPage', () => {
     const { container } = renderRoute('/services');
 
     expect(
-      await screen.findByRole('heading', { name: 'github' }),
+      await screen.findByRole('heading', { name: 'GitHub' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'google' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Google' })).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'discord' }),
     ).not.toBeInTheDocument();
-    expect(within(card('github')).getByText('Not linked')).toBeInTheDocument();
+    expect(within(card('GitHub')).getByText('Not linked')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Services' })).toHaveAttribute(
       'href',
       '/services',
@@ -76,7 +76,7 @@ describe('ServicesPage', () => {
     const { user } = renderRoute('/services');
 
     await user.click(
-      await screen.findByRole('button', { name: 'Link github' }),
+      await screen.findByRole('button', { name: 'Link GitHub' }),
     );
 
     await vi.waitFor(() =>
@@ -97,20 +97,21 @@ describe('ServicesPage', () => {
     const { container } = renderRoute('/services?linked=github');
 
     // "Loading…" is also a status, so look for the message itself.
-    expect(await screen.findByText('github is now linked.')).toHaveAttribute(
-      'role',
-      'status',
-    );
-    await screen.findByRole('heading', { name: 'github' });
-    const github = card('github');
+    expect(
+      (await screen.findByText('GitHub is now linked.')).closest(
+        '[role="status"]',
+      ),
+    ).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'GitHub' });
+    const github = card('GitHub');
     expect(
       within(github).getByText('Linked on Nov 24, 2026'),
     ).toBeInTheDocument();
+    for (const scope of mockScopes.split(' ')) {
+      expect(within(github).getByText(scope)).toBeInTheDocument();
+    }
     expect(
-      within(github).getByText(`Permissions: ${mockScopes}`),
-    ).toBeInTheDocument();
-    expect(
-      within(github).getByRole('button', { name: 'Unlink github' }),
+      within(github).getByRole('button', { name: 'Unlink GitHub' }),
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -137,23 +138,31 @@ describe('ServicesPage', () => {
     const { user } = renderRoute('/services');
 
     await user.click(
-      await screen.findByRole('button', { name: 'Unlink github' }),
+      await screen.findByRole('button', { name: 'Unlink GitHub' }),
+    );
+    // Asks first, with focus on the safe choice.
+    const confirm = screen.getByRole('alertdialog', { name: 'Unlink GitHub' });
+    expect(
+      within(confirm).getByRole('button', { name: 'Keep linked' }),
+    ).toHaveFocus();
+    await user.click(
+      within(confirm).getByRole('button', { name: 'Unlink GitHub' }),
     );
 
     expect(
-      await screen.findByRole('button', { name: 'Link github' }),
+      await screen.findByRole('button', { name: 'Link GitHub' }),
     ).toBeInTheDocument();
-    expect(within(card('github')).getByText('Not linked')).toBeInTheDocument();
+    expect(within(card('GitHub')).getByText('Not linked')).toBeInTheDocument();
   });
 
   it('says when the server has no OAuth app for a service', async () => {
     const { user } = renderRoute('/services');
 
     await user.click(
-      await screen.findByRole('button', { name: 'Link google' }),
+      await screen.findByRole('button', { name: 'Link Google' }),
     );
 
-    expect(await within(card('google')).findByRole('alert')).toHaveTextContent(
+    expect(await within(card('Google')).findByRole('alert')).toHaveTextContent(
       'This service is not set up on this server yet.',
     );
     expect(goTo).not.toHaveBeenCalled();

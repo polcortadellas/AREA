@@ -6,15 +6,32 @@ import {
   type WorkflowSummary,
 } from '@area/shared';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Check, ChevronRight, Search, X } from 'lucide-react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { requestFailureMessage, type QueryState } from '../../api';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { StatusBadge } from '../../components/StatusBadge';
 import { StatusMessage } from '../../components/StatusMessage';
-import { Body, Heading } from '../../components/Typography';
-import { fontSize, minTouchTarget, spacing, useTheme } from '../../theme/theme';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
+import { Body } from '../../components/Typography';
+import {
+  fontFamily,
+  fontSize,
+  memphis,
+  minTouchTarget,
+  radius,
+  spacing,
+  useTheme,
+} from '../../theme/theme';
 
 export type { WorkflowSummary };
 
@@ -53,6 +70,7 @@ export function WorkflowList({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [filter, setFilter] = useState<WorkflowStatusFilter>('all');
+  const [query, setQuery] = useState('');
   const [togglingIds, setTogglingIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -64,8 +82,8 @@ export function WorkflowList({
   );
   const stats = useMemo(() => computeWorkflowStats(workflows), [workflows]);
   const filteredWorkflows = useMemo(
-    () => filterWorkflows(workflows, { status: filter }),
-    [workflows, filter],
+    () => filterWorkflows(workflows, { status: filter, query }),
+    [workflows, filter, query],
   );
 
   const filterLabel = (option: WorkflowStatusFilter) => {
@@ -109,8 +127,6 @@ export function WorkflowList({
 
   return (
     <View style={styles.section}>
-      <Heading>{t('workflows.title')}</Heading>
-
       {feedback ? (
         <StatusMessage
           testID="workflows-feedback"
@@ -145,9 +161,46 @@ export function WorkflowList({
       ) : (
         <>
           <View
+            style={[
+              styles.search,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Search size={20} color={colors.textMuted} />
+            <TextInput
+              testID="workflows-search"
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('workflows.searchPlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel={t('workflows.searchLabel')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: colors.text }]}
+            />
+            {query ? (
+              <Pressable
+                testID="workflows-search-clear"
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel={t('workflows.clearSearch')}
+                style={styles.clearButton}
+              >
+                <X size={20} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
             accessibilityRole="radiogroup"
             accessibilityLabel={t('workflows.filters.label')}
-            style={styles.filters}
+            contentContainerStyle={styles.filters}
           >
             {FILTER_OPTIONS.map(option => {
               const selected = filter === option;
@@ -160,21 +213,27 @@ export function WorkflowList({
                   accessibilityState={{ checked: selected }}
                   style={[
                     styles.filterChip,
+                    selected && styles.filterChipSelected,
+                    // Selected: a lime fill (onPrimary on it) and a check.
                     selected
                       ? {
                           backgroundColor: colors.primary,
-                          borderColor: colors.primary,
+                          borderColor: colors.primaryEdge,
                         }
                       : {
                           backgroundColor: colors.surface,
-                          borderColor: colors.cardBorder,
+                          borderColor: colors.border,
                         },
                   ]}
                 >
+                  {selected ? (
+                    <Check size={16} color={colors.onPrimary} strokeWidth={3} />
+                  ) : null}
                   <Text
                     style={[
                       styles.filterText,
                       { color: selected ? colors.onPrimary : colors.text },
+                      selected && styles.filterTextSelected,
                     ]}
                   >
                     {filterLabel(option)}
@@ -182,7 +241,7 @@ export function WorkflowList({
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
           {filteredWorkflows.length === 0 ? (
             <Body muted testID="workflows-empty-filtered">
@@ -250,133 +309,192 @@ function WorkflowRow({
       testID={`workflow-${workflow.id}`}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.cardBorder },
+        {
+          backgroundColor: workflow.enabled
+            ? colors.surface
+            : colors.surfaceMuted,
+          borderColor: colors.inkStrong,
+        },
       ]}
     >
-      <View style={styles.rowHeader}>
-        <Pressable
-          testID={`workflow-open-${workflow.id}`}
-          onPress={onSelect}
-          disabled={!onSelect}
-          accessibilityRole={onSelect ? 'button' : 'text'}
-          accessibilityLabel={t('workflows.itemLabel', {
-            name: workflow.name,
-            state: stateLabel,
-          })}
-          accessibilityHint={onSelect ? t('workflows.openHint') : undefined}
-          style={styles.titleButton}
-        >
-          <Body style={styles.name}>{workflow.name}</Body>
-          <View style={styles.badgeRow}>
-            <Badge
-              label={stateLabel}
-              tone={workflow.enabled ? 'success' : 'muted'}
-            />
-          </View>
-        </Pressable>
-
-        <View style={styles.switchWrapper}>
-          <Switch
-            testID={`workflow-toggle-${workflow.id}`}
-            value={workflow.enabled}
-            disabled={toggling}
-            onValueChange={onToggle}
-            accessibilityLabel={t('workflows.toggleLabel', {
+      {/* Colour stripe: lime when active, yellow when paused. */}
+      <View
+        style={[
+          styles.stripe,
+          {
+            backgroundColor: workflow.enabled ? memphis.lime : memphis.yellow,
+            borderRightColor: colors.inkStrong,
+          },
+        ]}
+      />
+      <View style={styles.cardBody}>
+        <View style={styles.rowHeader}>
+          <Pressable
+            testID={`workflow-open-${workflow.id}`}
+            onPress={onSelect}
+            disabled={!onSelect}
+            accessibilityRole={onSelect ? 'button' : 'text'}
+            accessibilityLabel={t('workflows.itemLabel', {
               name: workflow.name,
+              state: stateLabel,
             })}
-            trackColor={{ false: colors.cardBorder, true: colors.primary }}
-            thumbColor={colors.onPrimary}
+            accessibilityHint={onSelect ? t('workflows.openHint') : undefined}
+            style={({ pressed }) => [
+              styles.mainArea,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.mainText}>
+              <Text style={[styles.name, { color: colors.text }]}>
+                {workflow.name}
+              </Text>
+              <View style={styles.badgeRow}>
+                <StatusBadge
+                  kind="workflow"
+                  status={workflow.enabled ? 'active' : 'paused'}
+                />
+                {!workflow.enabled ? (
+                  <Text style={[styles.meta, { color: colors.textMuted }]}>
+                    {t('workflows.noNewRuns')}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            {onSelect ? (
+              <ChevronRight size={20} color={colors.textMuted} />
+            ) : null}
+          </Pressable>
+
+          <ToggleSwitch
+            testID={`workflow-toggle-${workflow.id}`}
+            checked={workflow.enabled}
+            pending={toggling}
+            onCheckedChange={onToggle}
+            label={t('workflows.toggleLabel', { name: workflow.name })}
           />
         </View>
-      </View>
 
-      {!workflow.enabled ? (
-        <Text style={[styles.pausedNotice, { color: colors.textMuted }]}>
-          {t('workflows.pausedNotice')}
-        </Text>
-      ) : null}
-
-      {hasUnlinked ? (
-        <View
-          testID={`workflow-unlinked-${workflow.id}`}
-          style={[
-            styles.warningBox,
-            {
-              backgroundColor: colors.warningSoft,
-              borderLeftColor: colors.warning,
-            },
-          ]}
-        >
-          <Text style={[styles.warningText, { color: colors.warning }]}>
-            {t('workflows.unlinkedWarning.message', {
-              count: unlinkedServices!.length,
-              services: formattedUnlinked,
-            })}
-          </Text>
-          {onOpenServices ? (
-            <Pressable
-              onPress={onOpenServices}
-              accessibilityRole="button"
-              style={styles.warningAction}
+        {hasUnlinked ? (
+          <View
+            testID={`workflow-unlinked-${workflow.id}`}
+            style={styles.unlinkedWrap}
+          >
+            <View
+              style={[
+                styles.unlinkedStrip,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.warning,
+                  boxShadow: `4px 4px 0px ${colors.warning}`,
+                },
+              ]}
             >
-              <Text style={[styles.warningLink, { color: colors.primary }]}>
-                {t('workflows.unlinkedWarning.viewServices')}
+              <Text style={[styles.warningText, { color: colors.text }]}>
+                {t('workflows.unlinkedWarning.message', {
+                  count: unlinkedServices!.length,
+                  services: formattedUnlinked,
+                })}
               </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+              {onOpenServices ? (
+                <Pressable
+                  onPress={onOpenServices}
+                  accessibilityRole="button"
+                  style={styles.warningAction}
+                >
+                  <Text style={[styles.warningLink, { color: colors.warning }]}>
+                    {t('workflows.unlinkedWarning.viewServices')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm + 4 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  filterChip: {
+  search: {
     minHeight: minTouchTarget,
-    paddingHorizontal: spacing.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterText: { fontSize: fontSize.small, fontWeight: '600' },
-  list: { gap: spacing.sm + 2 },
-  card: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: spacing.md,
-    gap: spacing.sm,
-    elevation: 1,
-  },
-  rowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    borderWidth: 1,
+    borderRadius: radius.full,
   },
-  titleButton: {
+  searchInput: {
     flex: 1,
     minHeight: minTouchTarget,
-    justifyContent: 'center',
-    gap: spacing.xs + 2,
+    fontSize: fontSize.body,
+    fontFamily: fontFamily.regular,
+    paddingVertical: 0,
   },
-  name: { fontWeight: '600' },
-  badgeRow: { flexDirection: 'row', alignItems: 'center' },
-  switchWrapper: {
-    minWidth: minTouchTarget,
-    minHeight: minTouchTarget,
+  clearButton: {
+    width: minTouchTarget,
+    height: minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pausedNotice: { fontSize: fontSize.small },
-  warningBox: {
-    borderLeftWidth: 3,
-    borderRadius: 8,
-    padding: spacing.sm + 2,
+  filters: { flexDirection: 'row', gap: spacing.sm },
+  filterChip: {
+    minHeight: minTouchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  filterText: { fontSize: fontSize.small, fontFamily: fontFamily.medium },
+  filterChipSelected: { borderWidth: 2 },
+  filterTextSelected: { fontFamily: fontFamily.semibold },
+  list: { gap: spacing.sm + 4 },
+  card: {
+    flexDirection: 'row',
+    borderWidth: 2,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  stripe: { width: 12, borderRightWidth: 2 },
+  cardBody: { flex: 1, minWidth: 0 },
+  unlinkedWrap: { paddingHorizontal: 12, paddingBottom: 12 },
+  rowHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: spacing.sm,
+  },
+  mainArea: {
+    flex: 1,
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 4,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+  },
+  mainText: { flex: 1, gap: spacing.xs + 2 },
+  name: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  meta: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
+  unlinkedStrip: {
+    borderWidth: 2,
+    borderRadius: radius.md,
+    paddingLeft: 12,
+    paddingRight: spacing.sm,
+    paddingTop: spacing.sm,
     gap: spacing.xs,
   },
-  warningText: { fontSize: fontSize.small },
+  warningText: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   warningAction: {
     minHeight: minTouchTarget,
     justifyContent: 'center',
@@ -384,7 +502,8 @@ const styles = StyleSheet.create({
   },
   warningLink: {
     fontSize: fontSize.small,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
     textDecorationLine: 'underline',
   },
+  pressed: { opacity: 0.7 },
 });

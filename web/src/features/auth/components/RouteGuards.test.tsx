@@ -22,9 +22,16 @@ describe('session handling', () => {
   it('logs out and goes back to the login page', async () => {
     signIn();
     const { user } = renderRoute('/');
-    await screen.findByText(`Signed in as ${mockUser.email}`);
-
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    const account = await screen.findByRole('button', {
+      name: `Account menu for ${mockUser.email}`,
+    });
+    await user.click(account);
+    expect(
+      screen.getByText(`Signed in as ${mockUser.email}`),
+    ).toBeInTheDocument();
+    const logout = screen.getByRole('menuitem', { name: 'Log out' });
+    expect(logout).toHaveFocus();
+    await user.click(logout);
 
     expect(
       await screen.findByRole('heading', { name: 'Log in' }),

@@ -8,7 +8,7 @@ import {
   type Run,
 } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
-import { RunStatusBadge } from './StatusBadge';
+import { StatusBadge } from './StatusBadge';
 
 interface RunListItemProps {
   workflowId: string;
@@ -27,26 +27,27 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
         to={`/workflows/${workflowId}/runs/${run.id}`}
         aria-current={isSelected ? 'page' : undefined}
         className={cn(
-          'block rounded-lg border p-3.5 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'block rounded-[10px] bg-card transition-colors',
+          // Selected: a 3px blue edge and a hard 4px blue shadow.
           isSelected
-            ? 'border-primary bg-accent/60 shadow-xs'
-            : 'bg-card hover:bg-accent/40',
+            ? 'border-[3px] border-link px-3 py-2.5 shadow-card shadow-link'
+            : 'border border-border px-3.5 py-3 hover:bg-muted',
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <RunStatusBadge status={run.status} />
-          <code className="text-xs text-muted-foreground">
+          <StatusBadge kind="run" status={run.status} />
+          <code className="font-mono text-[13px] font-medium text-foreground">
             #{shortId(run.id)}
           </code>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{created ?? t('dashboard.history.notAvailable')}</span>
-          {duration && <span>{duration}</span>}
-        </div>
+        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+          {created ?? t('dashboard.history.notAvailable')}
+          {duration && <> · {duration}</>}
+        </p>
 
         {run.error && (
-          <p className="mt-1.5 truncate text-xs text-destructive">
+          <p className="mt-1 truncate font-mono text-xs text-destructive">
             {run.error}
           </p>
         )}

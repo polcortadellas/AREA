@@ -31,6 +31,7 @@ func New(pool *pgxpool.Pool, registry *node.Registry) *Engine {
 type run struct {
 	id       uuid.UUID
 	userID   uuid.UUID
+	owner    node.Owner
 	trigger  string                       // key of the trigger node
 	nodes    map[string]node.WorkflowNode // by key, the ID clients and {{ }} references use
 	rowIDs   map[string]string            // key -> nodes.id, for run_steps
@@ -54,10 +55,11 @@ func (e *Engine) Execute(ctx context.Context, runID uuid.UUID) error {
 	var workflowID uuid.UUID
 	var payload node.Values
 	if err := e.pool.QueryRow(ctx, `
-		SELECT r.workflow_id, r.trigger_payload, w.user_id
-		FROM runs r JOIN workflows w ON w.id = r.workflow_id
+		SELECT r.workflow_id, r.trigger_payload, w.user_id,
+		       CASE WHEN u.email_verified_at IS NOT NULL THEN u.email ELSE '' END
+		FROM runs r JOIN workflows w ON w.id = r.workflow_id JOIN users u ON u.id = w.user_id
 		WHERE r.id = $1`, runID,
-	).Scan(&workflowID, &payload, &r.userID); err != nil {
+	).Scan(&workflowID, &payload, &r.userID, &r.owner.VerifiedEmail); err != nil {
 		return fmt.Errorf("load run: %w", err)
 	}
 	trigger, err := e.load(ctx, workflowID, r)
@@ -134,6 +136,9 @@ func (e *Engine) visit(ctx context.Context, r *run, id string, triggerOut node.V
 			if lc, ok := reaction.(node.LoopChecker); ok {
 				err = lc.CheckLoop(r.nodes[r.trigger], inputs)
 			}
+		}
+		if err == nil {
+			err = node.CheckOwner(reaction, inputs, r.owner)
 		}
 		if err == nil {
 			var creds node.Credentials
@@ -277,6 +282,8 @@ func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out 
 	// shortcut: no idempotency yet, F-05 replays and providers that accept a key reuse this one.
 	// A reaction is written RUNNING first and finished by the second call, which keeps started_at.
 	// PENDING is a reaction waiting for its next attempt at next_retry_at.
+	// Each resume walks the tree again and records the trigger and conditions once more:
+	// a step that succeeds again with the same output keeps the time it first finished.
 	if _, err := e.pool.Exec(ctx, `
 		INSERT INTO run_steps (run_id, node_id, status, attempt, idempotency_key, output, error, next_retry_at, started_at, finished_at)
 		VALUES ($1, $2, $3::text, $7, $6, $4, $5, $8,
@@ -284,7 +291,11 @@ func (e *Engine) record(ctx context.Context, r *run, nodeID, status string, out 
 		        CASE WHEN $3::text IN ('RUNNING', 'SKIPPED', 'PENDING') THEN NULL ELSE now() END)
 		ON CONFLICT (run_id, node_id) DO UPDATE
 		SET status = EXCLUDED.status, attempt = EXCLUDED.attempt, output = EXCLUDED.output,
-		    error = EXCLUDED.error, next_retry_at = EXCLUDED.next_retry_at, finished_at = EXCLUDED.finished_at`,
+		    error = EXCLUDED.error, next_retry_at = EXCLUDED.next_retry_at,
+		    finished_at = CASE
+		        WHEN run_steps.status = 'SUCCEEDED' AND EXCLUDED.status = 'SUCCEEDED'
+		         AND run_steps.output IS NOT DISTINCT FROM EXCLUDED.output
+		        THEN run_steps.finished_at ELSE EXCLUDED.finished_at END`,
 		r.id, r.rowIDs[nodeID], status, output, errText, r.id.String()+":"+r.rowIDs[nodeID], attempt, r.nextRetry); err != nil {
 		return fmt.Errorf("record step %s: %w", nodeID, err)
 	}

@@ -109,6 +109,13 @@ jobs:
           fetch-depth: 0 # all history, not just the last commit
       - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --redact -v
 
+  backup:
+    name: Backup and restore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-backup.sh
+
   images:
     name: Docker image (${{ matrix.app }})
     runs-on: ubuntu-latest

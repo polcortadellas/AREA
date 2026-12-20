@@ -1,13 +1,17 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
 import { isActiveRunStatus, type RunStatus } from '@area/shared';
 import { getListDeadRunsQueryKey } from '@/shared/api/generated/runs/runs';
 import { useGetWorkflow } from '@/shared/api/generated/workflows/workflows';
+import { CircleCheck } from 'lucide-react';
+
+import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
+import { DeadRunBanner } from '../components/DeadRunBanner';
 import { DeadRunListItem } from '../components/DeadRunListItem';
 import { RunStepTimeline } from '../components/RunStepTimeline';
 import {
@@ -79,9 +83,11 @@ export function DeadRunsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{t('dashboard.dead.title')}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="space-y-2">
+        <h1 className="font-display text-[40px] leading-none font-extrabold tracking-[-0.03em] lg:text-[52px]">
+          {t('dashboard.dead.title')}
+        </h1>
+        <p className="text-base font-medium text-muted-foreground">
           {t('dashboard.dead.subtitle')}
         </p>
       </div>
@@ -89,47 +95,53 @@ export function DeadRunsPage() {
       {deadRunsQuery.isLoading ? (
         <p
           role="status"
-          className="rounded-lg border p-8 text-center text-sm text-muted-foreground"
+          className="rounded-lg border-2 border-ink bg-card p-8 text-center text-sm text-muted-foreground"
         >
           {t('dashboard.dead.loading')}
         </p>
       ) : deadRunsQuery.isError ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+        <Alert
+          tone="danger"
+          title={t('dashboard.dead.loadError')}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void deadRunsQuery.refetch()}
+            >
+              {t('dashboard.errors.retry')}
+            </Button>
+          }
         >
-          <p className="font-medium">{t('dashboard.dead.loadError')}</p>
-          <p>{t(dashboardErrorKey(deadRunsQuery.error))}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void deadRunsQuery.refetch()}
-          >
-            {t('dashboard.errors.retry')}
-          </Button>
-        </div>
+          {t(dashboardErrorKey(deadRunsQuery.error))}
+        </Alert>
       ) : !hasContent ? (
-        <div className="space-y-3 rounded-lg border border-dashed p-10 text-center">
-          <p className="text-base font-medium">
-            {t('dashboard.dead.emptyTitle')}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t('dashboard.dead.emptyDescription')}
-          </p>
-        </div>
+        <EmptyState
+          icon={CircleCheck}
+          title={t('dashboard.dead.emptyTitle')}
+          text={t('dashboard.dead.emptyDescription')}
+        />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-          <section aria-labelledby="dead-runs-heading" className="space-y-3">
-            <h2 id="dead-runs-heading" className="text-base font-semibold">
-              {t('dashboard.history.runsHeading')}
-            </h2>
+        <div className="flex flex-wrap items-start gap-6">
+          <section
+            aria-labelledby="dead-runs-heading"
+            className="max-w-full min-w-0 flex-[1_1_300px] overflow-hidden rounded-[16px] border-2 border-ink-strong bg-card shadow-hero shadow-m-yellow min-[900px]:max-w-[340px]"
+          >
+            <div className="border-b-2 border-ink-strong bg-m-yellow px-3.5 py-3 text-m-ink">
+              <h2
+                id="dead-runs-heading"
+                className="font-display text-xl leading-[26px] font-extrabold tracking-[-0.01em]"
+              >
+                {t('dashboard.history.runsHeading')}
+              </h2>
+            </div>
             {runs.length === 0 ? (
-              <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+              <p className="m-3.5 rounded-lg border border-dashed border-input p-4 text-center text-sm text-muted-foreground">
                 {t('dashboard.dead.emptyTitle')}
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5 pt-3.5 pr-[18px] pb-[18px] pl-3.5">
                 {runs.map(deadRun => (
                   <DeadRunListItem
                     key={deadRun.id}
@@ -143,59 +155,41 @@ export function DeadRunsPage() {
 
           <section
             aria-label={t('dashboard.history.runHeading')}
-            className="space-y-4"
+            className="min-w-0 flex-[999_1_560px] space-y-4"
           >
             {runDetailQuery.isLoading ? (
               <p
                 role="status"
-                className="rounded-lg border p-8 text-center text-sm text-muted-foreground"
+                className="rounded-lg border-2 border-ink bg-card p-8 text-center text-sm text-muted-foreground"
               >
                 {t('dashboard.history.loadingRunDetail')}
               </p>
             ) : runDetailQuery.isError ? (
-              <div
-                role="alert"
-                className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm text-destructive"
+              <Alert
+                tone="danger"
+                title={t('dashboard.history.loadRunDetailError')}
               >
-                <p className="font-medium">
-                  {t('dashboard.history.loadRunDetailError')}
-                </p>
-                <p>{t(dashboardErrorKey(runDetailQuery.error))}</p>
-              </div>
+                {t(dashboardErrorKey(runDetailQuery.error))}
+              </Alert>
             ) : run ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    {t('dashboard.dead.replayHint')}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={isReplaying || !isReplayable(run.status)}
-                    onClick={() => handleReplay(run.id)}
-                  >
-                    <RotateCcw aria-hidden="true" />
-                    {isReplaying
-                      ? t('dashboard.dead.replaying')
-                      : t('dashboard.dead.replay')}
-                  </Button>
-                </div>
+                <DeadRunBanner
+                  run={run}
+                  workflow={workflowQuery.data}
+                  actionLabel={t('dashboard.dead.replay')}
+                  replaying={isReplaying}
+                  disabled={!isReplayable(run.status)}
+                  onReplay={() => handleReplay(run.id)}
+                />
 
                 <div role="status" aria-live="polite">
                   {replayFeedback && (
-                    <p className="rounded-md border px-4 py-2.5 text-sm">
+                    <p className="rounded-[10px] border-2 border-info bg-card px-4 py-3 text-sm shadow-card shadow-info">
                       {replayFeedback}
                     </p>
                   )}
                 </div>
-                {replayError && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
-                  >
-                    {replayError}
-                  </div>
-                )}
+                {replayError && <Alert tone="danger">{replayError}</Alert>}
 
                 <RunStepTimeline run={run} workflow={workflowQuery.data} />
               </>
