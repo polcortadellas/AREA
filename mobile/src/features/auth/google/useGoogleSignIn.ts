@@ -10,6 +10,7 @@ import {
   completeGoogleSignIn,
   GOOGLE_MOBILE_PATH,
   googleErrorKey,
+  GoogleSignInError,
   isGoogleRedirect,
   type GoogleErrorKey,
   type GoogleMobileConfig,
@@ -87,10 +88,10 @@ export function useGoogleSignIn() {
         serverUrl,
         GOOGLE_MOBILE_PATH,
       );
-      if (!config?.client_id) {
-        throw new Error('Missing client_id in Google sign-in config');
+      if (!config?.client_id || !config.nonce) {
+        throw new GoogleSignInError('rejected');
       }
-      const flow = beginGoogleSignIn(config.client_id);
+      const flow = beginGoogleSignIn(config);
       pending.current = flow.pending;
       await CustomTabs.open(flow.url);
     } catch (e) {

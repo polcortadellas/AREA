@@ -49,9 +49,10 @@ describe('codeChallenge', () => {
 });
 
 describe('beginGoogleSignIn', () => {
-  it('asks Google for a code with PKCE S256, a fresh state and a nonce', () => {
-    const first = beginGoogleSignIn(pending.clientId);
-    const second = beginGoogleSignIn(pending.clientId);
+  it('asks Google for a code with PKCE S256, a fresh state and the server nonce', () => {
+    const config = { client_id: pending.clientId, nonce: 'server-nonce' };
+    const first = beginGoogleSignIn(config);
+    const second = beginGoogleSignIn(config);
     const [endpoint, query] = first.url.split('?');
 
     expect(endpoint).toBe('https://accounts.google.com/o/oauth2/v2/auth');
@@ -61,14 +62,14 @@ describe('beginGoogleSignIn', () => {
       response_type: 'code',
       scope: 'openid email',
       state: first.pending.state,
-      nonce: first.pending.nonce,
+      nonce: 'server-nonce',
       code_challenge: codeChallenge(first.pending.verifier),
       code_challenge_method: 'S256',
     });
+    expect(first.pending.nonce).toBe('server-nonce');
     expect(first.pending.verifier).toMatch(/^[A-Za-z0-9_-]{43,128}$/);
     expect(second.pending.state).not.toBe(first.pending.state);
     expect(second.pending.verifier).not.toBe(first.pending.verifier);
-    expect(second.pending.nonce).not.toBe(first.pending.nonce);
   });
 });
 

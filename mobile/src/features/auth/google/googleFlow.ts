@@ -14,7 +14,8 @@ const TOKEN_ORIGIN = 'https://oauth2.googleapis.com';
 // 32 bytes give 43 base64url characters, the shortest verifier RFC 7636 allows.
 const RANDOM_BYTES = 32;
 
-export type GoogleMobileConfig = { client_id: string };
+// The server issues the nonce and accepts it once, so a leaked ID token cannot be replayed.
+export type GoogleMobileConfig = { client_id: string; nonce: string };
 
 export type PendingGoogleSignIn = {
   clientId: string;
@@ -96,18 +97,18 @@ export function isGoogleRedirect(url: string): boolean {
   return url.startsWith(GOOGLE_REDIRECT_URI);
 }
 
-export function beginGoogleSignIn(clientId: string): {
+export function beginGoogleSignIn(config: GoogleMobileConfig): {
   url: string;
   pending: PendingGoogleSignIn;
 } {
   const pending = {
-    clientId,
+    clientId: config.client_id,
     state: randomToken(),
-    nonce: randomToken(),
+    nonce: config.nonce,
     verifier: randomToken(),
   };
   const query = encodeQuery({
-    client_id: clientId,
+    client_id: pending.clientId,
     redirect_uri: GOOGLE_REDIRECT_URI,
     response_type: 'code',
     scope: 'openid email',
