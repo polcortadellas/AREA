@@ -64,7 +64,7 @@ Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/netw
 
 ## Sign in with Google
 
-**Sign in with Google** opens Google in a Custom Tab. The app makes a PKCE verifier (S256), a `state` and a nonce, keeps them in memory for that one sign-in, and Google sends the user back to `com.areamobile:/oauth2redirect`. A redirect with another `state`, or one that arrives when no sign-in is waiting, is rejected and nothing is stored. Otherwise the app trades the code for an ID token, sends it to `POST /auth/google/mobile`, and stores the JWT it gets back in the Keystore, like a password login.
+**Sign in with Google** opens Google in a Custom Tab. The app gets a nonce from the server, which accepts it only once, makes a PKCE verifier (S256) and a `state`, keeps them in memory for that one sign-in, and Google sends the user back to `com.areamobile:/oauth2redirect`. A redirect with another `state`, or one that arrives when no sign-in is waiting, is rejected and nothing is stored. Otherwise the app trades the code for an ID token, sends it to `POST /auth/google/mobile`, and stores the JWT it gets back in the Keystore, like a password login.
 
 The server needs `GOOGLE_ANDROID_CLIENT_ID`. Create that client in Google Cloud Console (APIs & Services → Credentials → Create credentials → OAuth client ID):
 
