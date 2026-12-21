@@ -23,7 +23,10 @@ const (
 	bindingCookie = "area_sso_binding"
 )
 
-var errInvalidState = errors.New("missing, unknown or expired state")
+var (
+	errInvalidState = errors.New("missing, unknown or expired state")
+	errInvalidNonce = errors.New("nonce not issued by this server, expired or already used")
+)
 
 type pendingSignIn struct {
 	Verifier    string `json:"verifier"`
@@ -34,6 +37,10 @@ type pendingSignIn struct {
 // Only a hash of the state is the key, so Redis contents alone cannot be replayed.
 func stateKey(state string) string {
 	return "sso:state:" + sha256Hex(state)
+}
+
+func nonceKey(nonce string) string {
+	return "sso:nonce:" + sha256Hex(nonce)
 }
 
 func sha256Hex(s string) string {
@@ -75,6 +82,25 @@ func (g *Google) takeState(ctx context.Context, state string) (pendingSignIn, er
 		return pendingSignIn{}, fmt.Errorf("decode state: %w", err)
 	}
 	return p, nil
+}
+
+func (g *Google) saveNonce(ctx context.Context, nonce string) error {
+	if err := g.states.Set(ctx, nonceKey(nonce), 1, stateTTL).Err(); err != nil {
+		return fmt.Errorf("save nonce: %w", err)
+	}
+	return nil
+}
+
+// Deleted as it is used, so a leaked ID token cannot sign in again.
+func (g *Google) takeNonce(ctx context.Context, nonce string) error {
+	deleted, err := g.states.Del(ctx, nonceKey(nonce)).Result()
+	if err != nil {
+		return fmt.Errorf("take nonce: %w", err)
+	}
+	if deleted == 0 {
+		return errInvalidNonce
+	}
+	return nil
 }
 
 // Lax, not Strict: the browser must send it on the redirect back from Google.

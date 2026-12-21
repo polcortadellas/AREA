@@ -323,11 +323,12 @@ paths:
     get:
       tags: [auth]
       operationId: getGoogleMobileConfig
-      summary: Get the Google client the Android app signs in with
+      summary: Start a Google sign-in on the Android app
       description: |
-        The Android client ID (`GOOGLE_ANDROID_CLIENT_ID`). The app runs the
+        The Android client ID (`GOOGLE_ANDROID_CLIENT_ID`) and a new `nonce`,
+        valid for 10 minutes and for one sign-in. The app runs the
         authorization code flow with Google itself, with PKCE (S256), `state`
-        and `nonce`, in a Custom Tab, and Google redirects to
+        and this `nonce`, in a Custom Tab, and Google redirects to
         `com.areamobile:/oauth2redirect`. A client ID is public, not a secret.
       security: []
       responses:
@@ -345,8 +346,10 @@ paths:
       summary: Sign in with the ID token the Android app got from Google
       description: |
         Verifies the ID token (signature against Google's keys, issuer,
-        audience = the Android client ID, expiry) and that its `nonce` is the
-        one the app sent to Google. The account is then found or created as
+        audience = the Android client ID, expiry) and that its `nonce` is one
+        this server issued and that has not been used yet. The `nonce` is used
+        up before the token is checked, so a leaked ID token cannot sign in
+        again. The account is then found or created as
         in `/auth/google/callback`, and the answer is the same as
         `/auth/login`.
       security: []
@@ -362,7 +365,9 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
-          description: Invalid or expired ID token, or another `nonce` (`invalid_id_token`).
+          description: |
+            Invalid or expired ID token, or a `nonce` this server did not
+            issue, that expired or that was already used (`invalid_id_token`).
           content:
             application/json:
               schema:
@@ -1088,11 +1093,14 @@ components:
 
     GoogleMobileConfig:
       type: object
-      required: [client_id]
+      required: [client_id, nonce]
       properties:
         client_id:
           type: string
           example: 1234-abcd.apps.googleusercontent.com
+        nonce:
+          type: string
+          description: Goes in the authorization request, then back in `POST /auth/google/mobile`.
 
     GoogleMobileSignIn:
       type: object
@@ -1104,7 +1112,7 @@ components:
           description: ID token from Google's token endpoint.
         nonce:
           type: string
-          description: The `nonce` the app sent in its authorization request.
+          description: The `nonce` from `GET /auth/google/mobile`.
 
     User:
       type: object

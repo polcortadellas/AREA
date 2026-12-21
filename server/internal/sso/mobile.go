@@ -11,15 +11,21 @@ import (
 
 const mobilePath = "/auth/google/mobile"
 
-func (g *Google) handleMobileConfig(w http.ResponseWriter, _ *http.Request) {
+func (g *Google) handleMobileConfig(w http.ResponseWriter, r *http.Request) {
 	if g.androidVerifier == nil {
 		httpjson.Error(w, http.StatusServiceUnavailable, errNotConfigured)
 		return
 	}
-	httpjson.Write(w, http.StatusOK, map[string]string{"client_id": g.androidClientID})
+	nonce := randomToken()
+	if err := g.saveNonce(r.Context(), nonce); err != nil {
+		slog.Error("sso: mobile google nonce", "err", err)
+		httpjson.Error(w, http.StatusInternalServerError, "internal_error")
+		return
+	}
+	httpjson.Write(w, http.StatusOK, map[string]string{"client_id": g.androidClientID, "nonce": nonce})
 }
 
-// The nonce is the one the app sent to Google, so a token issued for another request is refused.
+// The nonce must be one this server issued and is used up here, so a leaked ID token cannot be replayed.
 func (g *Google) handleMobileSignIn(w http.ResponseWriter, r *http.Request) {
 	if g.androidVerifier == nil {
 		httpjson.Error(w, http.StatusServiceUnavailable, errNotConfigured)
@@ -36,10 +42,18 @@ func (g *Google) handleMobileSignIn(w http.ResponseWriter, r *http.Request) {
 		httpjson.Error(w, http.StatusBadRequest, "invalid_body")
 		return
 	}
+	switch err := g.takeNonce(r.Context(), req.Nonce); {
+	case errors.Is(err, errInvalidNonce):
+		refuseMobileSignIn(w, err)
+		return
+	case err != nil:
+		slog.Error("sso: mobile google nonce", "err", err)
+		httpjson.Error(w, http.StatusInternalServerError, "internal_error")
+		return
+	}
 	identity, err := verifiedIdentity(r.Context(), g.androidVerifier, req.IDToken, req.Nonce)
 	if err != nil {
-		slog.Warn("sso: mobile google sign-in refused", "err", err)
-		httpjson.Error(w, http.StatusUnauthorized, errInvalidIDToken)
+		refuseMobileSignIn(w, err)
 		return
 	}
 	token, ttl, err := g.sessions.SignInWithGoogle(r.Context(), identity)
@@ -54,4 +68,9 @@ func (g *Google) handleMobileSignIn(w http.ResponseWriter, r *http.Request) {
 	default:
 		g.sessions.WriteToken(w, token, ttl)
 	}
+}
+
+func refuseMobileSignIn(w http.ResponseWriter, err error) {
+	slog.Warn("sso: mobile google sign-in refused", "err", err)
+	httpjson.Error(w, http.StatusUnauthorized, errInvalidIDToken)
 }
