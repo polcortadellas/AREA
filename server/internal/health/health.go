@@ -1,10 +1,11 @@
-// Package health serves GET /healthz (F-10): PostgreSQL, Redis, the workers
-// and the scheduler, answered in under a second.
+// Package health serves GET /healthz (F-10): PostgreSQL, Redis, the workers,
+// the scheduler and the Google sign-in provider, answered in under a second.
 package health
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -31,6 +32,8 @@ type Checker struct {
 	Stream  string
 	Group   string
 	LockKey int64
+	// OIDC is the JWKS URL of the sign-in provider, empty when Google sign-in is not configured.
+	OIDC string
 }
 
 type result struct {
@@ -43,7 +46,7 @@ func (c Checker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	// Buffered so a check still running after the deadline never blocks.
-	results := make(chan result, 4)
+	results := make(chan result, 5)
 	go func() {
 		err := c.Pool.Ping(ctx)
 		results <- result{"postgres", err}
@@ -66,8 +69,16 @@ func (c Checker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	checks := map[string]string{"postgres": "timeout", "scheduler": "timeout", "redis": "timeout", "workers": "timeout"}
+	if c.OIDC != "" {
+		checks["oidc"] = "timeout"
+		go func() { results <- result{"oidc", c.oidc(ctx)} }()
+	}
+	pending := len(checks)
+	if c.OIDC == "" {
+		checks["oidc"] = "not_configured"
+	}
 collect:
-	for range len(checks) {
+	for range pending {
 		select {
 		case res := <-results:
 			checks[res.name] = state(res)
@@ -82,17 +93,23 @@ collect:
 			checks[check] = "skipped"
 		}
 	}
-	healthy := true
-	for _, s := range checks {
-		healthy = healthy && s == "ok"
+	status := "ok"
+	for name, s := range checks {
+		if name != "oidc" && s != "ok" {
+			status = "unavailable"
+		}
+	}
+	// Local login and runs still work without Google, so its outage only degrades the product.
+	if status == "ok" && checks["oidc"] != "ok" && checks["oidc"] != "not_configured" {
+		status = "degraded"
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	if !healthy {
-		httpjson.Write(w, http.StatusServiceUnavailable, map[string]any{"status": "unavailable", "checks": checks})
-		return
+	code := http.StatusOK
+	if status == "unavailable" {
+		code = http.StatusServiceUnavailable
 	}
-	httpjson.Write(w, http.StatusOK, map[string]any{"status": "ok", "checks": checks})
+	httpjson.Write(w, code, map[string]any{"status": status, "checks": checks})
 }
 
 // state keeps error details in the log, the route is public.
@@ -139,6 +156,23 @@ func (c Checker) scheduler(ctx context.Context) error {
 	}
 	if !held {
 		return errors.New("no scheduler holds the advisory lock")
+	}
+	return nil
+}
+
+// oidc is up when the provider serves the keys that verify its ID tokens, every Google sign-in needs them.
+func (c Checker) oidc(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.OIDC, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("JWKS answered %d", resp.StatusCode)
 	}
 	return nil
 }

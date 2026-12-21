@@ -51,7 +51,8 @@ type noQueue struct{}
 func (noQueue) Enqueue(context.Context, uuid.UUID) error { return nil }
 
 // F-05: reaction 2 of 4 is dead-lettered, the cause is fixed and the run is
-// replayed: reaction 1 is not executed again and 2 to 4 complete.
+// replayed: reaction 1 is not executed again and 2 to 4 complete. The trigger
+// keeps the time it first finished through the retries and the replay (#154).
 func TestReplayResumesAtTheFailedStep(t *testing.T) {
 	pool := database(t)
 	fake := &brokenDiscord{down: map[string]bool{"r2": true}, calls: map[string]int{}}
@@ -64,7 +65,8 @@ func TestReplayResumesAtTheFailedStep(t *testing.T) {
 	e.Retry = engine.RetryPolicy{MaxAttempts: 3, BaseDelay: time.Millisecond, MaxDelay: time.Millisecond}
 
 	user, workflow := ownerAndWorkflow(t, pool)
-	prev := addNode(t, pool, workflow, node.KindTrigger, "dummy.counter", node.Values{})
+	trigger := addNode(t, pool, workflow, node.KindTrigger, "dummy.counter", node.Values{})
+	prev := trigger
 	reactions := map[string]string{}
 	for _, name := range []string{"r1", "r2", "r3", "r4"} {
 		id := addNode(t, pool, workflow, node.KindReaction, "discord.send_message",
@@ -83,6 +85,19 @@ func TestReplayResumesAtTheFailedStep(t *testing.T) {
 			}
 		}
 	}
+	if err := e.Execute(t.Context(), run); !errors.As(err, new(*worker.RetryLater)) {
+		t.Fatalf("first attempt: err = %v, want a retry", err)
+	}
+	finishedAt := func() time.Time {
+		var at time.Time
+		if err := pool.QueryRow(t.Context(),
+			`SELECT finished_at FROM run_steps WHERE run_id = $1 AND node_id = $2`, run, trigger,
+		).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return at
+	}
+	first := finishedAt()
 	if err := execute(); !errors.Is(err, worker.ErrExhausted) {
 		t.Fatalf("err = %v, want retries exhausted", err)
 	}
@@ -111,6 +126,9 @@ func TestReplayResumesAtTheFailedStep(t *testing.T) {
 		if got[id].status != "SUCCEEDED" {
 			t.Errorf("%s = %s, want SUCCEEDED", name, got[id].status)
 		}
+	}
+	if got := finishedAt(); !got.Equal(first) {
+		t.Errorf("trigger finished_at moved from %v to %v", first, got)
 	}
 	if status := replay(t, pool, user, run); status != http.StatusConflict {
 		t.Errorf("replay of a PENDING run = %d, want 409", status)

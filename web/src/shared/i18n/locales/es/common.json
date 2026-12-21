@@ -9,10 +9,15 @@
     "skipToContent": "Saltar al contenido principal",
     "mainNav": "Principal",
     "loading": "Cargando…",
-    "downloadApk": "Descargar la app de Android (APK)"
+    "downloadApk": "Descargar la app de Android (APK)",
+    "themeToDark": "Cambiar al tema oscuro",
+    "themeToLight": "Cambiar al tema claro",
+    "accountMenu": "Menú de la cuenta de {{email}}",
+    "tagline": "AREA · Action → REAction",
+    "home": "AREA, ir a tus flujos"
   },
   "nav": {
-    "dashboard": "Panel",
+    "dashboard": "Flujos",
     "builder": "Nuevo flujo",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -22,15 +27,16 @@
   },
   "dashboard": {
     "title": "Tus flujos de trabajo",
-    "subtitle": "Supervisa, pausa, elimina e inspecciona el historial paso a paso de tus automatizaciones.",
+    "subtitle": "Automatizaciones que se ejecutan cuando ocurre algo en tus servicios conectados.",
     "newWorkflow": "Crear flujo de trabajo",
     "refresh": "Actualizar",
     "loading": "Cargando flujos de trabajo…",
     "stats": {
       "summary": "Resumen de flujos de trabajo",
-      "total": "Total",
+      "total": "Todos",
       "active": "Activos",
-      "paused": "Pausados"
+      "paused": "Pausados",
+      "filtering": "Filtrando"
     },
     "filters": {
       "label": "Filtrar flujos de trabajo",
@@ -39,7 +45,8 @@
       "all": "Todos",
       "active": "Activos",
       "paused": "Pausados",
-      "clear": "Limpiar filtros"
+      "clear": "Limpiar filtros",
+      "clearSearch": "Borrar búsqueda"
     },
     "status": {
       "active": "Activo",
@@ -64,19 +71,22 @@
       "deleteConfirmTitle": "¿Eliminar «{{name}}»?",
       "deleteConfirmDescription": "Esto elimina permanentemente el flujo de trabajo y todo su historial de ejecución.",
       "deleteConfirm": "Eliminar flujo",
-      "deleteCancel": "Cancelar"
+      "deleteCancel": "Cancelar",
+      "pollingPaused": "Sondeo en pausa",
+      "resumeToRun": "Reanúdalo para ejecutarlo"
     },
     "empty": {
       "title": "Aún no tienes flujos de trabajo",
-      "description": "Crea tu primer flujo de trabajo para empezar a automatizar disparadores y reacciones.",
-      "filteredTitle": "Ningún flujo coincide",
-      "filteredDescription": "Prueba con otro término de búsqueda o filtro de estado."
+      "description": "Conecta un disparador a una o más reacciones y AREA lo ejecuta por ti.",
+      "filteredTitle": "Ningún flujo coincide con tus filtros",
+      "filteredDescription": "Prueba otro nombre o muestra todos los estados."
     },
     "feedback": {
       "paused": "«{{name}}» pausado. Las ejecuciones futuras se han detenido.",
       "resumed": "«{{name}}» reanudado. Las ejecuciones futuras están activas.",
       "deleted": "«{{name}}» eliminado.",
-      "triggered": "Ejecución encolada para «{{name}}»."
+      "triggered": "Ejecución encolada para «{{name}}».",
+      "dismiss": "Cerrar mensaje"
     },
     "errors": {
       "loadFailed": "No se pudieron cargar tus flujos de trabajo.",
@@ -85,7 +95,8 @@
       "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
       "network": "No se puede contactar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "unknown": "Algo salió mal. Inténtalo de nuevo.",
-      "notReplayable": "Esta ejecución ya no se puede volver a ejecutar: ya no está muerta ni fallida."
+      "notReplayable": "Esta ejecución ya no se puede volver a ejecutar: ya no está muerta ni fallida.",
+      "loadFailedHint": "Revisa tu conexión o el servidor y vuelve a intentarlo."
     },
     "history": {
       "backToDashboard": "Volver al panel",
@@ -123,7 +134,6 @@
       "output": "Salida",
       "noOutput": "Sin salida registrada.",
       "stepError": "Error del paso",
-      "skippedNotice": "Omitido porque esta rama no se ejecutó o falló un paso anterior.",
       "runStatus": {
         "PENDING": "Pendiente",
         "RUNNING": "En curso",
@@ -142,6 +152,21 @@
         "trigger": "Disparador",
         "condition": "Condición",
         "reaction": "Reacción"
+      },
+      "pausedNotice": "En pausa. El sondeo está detenido, pero puedes revisar las ejecuciones anteriores.",
+      "copyRunId": "Copiar el ID de la ejecución",
+      "copied": "Copiado",
+      "deadTitle": "Sin más reintentos",
+      "deadTitleAttempt": "Sin más reintentos (intento {{count}})",
+      "deadResume": "La nueva ejecución empieza en {{step}}. Los pasos que ya funcionaron no se repiten.",
+      "replayFailedSteps": "Repetir los pasos fallidos",
+      "routedTrue": "Enviado a la rama verdadera",
+      "routedFalse": "Enviado a la rama falsa",
+      "skippedBranch": "Omitido: rama no tomada",
+      "skippedFailed": "Omitido: un paso anterior falló",
+      "branch": {
+        "true": "Rama verdadera",
+        "false": "Rama falsa"
       }
     },
     "dead": {
@@ -159,7 +184,14 @@
       "replayPending": "Ejecución relanzada. Esperando el resultado…",
       "replaySucceeded": "Ha funcionado: la ejecución ha terminado.",
       "replayFailedAgain": "Ha vuelto a fallar. Revisa el error del paso más abajo."
-    }
+    },
+    "dlq": {
+      "text_one": "{{count}} ejecución fallida espera que la vuelvas a ejecutar.",
+      "text_other": "{{count}} ejecuciones fallidas esperan que las vuelvas a ejecutar.",
+      "link": "Revisar ejecuciones"
+    },
+    "countSticker_one": "{{count}} flujo · {{active}} en marcha",
+    "countSticker_other": "{{count}} flujos · {{active}} en marcha"
   },
   "builder": {
     "title": "Crear flujo de trabajo",
@@ -170,14 +202,14 @@
     "emptyCatalogue": "No hay acciones disparadoras ni reacciones disponibles en /about.json.",
     "nameLabel": "Nombre del flujo de trabajo",
     "namePlaceholder": "p. ej. Notificar en Discord al abrir un issue en GitHub",
-    "enabledLabel": "Activar el flujo de trabajo inmediatamente",
+    "enabledLabel": "Activo",
     "oauth2Badge": "Requiere OAuth2",
     "requiredField": "Obligatorio",
     "optionalField": "Opcional",
     "nodeIdLabel": "ID de nodo: {{id}}",
     "serviceLabel": "Servicio",
     "trigger": {
-      "heading": "1. Disparador (Acción)",
+      "heading": "1 · Disparador",
       "description": "Selecciona el evento externo que inicia este flujo de trabajo.",
       "actionLabel": "Acción"
     },
@@ -188,10 +220,10 @@
       "add": "Añadir condición (Si / Si no)",
       "addInBranch": "Añadir condición en {{branch}}",
       "remove": "Eliminar condición",
-      "leftLabel": "Operando izquierdo",
+      "leftLabel": "Valor a comprobar",
       "leftDescription": "Valor a comparar, normalmente una referencia {{ trigger.key }} o {{ node.key }}.",
-      "opLabel": "Operador",
-      "rightLabel": "Operando derecho",
+      "opLabel": "Regla",
+      "rightLabel": "Comparar con",
       "rightDescription": "Valor con el que comparar.",
       "operators": {
         "equal": "Igual a (equal)",
@@ -207,7 +239,7 @@
       "falseBranch": "Rama falsa",
       "falseBranchDescription": "Se ejecuta cuando la condición se evalúa como falsa.",
       "addBranchReaction": "Añadir reacción en {{branch}}",
-      "emptyBranch": "Aún no hay reacciones en esta rama."
+      "emptyBranch": "Aún no hay reacciones: añade al menos una."
     },
     "reactions": {
       "heading": "Reacciones",
@@ -229,13 +261,13 @@
       "availableHeading": "Salidas disponibles de pasos anteriores"
     },
     "keyMap": {
-      "insertLabel": "Insertar clave de salida en {{field}}",
-      "placeholder": "Insertar {{ node.key }}…"
+      "insertLabel": "Insertar variable en {{field}}",
+      "insert": "Insertar variable"
     },
     "actions": {
       "save": "Guardar flujo de trabajo",
       "saving": "Guardando…",
-      "saved": "Flujo de trabajo validado y guardado."
+      "saved": "Guardado"
     },
     "errors": {
       "nameRequired": "Introduce un nombre para el flujo de trabajo.",
@@ -244,8 +276,29 @@
       "badRequest": "El servidor rechazó los datos del flujo de trabajo.",
       "unauthorized": "Debes iniciar sesión para guardar un flujo de trabajo.",
       "network": "No se puede conectar con el servidor.",
-      "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo."
-    }
+      "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo.",
+      "summary_one": "Este flujo aún no se puede guardar: {{count}} problema.",
+      "summary_other": "Este flujo aún no se puede guardar: {{count}} problemas.",
+      "showStep": "Ver paso"
+    },
+    "step": {
+      "problems_one": "{{count}} problema",
+      "problems_other": "{{count}} problemas"
+    },
+    "picker": {
+      "title": "Insertar variable",
+      "filterLabel": "Filtrar variables",
+      "filterPlaceholder": "Filtrar variables…",
+      "listLabel": "Salidas anteriores",
+      "footer": "Solo aparecen los pasos que se ejecutan antes de este.",
+      "empty": "Ninguna variable coincide con «{{query}}».",
+      "none": "Ningún paso anterior declara salidas todavía."
+    },
+    "header": {
+      "back": "Volver",
+      "unsaved": "Cambios sin guardar"
+    },
+    "stepsHeading": "Pasos"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -328,11 +381,25 @@
       "unknown": "Algo salió mal. Inténtalo de nuevo."
     },
     "unlinkedWarning": {
-      "message_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta. No se ejecutará hasta que lo vincules.",
-      "message_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta. No se ejecutará hasta que los vincules.",
+      "compact_one": "<0>{{services}}</0> no está vinculado. Este flujo no se ejecutará hasta que lo esté.",
+      "compact_other": "<0>{{services}}</0> no están vinculados. Este flujo no se ejecutará hasta que lo estén.",
+      "title_one": "Este flujo usa {{services}}, que aún no está vinculado a tu cuenta.",
+      "title_other": "Este flujo usa {{services}}, que aún no están vinculados a tu cuenta.",
+      "text_one": "No se ejecutará hasta que lo vincules.",
+      "text_other": "No se ejecutará hasta que los vincules.",
       "conjunction": "y",
       "link": "Vincular servicios"
-    }
+    },
+    "accountsHeading": "Cuentas por vincular",
+    "linkedCount": "{{linked}} de {{total}} vinculadas",
+    "linkedBadge": "Vinculado",
+    "permissions": "Permisos",
+    "notLinkedHint": "Los flujos que usan {{service}} no se ejecutarán hasta que lo vincules. Lo confirmarás en la página de {{service}}.",
+    "unlinkConfirm": "¿Desvincular {{service}}? Los flujos que lo usan dejarán de ejecutarse hasta que lo vuelvas a vincular.",
+    "keepLinked": "Mantener vinculado",
+    "builtInHeading": "Sin cuenta necesaria",
+    "builtInText": "Listos para usar en cualquier flujo.",
+    "dismiss": "Cerrar mensaje"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -350,5 +417,24 @@
     "minLength": "Demasiado corto",
     "passwordLength": "Usa entre 8 y 128 caracteres",
     "passwordMismatch": "Las contraseñas no coinciden"
+  },
+  "ui": {
+    "codeBlock": {
+      "fieldCount_one": "{{count}} campo",
+      "fieldCount_other": "{{count}} campos",
+      "empty": "vacío",
+      "copy": "Copiar",
+      "copyLabel": "Copiar {{title}}",
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar"
+    },
+    "confirmDelete": {
+      "dialogTitle": "¿Eliminar «{{name}}»?",
+      "dialogText": "Se eliminarán para siempre el flujo y todo su historial de ejecución. Esta acción no se puede deshacer.",
+      "inlineText": "¿Eliminar «{{name}}» y todo su historial de ejecución? Esta acción no se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar flujo",
+      "deleting": "Eliminando…"
+    }
   }
 }

@@ -42,7 +42,7 @@ The decision from v1 holds: a modular monolith with the run table as an outbox a
                                      +---------------------------------------------------------------+
 ```
 
-One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
+One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `backup`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
 
 ## 2. Server modules
 
@@ -102,7 +102,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
 - Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
 
-Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`), Google (`openid`, `email`, offline access) and Spotify (`user-library-read`, `playlist-modify-public`, `playlist-modify-private`).
+Linking uses the authorization code flow with PKCE. The state lives in Redis for 10 minutes, keyed by its hash, and is bound to the user and to the browser that started it (`area_oauth_binding` cookie). Providers are enabled by setting `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`: GitHub (`repo`, `read:user`), Google (`openid`, `email`, `gmail.readonly`, `gmail.send`, `drive.file`, offline access) and Spotify (`user-library-read`, `playlist-modify-public`, `playlist-modify-private`). Accounts linked before Gmail and Drive were added must link Google again; until then the Google nodes fail with a message saying so.
 
 ### 3.4 The engine
 
@@ -143,6 +143,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 | `dummy` | no | `counter` | `echo` |
 | `discord` | no | — | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
+| `google` | yes | `new_gmail` (Gmail search; mails you send yourself never fire) | `send_gmail`, `create_drive_file` (text file; `drive.file` only sees files AREA created) |
 | `spotify` | yes | `new_saved_track` (a song added to Liked Songs) | `add_to_playlist` |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
@@ -151,7 +152,8 @@ Outbound calls are guarded:
 
 - **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token. `create_issue` refuses the repository a `new_issue` trigger of the same workflow watches, otherwise each issue it opens would start the workflow again. This is checked on save (422 on that step), including `{{ trigger.repo }}`, and again before each run once references are resolved (the step fails and nothing is created). Reactions opt in through `node.LoopChecker`.
-- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. Any address is accepted for now: before a real SMTP server is used, F-22 limits `to` to the owner's e-mail or rate limits sending.
+- **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. `to` must also be the workflow owner's verified e-mail (F-22), checked at save time (HTTP 422) and again before each send, where a refusal fails the step without sending. Otherwise anyone could use the server's SMTP account to send spam once it is a real mail server. We chose this over a per-user hourly limit because a limit still lets each account send some spam, and the owner-only rule needs no counter.
+- **Google:** `send_gmail` takes one bare `to` address with no `{{ }}`, like Email, and sends from the linked Gmail account. `new_gmail` adds `-in:sent` to the search, so a workflow that mails its owner cannot start itself again. A 401, or a 403 for missing scopes, is not retried: the user must link Google again.
 - **Spotify:** the Spotify app only works while its owner has an active Premium subscription (Spotify answers 403 to every call otherwise, shown as an error that says so), so the team app must belong to a Premium account. Playlist and song accept an ID, a `spotify:` URI or an `open.spotify.com` link, and are reduced to the 22-character ID before going into the URL. While the Spotify app is in Development Mode, only accounts listed in the dashboard can use it: Spotify answers 403 "not registered" for the others, shown as an error that says so. To add one (evaluators included, before the defense): developer.spotify.com/dashboard > the app > User Management > add the name and the e-mail of their Spotify account (at most 5 accounts per app). Spotify also refuses `localhost` in redirect URIs, so a local setup uses `http://127.0.0.1:8080` (see `.env.example`).
 
 ## 5. Sessions and the clients
@@ -194,6 +196,8 @@ Two more guards are not unique keys:
 
 Every row hangs from `users` with `ON DELETE CASCADE`, so deleting an account or a workflow removes its runs and steps.
 
+**Backups.** The `backup` container ([`scripts/backup.sh`](../scripts/backup.sh)) runs `pg_dump` every `BACKUP_INTERVAL` into a folder of the host and keeps the newest `BACKUP_RETENTION` files. `./restore.sh <file>` replaces the database with one of them ([README](../README.md#backup-and-restore)). The worst-case data loss is one interval. Redis is not backed up: it only carries run IDs, and after a restore the sweep publishes the `PENDING` runs again. The container does not receive the server's keys, so a backup never contains them.
+
 ## 7. Timeouts
 
 Every network wait that can hang has a bound. `context.WithoutCancel` is used on purpose where stopping halfway would lose data.
@@ -206,6 +210,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Scheduler lock retry (`SCHEDULER_LOCK_RETRY`) | 500 ms | A standby scheduler takes over quickly when the leader dies |
 | Scheduler poll interval (`SCHEDULER_POLL_EVERY`) | 30 s | Fresh enough for a demo, well under GitHub's rate limit |
 | One `Poll` call (`pollTimeout`) | 30 s | One slow service cannot hold up every other workflow |
+| `/healthz` checks, OIDC provider included (`health.timeout`) | 800 ms, all in parallel | The endpoint answers in under 1 s even when Google or a dependency hangs. Google down only makes the status `degraded` (200): local login and runs keep working |
 | GitHub, Discord and OAuth provider HTTP clients | 10 s | An external API that does not answer fails the step instead of blocking a worker |
 | SMTP send (`mail`), for register, verify-email and `email.send` | 10 s | A hung mail server cannot block a request, and fails the workflow step instead of blocking a worker |
 | Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
@@ -230,7 +235,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409. The Android app signs in through `POST /auth/google/mobile` (F-02c), which answers 409 as planned | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | — |
 | Tokens stored with AES | AES-256-GCM behind `sealToken`/`openToken` (F-03), key from `TOKEN_ENCRYPTION_KEY`, rotation with `make rotate-token-key`. Each token is also bound to its row and column | The binding stops a ciphertext copied into another user's row from decrypting | — |
 | Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web lists dead runs at `/runs/dead` with their step timeline and a Replay button (F-06) | Retries came first, the DLQ and replay build on the stored attempts | — |
-| `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `GET /ping` answers `pong` without checking dependencies | Enough for the mobile client to recognise an AREA server | F-10 |
+| `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `/healthz` checks PostgreSQL, Redis, workers, the scheduler and Google's JWKS in 800 ms (F-10, F-29). Google down gives `degraded` with 200, not 503. `GET /ping` answers `pong` without checking dependencies | Local login and runs work without Google, so its outage should not make AREA look down. `/ping` is enough for the mobile client to recognise an AREA server | — |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
 | Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |
 | Web run status | Polling every 3 s while a run is active | Simpler than server-sent events, and live enough for a run that takes seconds | — |

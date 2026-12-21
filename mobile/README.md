@@ -4,7 +4,7 @@ React Native 0.88 + TypeScript app for Android. The server address is chosen at 
 
 | Concern      | Library                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------- |
-| Navigation   | React Navigation (native stack)                                                             |
+| Navigation   | React Navigation (native stack + bottom tabs)                                               |
 | Translations | i18next + react-i18next (EN/ES), react-native-localize                                      |
 | Storage      | AsyncStorage (server URL, language), Android Keystore (`react-native-keychain`) for the JWT |
 | Tests        | Jest + React Native Testing Library                                                         |
@@ -96,13 +96,16 @@ index.js              registers the app; loads the crypto.getRandomValues polyfi
 src/
   App.tsx             providers (safe area, server config, auth) and navigator
   api/                HTTP client with Bearer auth and 401 session cleanup
-  navigation/         stack navigator and route param types
+  navigation/         stack navigator, bottom tabs and route param types
   features/<name>/    one folder per feature
     auth/             login screen, auth context, login API; google/ holds the PKCE flow
     server/           server address: parsing, persistence, connection check, settings screen
-    home/             home screen: account status and workflow list
-    workflows/        read-only workflow list (name and active state)
-  components/         accessible building blocks: Button, TextField, Heading/Body, StatusMessage, Screen, LanguageSwitcher
+    home/             Workflows tab: connection row and workflow list
+    workflows/        workflow list with search and filters
+    history/          workflow detail (recent runs, steps) and run detail
+    services/         Services tab: linked and available services
+    settings/         Settings tab: account, log out, server and language
+  components/         accessible building blocks: Button, TextField, StatusBadge, ServiceBadge, ToggleSwitch, Screen, ...
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens
   storage/            AsyncStorage helpers and Android Keystore token storage

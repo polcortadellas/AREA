@@ -26,7 +26,13 @@ var providerSpecs = []providerSpec{
 	{name: "spotify", envKey: "SPOTIFY", endpoint: endpoints.Spotify, scopes: []string{"user-library-read", "playlist-modify-public", "playlist-modify-private"}},
 	// Without both params Google returns a refresh token only on the first consent.
 	{
-		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google, scopes: []string{"openid", "email"},
+		name: "google", envKey: "GOOGLE", endpoint: endpoints.Google,
+		scopes: []string{
+			"openid", "email",
+			"https://www.googleapis.com/auth/gmail.readonly",
+			"https://www.googleapis.com/auth/gmail.send",
+			"https://www.googleapis.com/auth/drive.file",
+		},
 		params: []oauth2.AuthCodeOption{oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent")},
 	},
 }

@@ -73,7 +73,7 @@ describe('Sign in with Google', () => {
     }) as jest.Mock;
     await redirect(`state=${sent.get('state')}&code=auth-code`);
 
-    expect(await screen.findByText('alice@example.com')).toBeOnTheScreen();
+    expect(await screen.findByText('Connected')).toBeOnTheScreen();
     await expect(readToken()).resolves.toBe('jwt-google');
   });
 

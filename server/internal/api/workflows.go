@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -79,7 +80,7 @@ type querier interface {
 
 func CreateWorkflow(pool *pgxpool.Pool, reg *node.Registry) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		in, ok := decodeWorkflow(w, r, reg)
+		in, ok := decodeWorkflow(w, r, pool, reg)
 		if !ok {
 			return
 		}
@@ -122,7 +123,7 @@ func ReplaceWorkflow(pool *pgxpool.Pool, reg *node.Registry) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		in, ok := decodeWorkflow(w, r, reg)
+		in, ok := decodeWorkflow(w, r, pool, reg)
 		if !ok {
 			return
 		}
@@ -311,7 +312,7 @@ func GetRun(pool *pgxpool.Pool) http.HandlerFunc {
 }
 
 // decodeWorkflow answers 400 or 422 itself and reports whether to go on.
-func decodeWorkflow(w http.ResponseWriter, r *http.Request, reg *node.Registry) (workflowInput, bool) {
+func decodeWorkflow(w http.ResponseWriter, r *http.Request, q querier, reg *node.Registry) (workflowInput, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 	var in workflowInput
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !validName(in.Name) {
@@ -319,7 +320,11 @@ func decodeWorkflow(w http.ResponseWriter, r *http.Request, reg *node.Registry) 
 		return in, false
 	}
 	var invalid *node.InvalidWorkflowError
-	if err := reg.ValidateWorkflow(in.Workflow); errors.As(err, &invalid) {
+	err := reg.ValidateWorkflow(in.Workflow)
+	if err == nil {
+		err = checkOwner(r.Context(), q, reg, in.Workflow)
+	}
+	if errors.As(err, &invalid) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
 			"error":    "invalid_workflow",
 			"problems": invalid.Problems,
@@ -330,6 +335,18 @@ func decodeWorkflow(w http.ResponseWriter, r *http.Request, reg *node.Registry) 
 		return in, false
 	}
 	return in, true
+}
+
+// Runs after ValidateWorkflow, so a body rejected there never touches the database.
+func checkOwner(ctx context.Context, q querier, reg *node.Registry, wf node.Workflow) error {
+	userID, _ := auth.UserID(ctx)
+	var owner node.Owner
+	if err := q.QueryRow(ctx,
+		`SELECT CASE WHEN email_verified_at IS NOT NULL THEN email ELSE '' END FROM users WHERE id = $1`, userID,
+	).Scan(&owner.VerifiedEmail); err != nil {
+		return fmt.Errorf("load owner: %w", err)
+	}
+	return reg.CheckWorkflowOwner(wf, owner)
 }
 
 func validName(name string) bool {

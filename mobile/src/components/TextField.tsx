@@ -7,7 +7,13 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { fontSize, minTouchTarget, spacing, useTheme } from '../theme/theme';
+import {
+  fontFamily,
+  fontSize,
+  minTouchTarget,
+  spacing,
+  useTheme,
+} from '../theme/theme';
 
 type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   label: string;
@@ -62,14 +68,15 @@ export function TextField({ label, hint, error, ...inputProps }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
-  label: { fontSize: fontSize.body, fontWeight: '600' },
-  hint: { fontSize: fontSize.small },
+  label: { fontSize: fontSize.body, fontFamily: fontFamily.semibold },
+  hint: { fontSize: fontSize.small, fontFamily: fontFamily.regular },
   input: {
     minHeight: minTouchTarget,
     borderWidth: 2,
     borderRadius: 8,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.body,
+    fontFamily: fontFamily.regular,
   },
-  error: { fontSize: fontSize.small, fontWeight: '600' },
+  error: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
 });

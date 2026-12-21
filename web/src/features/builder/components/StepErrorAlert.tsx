@@ -1,3 +1,4 @@
+import { CircleX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export function StepErrorAlert({
@@ -20,16 +21,22 @@ export function StepErrorAlert({
       id={`step-error-${nodeId}`}
       data-testid={`step-error-${nodeId}`}
       role="alert"
-      className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
+      className="flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3 py-2.5 text-sm text-foreground shadow-card shadow-destructive"
     >
-      <p className="font-medium">
-        {t('builder.errors.stepProblems', { step: stepLabel })}
-      </p>
-      <ul className="mt-1 list-inside list-disc space-y-0.5">
-        {problems.map((problem, index) => (
-          <li key={`${nodeId}-problem-${index}`}>{problem}</li>
-        ))}
-      </ul>
+      <CircleX
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-destructive"
+      />
+      <div>
+        <p className="font-medium">
+          {t('builder.errors.stepProblems', { step: stepLabel })}
+        </p>
+        <ul className="mt-1 list-inside list-disc space-y-0.5">
+          {problems.map((problem, index) => (
+            <li key={`${nodeId}-problem-${index}`}>{problem}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

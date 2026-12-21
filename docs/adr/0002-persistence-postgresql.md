@@ -36,7 +36,7 @@ PostgreSQL, with `jsonb` for per-service configuration.
 - Queries are written in SQL and turned into typed Go code by `sqlc` ([`server/internal/db/queries`](../../server/internal/db/queries)).
 - PostgreSQL 17 in Docker Compose and in CI.
 - The tokens in `user_services` are encrypted in the application with AES-256-GCM and stored in `bytea` columns (F-03, [SEC-CRYPTO](../security/SEC-CRYPTO.md)).
-- **Not done yet:** the backups (SYS-BACKUP).
+- Scheduled `pg_dump` backups and a one-command restore (F-11a, SYS-BACKUP): [README](../../README.md#backup-and-restore), tested in CI by [`scripts/test-backup.sh`](../../scripts/test-backup.sh).
 
 ## Under the main alternative (MongoDB)
 

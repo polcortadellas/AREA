@@ -78,6 +78,33 @@ func TestValidateConfigRequiresSubjectAndBody(t *testing.T) {
 	}
 }
 
+func TestCheckOwnerAllowsOnlyTheOwnersVerifiedAddress(t *testing.T) {
+	tests := []struct {
+		name    string
+		to      string
+		owner   string
+		allowed bool
+	}{
+		{"own address", "alice@example.com", "alice@example.com", true},
+		{"own address, other case", "Alice@Example.com", "alice@example.com", true},
+		{"other address", "bob@example.com", "alice@example.com", false},
+		{"unverified owner", "alice@example.com", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			config := validConfig()
+			config["to"] = tt.to
+			err := (email.Send{}).CheckOwner(config, node.Owner{VerifiedEmail: tt.owner})
+			if tt.allowed && err != nil {
+				t.Fatalf("got %v, want allowed", err)
+			}
+			if !tt.allowed && !errors.Is(err, node.ErrInvalidConfig) {
+				t.Fatalf("got %v, want ErrInvalidConfig", err)
+			}
+		})
+	}
+}
+
 func TestExecuteSendsTheEmail(t *testing.T) {
 	sender := &fakeSender{}
 

@@ -88,7 +88,11 @@
       "message_other": "Usa {{services}}, que aún no están vinculados. Vincúlalos desde la aplicación web para que pueda ejecutarse.",
       "conjunction": "y",
       "viewServices": "Ver servicios"
-    }
+    },
+    "searchPlaceholder": "Buscar flujos",
+    "searchLabel": "Buscar flujos por nombre",
+    "clearSearch": "Borrar la búsqueda",
+    "noNewRuns": "Sin ejecuciones nuevas"
   },
   "services": {
     "title": "Servicios",
@@ -109,7 +113,10 @@
     "noActions": "Sin acciones disparadoras.",
     "noReactions": "Sin reacciones.",
     "inputsCount_one": "{{count}} parámetro",
-    "inputsCount_other": "{{count}} parámetros"
+    "inputsCount_other": "{{count}} parámetros",
+    "accountsHeading": "Cuentas por vincular",
+    "builtInHeading": "Sin cuenta necesaria",
+    "linkedCount": "{{linked}} de {{total}} vinculadas"
   },
   "history": {
     "title": "Historial de ejecuciones",
@@ -151,7 +158,6 @@
     "output": "Salida",
     "noOutput": "Sin salida registrada.",
     "stepError": "Error del paso",
-    "skippedNotice": "Omitido porque esta rama no se tomó o un paso anterior falló.",
     "runStatus": {
       "PENDING": "Pendiente",
       "RUNNING": "En ejecución",
@@ -174,7 +180,12 @@
     "branch": {
       "true": "Rama verdadera",
       "false": "Rama falsa"
-    }
+    },
+    "editOnWeb": "Edita los pasos desde la aplicación web.",
+    "routedTrue": "Enviado a la rama verdadera",
+    "routedFalse": "Enviado a la rama falsa",
+    "skippedBranch": "Omitido: rama no tomada",
+    "skippedFailed": "Omitido: un paso anterior falló"
   },
   "settings": {
     "title": "Ajustes",
@@ -186,7 +197,8 @@
     "save": "Guardar",
     "saved": "Dirección del servidor guardada.",
     "saveFailed": "No se pudo guardar la dirección del servidor en este dispositivo.",
-    "languageSection": "Idioma"
+    "languageSection": "Idioma",
+    "accountSection": "Cuenta"
   },
   "connection": {
     "checking": "Comprobando la conexión…",
@@ -201,5 +213,9 @@
     "scheme": "La dirección debe empezar por http:// o https://.",
     "host": "Introduce un nombre de host o una dirección IP válidos.",
     "port": "El puerto debe ser un número entre 1 y 65535."
+  },
+  "common": {
+    "fieldCount_one": "{{count}} campo",
+    "fieldCount_other": "{{count}} campos"
   }
 }

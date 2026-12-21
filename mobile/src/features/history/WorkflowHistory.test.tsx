@@ -291,13 +291,29 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
 
     await openWorkflowDetail();
 
+    // Recent runs is the default tab; the steps sit behind the second one.
+    expect(
+      await screen.findByRole('tab', { name: 'Recent runs' }),
+    ).toBeSelected();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Workflow steps' }));
+
     expect(
       await screen.findByTestId('workflow-step-issue_trigger'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('github · new_issue')).toBeOnTheScreen();
-    expect(screen.getAllByText('discord · send_message').length).toBe(2);
+    expect(screen.getByText('GitHub · New issue')).toBeOnTheScreen();
+    expect(screen.getAllByText('Discord · Send message').length).toBe(2);
     expect(screen.getByText('True branch')).toBeOnTheScreen();
     expect(screen.getByText('False branch')).toBeOnTheScreen();
+    expect(screen.getByText('Edit steps from the web app.')).toBeOnTheScreen();
+
+    // Configuration starts collapsed.
+    expect(screen.queryByText('area/app')).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByTestId('workflow-step-config-issue_trigger-toggle'),
+    );
+    expect(screen.getByText('area/app')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Recent runs' }));
 
     // Tap the succeeded run to inspect its ordered per-step timeline.
     await fireEvent.press(await screen.findByTestId(`run-row-${RUN_OK_ID}`));
@@ -315,7 +331,28 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
     ).toBeOnTheScreen();
     expect(
       within(screen.getByTestId('run-step-other_step')).getByText(
-        'Skipped because this branch was not taken or an earlier step failed.',
+        'Skipped: branch not taken',
+      ),
+    ).toBeOnTheScreen();
+
+    // Summary: selectable full run ID, timing grid and collapsed payload.
+    expect(screen.getByTestId('run-detail-id')).toHaveTextContent(RUN_OK_ID);
+    expect(screen.getByTestId('run-detail-id').props.selectable).toBe(true);
+    for (const label of ['Queued', 'Started', 'Finished', 'Duration']) {
+      expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
+    }
+    const payload = screen.getByRole('button', {
+      name: 'Trigger payload, 2 fields',
+    });
+    expect(payload).not.toBeExpanded();
+    await fireEvent.press(payload);
+    expect(payload).toBeExpanded();
+    expect(screen.getByText(/"title": "Fix OAuth redirect"/)).toBeOnTheScreen();
+
+    // The condition says which branch it took.
+    expect(
+      within(screen.getByTestId('run-step-is_bug')).getByText(
+        'Routed to the True branch',
       ),
     ).toBeOnTheScreen();
   });
@@ -360,7 +397,8 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
 
     // Pause the workflow and confirm Run now becomes disabled.
     const toggle = screen.getByTestId('workflow-detail-toggle');
-    await fireEvent(toggle, 'valueChange', false);
+    expect(toggle).toBeChecked();
+    await fireEvent.press(toggle);
     expect(
       await screen.findByText('“Notify Discord on GitHub issue” paused.'),
     ).toBeOnTheScreen();

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { fontSize, useTheme } from '../theme/theme';
+import { fontFamily, fontSize, useTheme } from '../theme/theme';
 
 /** Section title. TalkBack lists headers so users can jump between them. */
 export function Heading({ style, ...props }: TextProps) {
@@ -33,6 +33,10 @@ export function Body({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: fontSize.heading, fontWeight: '700' },
-  body: { fontSize: fontSize.body, lineHeight: 22 },
+  heading: { fontSize: fontSize.title, fontFamily: fontFamily.display },
+  body: {
+    fontSize: fontSize.body,
+    fontFamily: fontFamily.regular,
+    lineHeight: 22,
+  },
 });
