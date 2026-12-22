@@ -24,6 +24,8 @@ x-server: &server
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
     SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+    # The api checks discord.new_message on save, the scheduler polls with it.
+    DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
 
 services:
   # Server roles
