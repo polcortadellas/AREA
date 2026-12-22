@@ -10,7 +10,7 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
 	Register(r, nil)
 
-	for _, id := range []string{"dummy.counter", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "timer.every_interval"} {
+	for _, id := range []string{"dummy.counter", "discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "timer.every_interval"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}

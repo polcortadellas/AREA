@@ -1,5 +1,6 @@
-// Package discord posts to Discord channels through webhooks. The webhook URL
-// is the credential, so the service does not use OAuth2.
+// Package discord posts to Discord channels through webhooks, whose URL is the
+// credential, and reads channels through the team's bot (DISCORD_BOT_TOKEN).
+// Neither needs OAuth2.
 package discord
 
 import (
@@ -19,7 +20,7 @@ import (
 
 var Service = node.Service{
 	Name:        "discord",
-	Description: "Posts messages to Discord channels through webhooks.",
+	Description: "Reads Discord channels through the team bot and posts messages through webhooks.",
 }
 
 // Discord limits, in characters.
