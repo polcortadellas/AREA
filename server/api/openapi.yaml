@@ -53,6 +53,20 @@ paths:
                 type: string
                 example: "pong\n"
 
+  /version:
+    get:
+      tags: [system]
+      operationId: version
+      summary: Version and commit of the running build
+      security: []
+      responses:
+        "200":
+          description: Both are `dev` in a local build.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+
   /healthz:
     get:
       tags: [system]
@@ -797,6 +811,13 @@ components:
             $ref: "#/components/schemas/WorkflowValidationError"
 
   schemas:
+    Version:
+      type: object
+      required: [version, commit]
+      properties:
+        version: { type: string, description: Release tag., example: v1.0.0 }
+        commit: { type: string, description: Git commit the image was built from., example: aeae38f68d296b26bff2ad29f89c24b6b3d49f40 }
+
     Health:
       type: object
       required: [status, checks]

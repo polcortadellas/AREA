@@ -3,6 +3,7 @@
 openapi.yaml:
   operation-4xx-response:
     - '#/paths/~1ping/get/responses'
+    - '#/paths/~1version/get/responses'
     - '#/paths/~1about.json/get/responses'
     - '#/paths/~1auth~1google~1start/get/responses'
     - '#/paths/~1auth~1google~1callback/get/responses'
