@@ -21,6 +21,7 @@ import (
 func registry() *node.Registry {
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 	return reg
 }
 
@@ -49,6 +50,21 @@ func TestCreateWorkflowRejectsBadBodies(t *testing.T) {
 				t.Fatalf("got %d (%s), want %d", rec.Code, rec.Body, tc.want)
 			}
 		})
+	}
+}
+
+func TestCreateWorkflowRefusesDummyWhenDisabled(t *testing.T) {
+	t.Setenv("DUMMY_SERVICE", "")
+	reg := node.NewRegistry()
+	connectors.Register(reg, nil)
+
+	body := `{"name":"x","nodes":[{"id":"t","kind":"trigger","type":"dummy.counter"},
+		{"id":"a","kind":"reaction","type":"dummy.echo","config":{"message":"hi"}}],
+		"edges":[{"from":"t","to":"a"}]}`
+	rec := httptest.NewRecorder()
+	api.CreateWorkflow(nil, reg)(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/workflows", strings.NewReader(body)))
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), `"invalid_workflow"`) {
+		t.Fatalf("got %d (%s), want 422 invalid_workflow", rec.Code, rec.Body)
 	}
 }
 

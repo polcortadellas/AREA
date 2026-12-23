@@ -162,6 +162,7 @@ func TestEngineRoutesBothBranches(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 	e := engine.New(pool, reg)
 	d := demoWorkflow(t, pool)
 
@@ -208,6 +209,7 @@ func TestEngineRoutesNestedConditions(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 	e := engine.New(pool, reg)
 	d := demoWorkflow(t, pool)
 	inner := addNode(t, pool, d.workflow, node.KindCondition, "compare", node.Values{"left": "{{ trigger.count }}", "op": "greater_than", "right": "10"})
@@ -246,6 +248,7 @@ func TestEngineFailsOnMissingRequiredKey(t *testing.T) {
 	pool := database(t)
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 	d := demoWorkflow(t, pool)
 
 	// dummy.counter declares count as required, so the condition cannot be evaluated.
