@@ -140,7 +140,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 
 | Service | OAuth2 | Triggers | Reactions |
 |---|---|---|---|
-| `dummy` | no | `counter` | `echo` |
+| `dummy` (tests only, off unless `DUMMY_SERVICE=true`) | no | `counter` | `echo` |
 | `discord` | no | `new_message` (read by the team bot, `DISCORD_BOT_TOKEN`) | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
 | `google` | yes | `new_gmail` (Gmail search; mails you send yourself never fire) | `send_gmail`, `create_drive_file` (text file; `drive.file` only sees files AREA created) |
