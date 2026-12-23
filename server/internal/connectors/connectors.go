@@ -1,6 +1,8 @@
 package connectors
 
 import (
+	"os"
+
 	"github.com/polcortadellas/AREA/server/internal/connectors/discord"
 	"github.com/polcortadellas/AREA/server/internal/connectors/dummy"
 	"github.com/polcortadellas/AREA/server/internal/connectors/email"
@@ -19,6 +21,7 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterReaction(dummy.Echo{})
 
 	r.RegisterService(discord.Service)
+	r.RegisterTrigger(discord.NewMessage{Token: os.Getenv("DISCORD_BOT_TOKEN")})
 	r.RegisterReaction(discord.SendMessage{})
 	r.RegisterReaction(discord.CreateForumThread{})
 

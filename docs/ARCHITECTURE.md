@@ -141,7 +141,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 | Service | OAuth2 | Triggers | Reactions |
 |---|---|---|---|
 | `dummy` | no | `counter` | `echo` |
-| `discord` | no | — | `send_message`, `create_forum_thread` |
+| `discord` | no | `new_message` (read by the team bot, `DISCORD_BOT_TOKEN`) | `send_message`, `create_forum_thread` |
 | `github` | yes | `new_issue` (outputs include `labels`, comma-separated), `new_pr`, `issue_assigned`, `review_requested`, `pr_merged` (these three read the repository's issue events), `ci_failed` (failed GitHub Actions runs; needs the `repo` scope, already requested) | `create_comment`, `create_issue` |
 | `google` | yes | `new_gmail` (Gmail search; mails you send yourself never fire) | `send_gmail`, `create_drive_file` (text file; `drive.file` only sees files AREA created) |
 | `spotify` | yes | `new_saved_track` (a song added to Liked Songs) | `add_to_playlist` |
@@ -150,7 +150,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 
 Outbound calls are guarded:
 
-- **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors.
+- **Discord:** only accepts `https://discord.com/api/webhooks/<id>/<token>` (or `discordapp.com`), checked at save time and before every call. It does not follow redirects and keeps the token out of errors. `new_message` reads `GET /channels/{id}/messages?after=<cursor>` with the team bot's token: `channel_id` must be digits only (checked at save time and before every call), messages from bots and webhooks are ignored so a workflow posting to its own channel cannot start itself again, and the token never appears in errors or logs. Limit: any AREA user can read the channels the team bot was invited to (on staging, only the team server).
 - **GitHub:** validates `owner/name`, reads at most 8 MiB, and fails at once on an empty token. `create_issue` refuses the repository a `new_issue` trigger of the same workflow watches, otherwise each issue it opens would start the workflow again. This is checked on save (422 on that step), including `{{ trigger.repo }}`, and again before each run once references are resolved (the step fails and nothing is created). Reactions opt in through `node.LoopChecker`.
 - **Email:** sends from `SMTP_FROM` through the server's SMTP account. `to` must be one bare address with no `{{ }}`, checked at save time and before sending; `subject` and `body` may use references, and line breaks in the subject become spaces. `to` must also be the workflow owner's verified e-mail (F-22), checked at save time (HTTP 422) and again before each send, where a refusal fails the step without sending. Otherwise anyone could use the server's SMTP account to send spam once it is a real mail server. We chose this over a per-user hourly limit because a limit still lets each account send some spam, and the owner-only rule needs no counter.
 - **Google:** `send_gmail` takes one bare `to` address with no `{{ }}`, like Email, and sends from the linked Gmail account. `new_gmail` adds `-in:sent` to the search, so a workflow that mails its owner cannot start itself again. A 401, or a 403 for missing scopes, is not retried: the user must link Google again.
