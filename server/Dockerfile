@@ -10,4 +10,4 @@ FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/area /area
 USER nonroot:nonroot
 EXPOSE 8080
-ENTRYPOINT ["/area"]
+ENTRYPOINT ["/missing"]
