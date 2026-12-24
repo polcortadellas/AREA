@@ -1,0 +1,15 @@
+# systemd unit of the deployment webhook (docs/RELEASE.md)
+[Unit]
+Description=AREA deployment webhook
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=area
+# AREA_DIR and DEPLOY_HMAC_KEY
+EnvironmentFile=/etc/area-deploy.env
+ExecStart=/usr/bin/python3 /opt/area-deploy/webhook.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
