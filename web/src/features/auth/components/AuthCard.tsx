@@ -15,7 +15,6 @@ export function AuthCard({
   );
 }
 
-/** Request error shown above a form's submit button, announced by screen readers. */
 export function FormAlert({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (

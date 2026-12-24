@@ -103,8 +103,7 @@ func TestCallbackRejectsBadState(t *testing.T) {
 			e.fake.allowCode("good-code", consent)
 			return "google", url.Values{"state": {consent.Query().Get("state")}, "code": {"good-code"}}, []*http.Cookie{binding}
 		}},
-		// An attacker sends a victim the consent URL of the attacker's own linking
-		// attempt: the victim's browser lacks the binding cookie.
+		// A victim sent the consent URL of the attacker's own linking attempt.
 		{"no binding cookie", func() (string, url.Values, []*http.Cookie) {
 			consent, _ := e.authorize(t, "github")
 			e.fake.allowCode("good-code", consent)
@@ -129,8 +128,6 @@ func TestCallbackRejectsBadState(t *testing.T) {
 	}
 }
 
-// Another site can send the browser to the callback with a made-up state: that
-// must not wipe the binding cookie of a linking attempt still in progress.
 func TestCallbackKeepsTheBindingCookieWhenRejecting(t *testing.T) {
 	e := setup(t)
 	_, binding := e.authorize(t, "github")

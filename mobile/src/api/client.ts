@@ -17,10 +17,21 @@ export class NetworkError extends Error {
   }
 }
 
+export function encodeQuery(params: Record<string, string>): string {
+  return Object.entries(params)
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+    )
+    .join('&');
+}
+
 export type ApiRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Serialised as JSON with `Content-Type: application/json`. */
   body?: unknown;
+  /** Sent as `application/x-www-form-urlencoded` instead of `body`. */
+  form?: Record<string, string>;
   /** Sent as `Authorization: Bearer <token>` when provided. */
   token?: string | null;
   /** Invoked before throwing on HTTP 401 so the app can clear the session. */
@@ -43,6 +54,7 @@ export async function apiFetch<T>(
   const {
     method = 'GET',
     body,
+    form,
     token,
     onUnauthorized,
     headers: extraHeaders,
@@ -54,8 +66,13 @@ export async function apiFetch<T>(
     Accept: 'application/json',
     ...extraHeaders,
   };
-  if (body !== undefined) {
+  let payload: string | undefined;
+  if (form !== undefined) {
+    headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    payload = encodeQuery(form);
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
+    payload = JSON.stringify(body);
   }
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -69,7 +86,7 @@ export async function apiFetch<T>(
     response = await fetchImpl(`${baseUrl}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: payload,
       signal: controller.signal,
     });
   } catch {

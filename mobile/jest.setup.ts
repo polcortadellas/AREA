@@ -13,6 +13,11 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 
+jest.mock('./src/specs/NativeCustomTabs', () => ({
+  __esModule: true,
+  default: { open: jest.fn(() => Promise.resolve()) },
+}));
+
 jest.mock('react-native-keychain', () => {
   const store = new Map<
     string,

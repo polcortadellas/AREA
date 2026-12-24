@@ -58,8 +58,7 @@ func (s Send) Execute(ctx context.Context, inputs node.Values, _ node.Credential
 	subject, _ := inputs["subject"].(string)
 	body, _ := inputs["body"].(string)
 
-	// A subject filled from a trigger (an issue title, say) may hold line
-	// breaks, which mail.SMTP refuses in a header.
+	// A subject filled from a trigger may hold line breaks, which SMTP headers refuse.
 	if err := s.Sender.Send(ctx, to, lineBreaks.Replace(subject), body); err != nil {
 		return nil, fmt.Errorf("email: send: %w", err)
 	}
@@ -75,8 +74,7 @@ func (Send) CheckOwner(config node.Values, owner node.Owner) error {
 	return nil
 }
 
-// The address goes straight into SMTP RCPT TO, so only a bare address is
-// accepted: no display name, no list, no {{ }} reference.
+// It goes straight into RCPT TO: a bare address only, no name, list or {{ }} reference.
 func checkAddress(raw string) error {
 	addr, err := netmail.ParseAddress(raw)
 	if err != nil || addr.Name != "" || addr.Address != raw || len(raw) > maxAddress {

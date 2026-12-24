@@ -27,15 +27,13 @@ const (
 var errInvalidState = errors.New("missing, unknown or expired state")
 
 type pendingLink struct {
-	UserID   uuid.UUID `json:"user_id"`
-	Service  string    `json:"service"`
-	Verifier string    `json:"verifier"`
-	// BindingHash is the SHA-256 of the binding cookie's value.
-	BindingHash string `json:"binding_hash"`
+	UserID      uuid.UUID `json:"user_id"`
+	Service     string    `json:"service"`
+	Verifier    string    `json:"verifier"`
+	BindingHash string    `json:"binding_hash"`
 }
 
-// Only a hash of the state is used as the key, so the Redis contents alone
-// cannot be replayed against the callback.
+// Only a hash of the state is the key, so Redis contents alone cannot be replayed.
 func stateKey(state string) string {
 	return "oauth:state:" + sha256Hex(state)
 }
@@ -55,8 +53,7 @@ func pendingKey(userID uuid.UUID, service string) string {
 	return "oauth:pending:" + userID.String() + ":" + service
 }
 
-// savePending replaces the user's previous attempt for the same service, so
-// repeated authorize calls cannot fill Redis with states.
+// Replaces the previous attempt, so repeated authorize calls cannot fill Redis.
 func (s *Service) savePending(ctx context.Context, state string, p pendingLink) error {
 	b, err := json.Marshal(p)
 	if err != nil {
@@ -80,7 +77,7 @@ func (s *Service) savePending(ctx context.Context, state string, p pendingLink) 
 	return nil
 }
 
-// takePending deletes the state as it reads it, so each state works once.
+// Deleted as it is read, so each state works once.
 func (s *Service) takePending(ctx context.Context, state string) (pendingLink, error) {
 	if state == "" {
 		return pendingLink{}, errInvalidState
@@ -99,8 +96,7 @@ func (s *Service) takePending(ctx context.Context, state string) (pendingLink, e
 	return p, nil
 }
 
-// setBinding is Lax, not Strict like the session cookie: the browser must send
-// it on the top-level redirect coming back from the provider's site.
+// Lax, not Strict: the browser must send it on the redirect back from the provider.
 func (s *Service) setBinding(w http.ResponseWriter, service, value string, maxAge int) {
 	// Secure follows the API's scheme: plain-HTTP dev and LAN setups would lose the cookie.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec

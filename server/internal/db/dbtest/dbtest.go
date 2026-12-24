@@ -14,9 +14,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/db"
 )
 
-// Pool creates a throwaway database, so tests never touch tables that other
-// packages' tests (e.g. the migration test) wipe in parallel. It skips the test
-// when DATABASE_URL is not set.
+// A throwaway database, so tests never touch tables other packages' tests wipe in parallel.
 func Pool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	base := os.Getenv("DATABASE_URL")

@@ -17,9 +17,7 @@ import (
 
 const (
 	// A token this close to expiry is refreshed before it is handed out.
-	expiryLeeway = time.Minute
-	// The background refresher wakes up every refreshEvery and renews the
-	// tokens that expire within refreshWindow.
+	expiryLeeway  = time.Minute
 	refreshEvery  = time.Minute
 	refreshWindow = 10 * time.Minute
 	// persistTimeout bounds saving tokens the provider has already issued.
@@ -27,9 +25,7 @@ const (
 )
 
 var (
-	ErrNotLinked = errors.New("service not linked")
-	// ErrRelinkRequired means the access token expired and cannot be renewed:
-	// the user has to link the service again.
+	ErrNotLinked       = errors.New("service not linked")
 	ErrRelinkRequired  = errors.New("service must be linked again")
 	ErrTokenUnreadable = errors.New("stored token cannot be decrypted, link the service again")
 )
@@ -81,9 +77,7 @@ func expiry(tok *oauth2.Token) *time.Time {
 	return &e
 }
 
-// Credentials returns a usable access token for the user's linked service,
-// refreshing it first when it is about to expire. The row stays locked during
-// the refresh, so concurrent callers wait for it instead of spending the same
+// The row stays locked during a refresh, so concurrent callers cannot spend a
 // single-use refresh token twice.
 func (s *Service) Credentials(ctx context.Context, userID uuid.UUID, service string) (node.Credentials, error) {
 	tx, err := s.pool.Begin(ctx)
@@ -113,10 +107,7 @@ func (s *Service) Credentials(ctx context.Context, userID uuid.UUID, service str
 	return node.Credentials{AccessToken: access}, nil
 }
 
-// RefreshDue renews every token of a configured provider that expires before
-// the given time, one row per transaction. SKIP LOCKED lets several API
-// replicas sweep at once without renewing a token twice. Failures are logged
-// and the sweep moves on; the returned count is the number of tokens renewed.
+// SKIP LOCKED lets several API replicas sweep at once without renewing a token twice.
 func (s *Service) RefreshDue(ctx context.Context, before time.Time) (int, error) {
 	services := s.Configured()
 	skip := []uuid.UUID{} // not nil: ANY(NULL) would match no row
@@ -173,9 +164,7 @@ func expiresBefore(row sqlc.UserService, t time.Time) bool {
 	return row.ExpiresAt != nil && row.ExpiresAt.Before(t)
 }
 
-// refresh trades the locked row's refresh token for new tokens and saves them
-// in tx. A refresh token the provider rejects for good is dropped, so it is
-// not tried again, and ErrRelinkRequired is returned.
+// A refresh token the provider rejects for good is dropped, so it is not tried again.
 func (s *Service) refresh(ctx context.Context, tx pgx.Tx, row sqlc.UserService) (string, error) {
 	if row.RefreshTokenEnc == nil {
 		return "", ErrRelinkRequired
@@ -219,15 +208,13 @@ func (s *Service) refresh(ctx context.Context, tx pgx.Tx, row sqlc.UserService) 
 	return tok.AccessToken, nil
 }
 
-// persistContext ignores cancellation: once the provider has rotated a refresh
-// token, the old one is dead, so a shutdown before the save would force the
-// user to link again.
+// Cancellation is ignored: the provider has already rotated the refresh token,
+// so losing the save would force the user to link again.
 func persistContext(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), persistTimeout)
 }
 
-// endRefresh commits a refresh, including a dropped refresh token, and rolls
-// back anything else. It returns the refresh error, or the commit error.
+// A dropped refresh token is committed too; any other error rolls back.
 func endRefresh(ctx context.Context, tx pgx.Tx, err error) error {
 	if err != nil && !errors.Is(err, ErrRelinkRequired) {
 		_ = tx.Rollback(ctx)
@@ -246,8 +233,7 @@ func isInvalidGrant(err error) bool {
 	return errors.As(err, &re) && re.ErrorCode == "invalid_grant"
 }
 
-// describe keeps provider response bodies out of the logs: a body could hold
-// a token.
+// Provider response bodies stay out of the logs: a body could hold a token.
 func describe(err error) string {
 	var re *oauth2.RetrieveError
 	if !errors.As(err, &re) {
