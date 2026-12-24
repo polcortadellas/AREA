@@ -127,7 +127,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
     ],
     [
       t('history.duration'),
-      formatDuration(detail.started_at, detail.finished_at),
+      formatDuration(detail.started_at, detail.finished_at, i18n.language),
     ],
   ] as const;
 
@@ -261,6 +261,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
+                i18n.language,
               );
               const nextRetry = formatDateTime(
                 step.next_retry_at,

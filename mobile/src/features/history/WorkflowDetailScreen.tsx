@@ -326,7 +326,7 @@ function RunRow({
   const { colors } = useTheme();
   const statusLabel = t(`history.runStatus.${run.status}`);
   const created = formatDateTime(run.created_at, locale);
-  const duration = formatDuration(run.started_at, run.finished_at);
+  const duration = formatDuration(run.started_at, run.finished_at, locale);
 
   return (
     <Pressable

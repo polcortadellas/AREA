@@ -19,7 +19,11 @@ interface RunListItemProps {
 export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
   const { t, i18n } = useTranslation();
   const created = formatDateTime(run.created_at, i18n.language);
-  const duration = formatDuration(run.started_at, run.finished_at);
+  const duration = formatDuration(
+    run.started_at,
+    run.finished_at,
+    i18n.language,
+  );
 
   return (
     <li>

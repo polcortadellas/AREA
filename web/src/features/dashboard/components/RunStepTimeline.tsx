@@ -128,7 +128,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
     ['createdAt', formatDateTime(run.created_at, i18n.language)],
     ['startedAt', formatDateTime(run.started_at, i18n.language)],
     ['finishedAt', formatDateTime(run.finished_at, i18n.language)],
-    ['duration', formatDuration(run.started_at, run.finished_at)],
+    [
+      'duration',
+      formatDuration(run.started_at, run.finished_at, i18n.language),
+    ],
   ] as const;
 
   const routedNote = (step: RunStep) => {
@@ -241,6 +244,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
+                i18n.language,
               );
               const routed =
                 nodeMeta?.kind === 'condition' ? routedNote(step) : null;
