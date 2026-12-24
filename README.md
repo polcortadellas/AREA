@@ -1,5 +1,7 @@
 # AREA
 
+[![CI](https://github.com/polcortadellas/AREA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/polcortadellas/AREA/actions/workflows/ci.yml?query=branch%3Amain)
+
 AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, React Native Android client).
 
 ## Milestone 1 deliverables
@@ -86,6 +88,10 @@ make logs      # follow the logs of every container
 make down      # stop the stack (data volumes are kept)
 docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
+
+## Releases
+
+Every version, with its images, changelog and Android APK, is in the [GitHub Releases of polcortadellas/AREA](https://github.com/polcortadellas/AREA/releases). How to release, redeploy and roll back: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Backup and restore
 
