@@ -32,9 +32,16 @@ import { useWorkflowDetail } from './useWorkflowDetail';
 import { WorkflowStepsCard } from './WorkflowStepsCard';
 import { useLanguage, useServerMessage } from '../../i18n';
 
+// An i18n key, not text, so a message on screen follows a language switch.
 type FeedbackState = {
   tone: 'success' | 'error';
-  message: string;
+  key:
+    | 'workflows.resumedFeedback'
+    | 'workflows.pausedFeedback'
+    | 'workflows.toggleFailed'
+    | 'history.triggered'
+    | 'history.triggerFailed';
+  name: string;
 } | null;
 
 export function WorkflowDetailScreen({
@@ -100,17 +107,16 @@ export function WorkflowDetailScreen({
     if (ok) {
       setFeedback({
         tone: 'success',
-        message: t(
-          nextEnabled
-            ? 'workflows.resumedFeedback'
-            : 'workflows.pausedFeedback',
-          { name: displayName },
-        ),
+        key: nextEnabled
+          ? 'workflows.resumedFeedback'
+          : 'workflows.pausedFeedback',
+        name: displayName,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('workflows.toggleFailed', { name: displayName }),
+        key: 'workflows.toggleFailed',
+        name: displayName,
       });
     }
   };
@@ -124,12 +130,14 @@ export function WorkflowDetailScreen({
     if (accepted) {
       setFeedback({
         tone: 'success',
-        message: t('history.triggered', { name: displayName }),
+        key: 'history.triggered',
+        name: displayName,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('history.triggerFailed'),
+        key: 'history.triggerFailed',
+        name: displayName,
       });
     }
   };
@@ -214,7 +222,7 @@ export function WorkflowDetailScreen({
           <StatusMessage
             testID="workflow-detail-feedback"
             tone={feedback.tone}
-            message={feedback.message}
+            message={t(feedback.key, { name: feedback.name })}
           />
         ) : null}
 

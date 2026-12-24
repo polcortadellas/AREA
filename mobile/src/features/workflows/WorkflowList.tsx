@@ -46,9 +46,14 @@ type WorkflowListProps = {
   unlinkedByWorkflowId?: ReadonlyMap<string, string[]>;
 };
 
+// An i18n key, not text, so a message on screen follows a language switch.
 type FeedbackState = {
   tone: 'success' | 'error';
-  message: string;
+  key:
+    | 'workflows.resumedFeedback'
+    | 'workflows.pausedFeedback'
+    | 'workflows.toggleFailed';
+  name: string;
 } | null;
 
 const FILTER_OPTIONS: ReadonlyArray<WorkflowStatusFilter> = [
@@ -112,17 +117,16 @@ export function WorkflowList({
     if (ok) {
       setFeedback({
         tone: 'success',
-        message: t(
-          nextEnabled
-            ? 'workflows.resumedFeedback'
-            : 'workflows.pausedFeedback',
-          { name: workflow.name },
-        ),
+        key: nextEnabled
+          ? 'workflows.resumedFeedback'
+          : 'workflows.pausedFeedback',
+        name: workflow.name,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('workflows.toggleFailed', { name: workflow.name }),
+        key: 'workflows.toggleFailed',
+        name: workflow.name,
       });
     }
   };
@@ -133,7 +137,7 @@ export function WorkflowList({
         <StatusMessage
           testID="workflows-feedback"
           tone={feedback.tone}
-          message={feedback.message}
+          message={t(feedback.key, { name: feedback.name })}
         />
       ) : null}
 
