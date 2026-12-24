@@ -1,0 +1,137 @@
+name: Release
+
+# SYS-RELEASE (docs/RELEASE.md): a push to main publishes images tagged with the commit;
+# a version tag turns them into a release and deploys it to staging.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# main and a tag on the same commit wait for each other, so the images are built once
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    if: github.repository == 'polcortadellas/AREA'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: github.ref_type == 'tag'
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] ||
+            { echo "::error::use vX.Y.Z or vX.Y.Z-rcN"; exit 1; }
+          # A release candidate may come from any branch
+          [[ $GITHUB_REF_NAME == *-rc* ]] || git merge-base --is-ancestor HEAD origin/main ||
+            { echo "::error::a final version must be on main"; exit 1; }
+
+  images:
+    name: Publish image (${{ matrix.app }})
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - app: server
+            context: ./server
+            dockerfile: ./server/Dockerfile
+          - app: web
+            context: .
+            dockerfile: ./web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build once per commit, then tag
+        env:
+          IMAGE: ghcr.io/polcortadellas/area-${{ matrix.app }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          CONTEXT: ${{ matrix.context }}
+          # Baked into the web bundle; a secret only so the host does not show in public logs
+          API_URL: ${{ secrets.STAGING_API_URL }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          if ! docker buildx imagetools inspect "$IMAGE:$sha" >/dev/null 2>&1; then
+            docker build -t "$IMAGE:$sha" -f "$DOCKERFILE" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$sha" \
+              --build-arg "COMMIT=$sha" --build-arg "VITE_API_URL=${API_URL:-http://localhost:8080}" "$CONTEXT"
+            docker push -q "$IMAGE:$sha"
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            docker buildx imagetools create -t "$IMAGE:$GITHUB_REF_NAME" "$IMAGE:$sha"
+          fi
+
+  apk:
+    name: Build the APK
+    if: github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker build -t area-android-builder -f ./mobile/Dockerfile .
+          docker cp "$(docker create area-android-builder)":/opt/AREA.apk AREA.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: AREA.apk
+          if-no-files-found: error
+
+  release:
+    name: Create the release
+    needs: [images, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Publish with the changelog since the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          if [[ $tag == *-rc* ]]; then
+            kind=(--prerelease --latest=false)
+            previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ || true)
+          else
+            kind=(--latest)
+            previous=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-rc*' HEAD^ || true)
+          fi
+          [ -z "$previous" ] || kind+=(--notes-start-tag "$previous")
+          cat > notes.md <<EOF
+          Commit $(git rev-parse HEAD)
+
+          | Component | Image |
+          |---|---|
+          | Server | \`ghcr.io/polcortadellas/area-server:$tag\` |
+          | Web | \`ghcr.io/polcortadellas/area-web:$tag\` |
+          | Android | \`AREA.apk\`, below |
+          EOF
+          gh release create "$tag" AREA.apk --verify-tag --title "$tag" \
+            --notes-file notes.md --generate-notes "${kind[@]}"
+
+  deploy:
+    name: Staging
+    needs: release
+    uses: ./.github/workflows/deploy.yml
+    with:
+      version: ${{ github.ref_name }}
+    secrets: inherit

@@ -3,6 +3,7 @@ name: CI y copia a privado
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 jobs:
@@ -34,4 +35,4 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan github.com >> ~/.ssh/known_hosts
           ssh -T git@github.com || true
-          git push --force "git@github.com:${PRIVATE_REPO}.git" refs/heads/main:refs/heads/main
+          git push --force "git@github.com:${PRIVATE_REPO}.git" refs/remotes/origin/main:refs/heads/main 'refs/tags/*:refs/tags/*'
