@@ -3,8 +3,8 @@
 
 POST / with {"version": "vX.Y.Z"} starts a deployment. The request is signed:
 X-Area-Signature = HMAC-SHA256(DEPLOY_HMAC_KEY, "<X-Area-Timestamp>.<body>") in hex.
-GET / answers the state of the last deployment. Listens on localhost only: put
-the host's HTTPS proxy in front of it.
+GET / answers the state of the last deployment. Listens on localhost, or on
+DEPLOY_HOST if the HTTPS proxy in front of it runs in a container.
 """
 
 import hashlib
@@ -98,4 +98,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if len(KEY) < 32:
         sys.exit("DEPLOY_HMAC_KEY must have at least 32 characters")
-    ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("DEPLOY_PORT", "9000"))), Handler).serve_forever()
+    address = (os.environ.get("DEPLOY_HOST", "127.0.0.1"), int(os.environ.get("DEPLOY_PORT", "9000")))
+    ThreadingHTTPServer(address, Handler).serve_forever()

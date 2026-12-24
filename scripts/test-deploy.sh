@@ -10,7 +10,7 @@ tmp=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=area-deploy-test
 export API_PORT=18280 WEB_PORT=18281 MAILPIT_UI_PORT=18225
 export AREA_DIR=$tmp/clone AREA_REGISTRY=localhost:15000/area AREA_RELEASES_URL=file://$tmp/releases
-export DEPLOY_PORT=19000 DEPLOY_WEBHOOK_URL=http://127.0.0.1:19000 DEPLOY_HMAC_KEY CHECK_TRIES=10 POLL_SECONDS=1
+export DEPLOY_PORT=19000 DEPLOY_HOST=127.0.0.2 DEPLOY_WEBHOOK_URL=http://127.0.0.2:19000 DEPLOY_HMAC_KEY CHECK_TRIES=10 POLL_SECONDS=1
 DEPLOY_HMAC_KEY=$(openssl rand -hex 32)
 
 cleanup() {
@@ -45,6 +45,10 @@ expect() {
   [ "$code" = "$1" ] || fail "request for '$2' answered $code, expected $1"
 }
 
+echo "== Both .env examples hold the same variables"
+names() { grep -oE '^[A-Z_]+=' "$1" | sort; }
+diff <(names .env.example) <(names .env.prod.example) || fail "add the variable to both files"
+
 echo "== Publish v0.0.1, v0.0.2 and a broken v0.0.3"
 docker run -d --name area-deploy-registry -p 127.0.0.1:15000:5000 registry:2 >/dev/null
 mkdir "$tmp/origin"
@@ -57,7 +61,8 @@ git ls-files -co --exclude-standard | tar -cf - --ignore-failed-read -T - | tar 
   for v in v0.0.1 v0.0.2 v0.0.3; do git tag "$v"; done
 )
 git clone -q "$tmp/origin" "$AREA_DIR"
-make -s -C "$AREA_DIR" env
+make -s -C "$AREA_DIR" env FROM=.env.prod.example
+grep -q "=change-me" "$AREA_DIR/.env" && fail "a secret was not filled in"
 commit=$(git -C "$AREA_DIR" rev-parse HEAD)
 docker build -q -t "$AREA_REGISTRY/area-server:v0.0.1" --build-arg "COMMIT=$commit" server >/dev/null
 printf 'FROM %s\nENTRYPOINT ["/missing"]\n' "$AREA_REGISTRY/area-server:v0.0.1" |

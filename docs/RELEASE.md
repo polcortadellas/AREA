@@ -62,24 +62,50 @@ Tag a release candidate that cannot start, on a branch that is never merged:
 
 ### Host
 
-It needs Docker Compose 2.24 or later, Git, curl, Python 3, a user `area` in the `docker` group and an HTTPS proxy.
+It needs an x86_64 machine with Docker Compose 2.24 or later, Git, make, openssl, curl, Python 3 and an HTTPS proxy. Nobody copies code to it: the clone only brings the Compose files, and the application arrives in the images.
 
 ```bash
+sudo useradd --system --create-home --shell /usr/sbin/nologin area
+sudo usermod -aG docker area
 sudo mkdir -p /opt/area /opt/area-deploy && sudo chown area: /opt/area
 sudo -u area git clone https://github.com/polcortadellas/AREA.git /opt/area
-cd /opt/area && sudo -u area make env
+sudo -u area make -C /opt/area env FROM=.env.prod.example
+sudo chmod 600 /opt/area/.env
+```
+
+Then replace the `<...>` in `/opt/area/.env` and add the OAuth keys. The secrets are already filled in with `openssl`. To make one by hand: `openssl rand -base64 32` for `TOKEN_ENCRYPTION_KEY`, `openssl rand -hex 24` for the others.
+
+Install the webhook:
+
+```bash
+cd /opt/area
 sudo cp deploy/deploy.sh deploy/webhook.py /opt/area-deploy/
 sudo cp deploy/area-deploy.service /etc/systemd/system/
-printf 'AREA_DIR=/opt/area\nDEPLOY_HMAC_KEY=%s\n' "$(openssl rand -hex 32)" | sudo tee /etc/area-deploy.env >/dev/null
-sudo chmod 600 /etc/area-deploy.env
+printf 'AREA_DIR=/opt/area\nDEPLOY_HOST=127.0.0.1\nDEPLOY_HMAC_KEY=%s\n' "$(openssl rand -hex 32)" | sudo install -m 600 /dev/stdin /etc/area-deploy.env
 sudo systemctl enable --now area-deploy
 ```
 
-Then set `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `CORS_ORIGINS` and the OAuth keys in `/opt/area/.env`.
-
 The two scripts live outside the clone because `deploy.sh` checks out another version while it runs. Copy them again when they change.
 
-Point the HTTPS proxy to three local ports: the API (8080), the web client (8081) and the webhook (9000). Keep Mailpit (8025) closed to the Internet: it shows every confirmation e-mail.
+The user `area` has no password or shell, but the `docker` group gives it the same power as root on the host.
+
+### HTTPS proxy
+
+| Domain | Goes to |
+|---|---|
+| `<APP_DOMAIN>` | web client, port 18081 |
+| `<API_DOMAIN>` | API, port 18080 |
+| `<DEPLOY_DOMAIN>` | webhook, port 9000 |
+
+The API needs its own domain because it shares paths such as `/auth/google/callback` with the web client. The proxy talks plain `http` to the three. No websockets are used.
+
+If the proxy runs in a container (Nginx Proxy Manager), `127.0.0.1` is the container itself. Use the gateway of its Docker network as the destination, and set the same address in `DEPLOY_HOST`:
+
+```bash
+docker inspect nginx-proxy-manager --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}'
+```
+
+Open only ports 80 and 443 to the Internet. PostgreSQL and Redis publish no port. Mailpit shows every confirmation e-mail, so it is only reachable from the host: `ssh -L 8025:127.0.0.1:8025 <host>`.
 
 ### GitHub
 

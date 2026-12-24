@@ -6,10 +6,12 @@ Wants=network-online.target
 
 [Service]
 User=area
-# AREA_DIR and DEPLOY_HMAC_KEY
+# AREA_DIR, DEPLOY_HMAC_KEY and, behind a proxy in a container, DEPLOY_HOST
 EnvironmentFile=/etc/area-deploy.env
 ExecStart=/usr/bin/python3 /opt/area-deploy/webhook.py
 Restart=on-failure
+# DEPLOY_HOST may not exist until Docker has created its network
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

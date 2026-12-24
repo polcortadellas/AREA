@@ -12,7 +12,7 @@ env:
 			*=change-me*) echo "$${line%%=*}=$$(openssl rand -hex 24)" ;; \
 			*) echo "$$line" ;; \
 		esac; \
-	done < .env.example > .env
+	done < $(or $(FROM),.env.example) > .env
 	@echo ".env created with random secrets"
 
 BACK = postgres backup redis mailpit api worker scheduler
