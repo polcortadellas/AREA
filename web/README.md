@@ -115,7 +115,11 @@ Routes: `/workflows/new` (`POST /workflows`) and `/workflows/:workflowId/edit` (
 ## Translations
 
 - English (`locales/en/common.json`) is the source of truth. The Spanish file must have the same keys, or `tsc` fails.
-- `t('key')` is type-checked: a misspelled key is a compile error.
+- `t('key')` is type-checked: a misspelled key is a compile error. A test also rejects extra keys, empty or untranslated texts and different parameters.
+- Text written in a component is a lint error (`shared/eslint/no-literal-text.cjs`, the same rule as on mobile), and `src/test/spanish.test.tsx` opens every page and fails if any English is left after a switch. Add new pages to it.
+- Write `{{count, number}}`, not `{{count}}`, so numbers follow the language. Dates and durations: `formatDateTime` and `formatDuration` from `@area/shared`.
+- Keep an i18n key in state, never a translated string: it would not follow a language switch.
+- The server writes in English. `useAbout()` returns `/about.json` with its descriptions translated (`shared/src/i18n/locales/es/catalogue.json`; a node without a translation shows the server's text). `useServerMessage()` translates workflow problems and run errors, which `shared/src/serverMessagePatterns.ts` recognises by their text; an unknown one is shown as a technical detail.
 - The language is detected from the browser, saved in `localStorage` (`area.lang`), and `<html lang>` follows it.
 - Form validation: put an i18n key as the zod message (`z.email('validation.email')`); `FormMessage` translates it.
 
