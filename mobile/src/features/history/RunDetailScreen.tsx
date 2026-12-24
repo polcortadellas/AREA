@@ -40,12 +40,13 @@ import {
   type Colors,
 } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
-import { useLanguage } from '../../i18n';
+import { useLanguage, useServerMessage } from '../../i18n';
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const { workflowId, runId, workflowName } = route.params;
   const { t, i18n } = useTranslation();
   const language = useLanguage();
+  const serverMessage = useServerMessage();
   const { colors } = useTheme();
   const { run, workflow, about, reloadAll, reloadRun } = useRunDetail(
     workflowId,
@@ -205,7 +206,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
           <StatusMessage
             testID="run-detail-run-error"
             tone="error"
-            message={`${t('history.runError')}: ${detail.error}`}
+            message={`${t('history.runError')}: ${serverMessage(detail.error)}`}
           />
         ) : null}
 
@@ -409,7 +410,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                       <StatusMessage
                         testID={`run-step-error-${step.node_id}`}
                         tone="error"
-                        message={`${t('history.stepError')}: ${step.error}`}
+                        message={`${t('history.stepError')}: ${serverMessage(step.error)}`}
                       />
                     ) : null}
 

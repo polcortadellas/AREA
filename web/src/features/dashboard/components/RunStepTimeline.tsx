@@ -29,6 +29,7 @@ import { CodeJsonBlock } from '@/shared/ui/code-json-block';
 import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
 import { StatusBadge } from './StatusBadge';
 import { useLanguage } from '@/shared/i18n/useLanguage';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 interface RunStepTimelineProps {
   run: RunDetail;
@@ -113,6 +114,7 @@ function CopyRunId({ id }: { id: string }) {
 
 export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
   const { t, i18n } = useTranslation();
+  const serverMessage = useServerMessage();
   const language = useLanguage();
   const about = useAbout().data;
 
@@ -183,7 +185,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                   {t('dashboard.history.runError')}
                 </p>
                 <p className="mt-0.5 font-mono text-[13px] [overflow-wrap:anywhere]">
-                  {run.error}
+                  {serverMessage(run.error)}
                 </p>
               </div>
             </div>
@@ -390,7 +392,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                             {t('dashboard.history.stepError')}
                           </p>
                           <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">
-                            {step.error}
+                            {serverMessage(step.error)}
                           </p>
                         </div>
                       </div>

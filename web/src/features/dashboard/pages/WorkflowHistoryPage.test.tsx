@@ -54,12 +54,12 @@ describe('WorkflowHistoryPage', () => {
     });
     expect(
       await within(detailRegion).findByText(
-        'discord webhook returned HTTP 429: rate limited',
+        'Gave up after 3 attempts: Discord answered with error 429: You are being rate limited.',
       ),
     ).toBeInTheDocument();
     expect(
       within(detailRegion).getByText(
-        'node discord_bug_alert: discord webhook returned HTTP 429',
+        'Step discord_bug_alert: Gave up after 3 attempts: Discord answered with error 429: You are being rate limited.',
       ),
     ).toBeInTheDocument();
     expect(within(detailRegion).getByText('Step error')).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('WorkflowHistoryPage', () => {
     expect(await screen.findByText('Attempt 2')).toBeInTheDocument();
     expect(screen.getByText(/^Next retry:/)).toBeInTheDocument();
     expect(
-      screen.getByText('discord: 503 Service Unavailable'),
+      screen.getByText('Discord answered with error 503: Service Unavailable'),
     ).toBeInTheDocument();
   });
 

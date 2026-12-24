@@ -9,6 +9,7 @@ import {
 } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 import { StatusBadge } from './StatusBadge';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 interface RunListItemProps {
   workflowId: string;
@@ -18,6 +19,7 @@ interface RunListItemProps {
 
 export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
   const { t, i18n } = useTranslation();
+  const serverMessage = useServerMessage();
   const created = formatDateTime(run.created_at, i18n.language);
   const duration = formatDuration(
     run.started_at,
@@ -52,7 +54,7 @@ export function RunListItem({ workflowId, run, isSelected }: RunListItemProps) {
 
         {run.error && (
           <p className="mt-1 truncate font-mono text-xs text-destructive">
-            {run.error}
+            {serverMessage(run.error)}
           </p>
         )}
       </Link>

@@ -30,7 +30,7 @@ import {
 } from '../../theme/theme';
 import { useWorkflowDetail } from './useWorkflowDetail';
 import { WorkflowStepsCard } from './WorkflowStepsCard';
-import { useLanguage } from '../../i18n';
+import { useLanguage, useServerMessage } from '../../i18n';
 
 type FeedbackState = {
   tone: 'success' | 'error';
@@ -323,6 +323,7 @@ function RunRow({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const serverMessage = useServerMessage();
   const { colors } = useTheme();
   const statusLabel = t(`history.runStatus.${run.status}`);
   const created = formatDateTime(run.created_at, locale);
@@ -358,7 +359,7 @@ function RunRow({
             numberOfLines={1}
             style={[styles.runError, { color: colors.danger }]}
           >
-            {run.error}
+            {serverMessage(run.error)}
           </Text>
         ) : null}
       </View>

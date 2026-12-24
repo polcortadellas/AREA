@@ -11,7 +11,8 @@ export type BuilderErrorBannerKey =
 export type ParsedWorkflowErrors = {
   byNode: Record<string, string[]>;
   byField: Record<string, Record<string, string[]>>;
-  global: string[];
+  /** Problems of the whole workflow, or of a node the page does not show. */
+  global: { node?: string; message: string }[];
   bannerKey: BuilderErrorBannerKey | null;
 };
 
@@ -27,7 +28,7 @@ export function emptyWorkflowErrors(): ParsedWorkflowErrors {
 /**
  * Extracts field names mentioned in a server validation message, such as:
  * - `"message": node "start" does not declare output "nope"`
- * - `invalid node configuration: "repo" is required; "issue_number" must be a number`
+ * - `invalid config: "repo" is required; "issue_number" must be a number`
  * - `"right" is required`
  */
 export function extractReferencedFields(message: string): string[] {
@@ -84,9 +85,7 @@ export function extractWorkflowProblems(
           result.byField[nodeId] = nodeFields;
         }
       } else {
-        result.global.push(
-          nodeId ? `${nodeId}: ${problem.message}` : problem.message,
-        );
+        result.global.push({ node: nodeId, message: problem.message });
       }
     }
     return result;

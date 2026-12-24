@@ -19,7 +19,7 @@ describe('DeadRunsPage', () => {
     expect(item).toHaveTextContent('Failed step: discord_bug_alert');
     expect(item).toHaveTextContent('Attempts: 5');
     expect(item).toHaveTextContent(
-      'discord webhook returned HTTP 503: service unavailable',
+      'Gave up after 5 attempts: Discord answered with error 503: Service Unavailable',
     );
 
     const detail = screen.getByRole('region', { name: 'Run details' });

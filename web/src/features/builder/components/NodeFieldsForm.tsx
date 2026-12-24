@@ -11,6 +11,7 @@ import { CircleAlert } from 'lucide-react';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
 import { VariableTokenInput } from './VariableTokenInput';
 import { useLanguage } from '@/shared/i18n/useLanguage';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 const MULTILINE_KEYS = new Set(['body', 'content', 'message']);
 
@@ -63,6 +64,7 @@ export function NodeFieldsForm({
   onChange: (key: string, value: string | boolean) => void;
 }) {
   const { t } = useTranslation();
+  const serverMessage = useServerMessage();
   const language = useLanguage();
 
   if (inputs.length === 0) {
@@ -93,7 +95,7 @@ export function NodeFieldsForm({
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
             />
-            {errors[0]}
+            {serverMessage(errors[0])}
           </p>
         );
 

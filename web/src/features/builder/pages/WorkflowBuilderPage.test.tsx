@@ -470,7 +470,7 @@ describe('WorkflowBuilderPage', () => {
 
     const stepAlert = await within(reaction2).findByRole('alert');
     expect(stepAlert).toHaveTextContent(
-      '"message": node "trigger" does not declare output "nope"',
+      '"message": the step "trigger" has no output "nope".',
     );
     expect(reaction2Input).toHaveAttribute('aria-invalid', 'true');
     expect(
@@ -506,7 +506,9 @@ describe('WorkflowBuilderPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
     const conditionAlert = await within(conditionStep).findByRole('alert');
-    expect(conditionAlert).toHaveTextContent('branch "false" is empty');
+    expect(conditionAlert).toHaveTextContent(
+      'The False branch is empty: add at least one step.',
+    );
   });
 
   it('loads an existing workflow for editing and supports Spanish translations', async () => {
