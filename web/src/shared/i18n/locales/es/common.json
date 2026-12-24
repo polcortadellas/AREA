@@ -104,7 +104,7 @@
       "fallbackName": "Flujo de trabajo",
       "subtitle": "Inspecciona cada ejecución, datos del disparador, estado de cada paso y su salida.",
       "runsHeading": "Ejecuciones",
-      "runsCount": "{{count}} mostradas",
+      "runsCount": "{{count, number}} mostradas",
       "limitLabel": "Ejecuciones a mostrar",
       "loadingRuns": "Cargando historial de ejecución…",
       "loadRunsError": "No se pudo cargar el historial de ejecución.",
@@ -124,11 +124,11 @@
       "triggerPayload": "Datos del disparador",
       "emptyPayload": "No se registraron datos del disparador.",
       "stepsHeading": "Pasos",
-      "stepsCount": "{{count}} pasos",
+      "stepsCount": "{{count, number}} pasos",
       "emptySteps": "Aún no hay pasos registrados para esta ejecución.",
-      "stepNumber": "Paso {{index}}",
+      "stepNumber": "Paso {{index, number}}",
       "nodeId": "Nodo",
-      "attempt": "Intento {{count}}",
+      "attempt": "Intento {{count, number}}",
       "nextRetryAt": "Próximo intento",
       "notExecuted": "No ejecutado",
       "output": "Salida",
@@ -157,7 +157,7 @@
       "copyRunId": "Copiar el ID de la ejecución",
       "copied": "Copiado",
       "deadTitle": "Sin más reintentos",
-      "deadTitleAttempt": "Sin más reintentos (intento {{count}})",
+      "deadTitleAttempt": "Sin más reintentos (intento {{count, number}})",
       "deadResume": "La nueva ejecución empieza en {{step}}. Los pasos que ya funcionaron no se repiten.",
       "replayFailedSteps": "Repetir los pasos fallidos",
       "routedTrue": "Enviado a la rama verdadera",
@@ -177,7 +177,7 @@
       "emptyTitle": "No hay ejecuciones fallidas",
       "emptyDescription": "Cuando un paso sigue fallando tras todos sus reintentos, su ejecución aparece aquí.",
       "failedStep": "Paso fallido",
-      "attempts": "Intentos: {{count}}",
+      "attempts": "Intentos: {{count, number}}",
       "replayHint": "Los pasos que funcionaron no se repiten: la ejecución continúa en el paso que falló.",
       "replay": "Volver a ejecutar",
       "replaying": "Ejecutando de nuevo…",
@@ -186,12 +186,12 @@
       "replayFailedAgain": "Ha vuelto a fallar. Revisa el error del paso más abajo."
     },
     "dlq": {
-      "text_one": "{{count}} ejecución fallida espera que la vuelvas a ejecutar.",
-      "text_other": "{{count}} ejecuciones fallidas esperan que las vuelvas a ejecutar.",
+      "text_one": "{{count, number}} ejecución fallida espera que la vuelvas a ejecutar.",
+      "text_other": "{{count, number}} ejecuciones fallidas esperan que las vuelvas a ejecutar.",
       "link": "Revisar ejecuciones"
     },
-    "countSticker_one": "{{count}} flujo · {{active}} en marcha",
-    "countSticker_other": "{{count}} flujos · {{active}} en marcha"
+    "countSticker_one": "{{count, number}} flujo · {{active, number}} en marcha",
+    "countSticker_other": "{{count, number}} flujos · {{active, number}} en marcha"
   },
   "builder": {
     "title": "Crear flujo de trabajo",
@@ -244,8 +244,8 @@
     "reactions": {
       "heading": "Reacciones",
       "description": "Encadena una o más reacciones ejecutadas secuencialmente.",
-      "stepHeading": "Reacción {{index}}",
-      "branchStepHeading": "{{branch}} · Reacción {{index}}",
+      "stepHeading": "Reacción {{index, number}}",
+      "branchStepHeading": "{{branch}} · Reacción {{index, number}}",
       "reactionLabel": "Reacción",
       "add": "Añadir reacción",
       "remove": "Eliminar reacción",
@@ -277,13 +277,13 @@
       "unauthorized": "Debes iniciar sesión para guardar un flujo de trabajo.",
       "network": "No se puede conectar con el servidor.",
       "unknown": "No se pudo guardar el flujo de trabajo. Inténtalo de nuevo.",
-      "summary_one": "Este flujo aún no se puede guardar: {{count}} problema.",
-      "summary_other": "Este flujo aún no se puede guardar: {{count}} problemas.",
+      "summary_one": "Este flujo aún no se puede guardar: {{count, number}} problema.",
+      "summary_other": "Este flujo aún no se puede guardar: {{count, number}} problemas.",
       "showStep": "Ver paso"
     },
     "step": {
-      "problems_one": "{{count}} problema",
-      "problems_other": "{{count}} problemas"
+      "problems_one": "{{count, number}} problema",
+      "problems_other": "{{count, number}} problemas"
     },
     "picker": {
       "title": "Insertar variable",
@@ -391,7 +391,7 @@
       "link": "Vincular servicios"
     },
     "accountsHeading": "Cuentas por vincular",
-    "linkedCount": "{{linked}} de {{total}} vinculadas",
+    "linkedCount": "{{linked, number}} de {{total, number}} vinculadas",
     "linkedBadge": "Vinculado",
     "permissions": "Permisos",
     "notLinkedHint": "Los flujos que usan {{service}} no se ejecutarán hasta que lo vincules. Lo confirmarás en la página de {{service}}.",
@@ -420,8 +420,8 @@
   },
   "ui": {
     "codeBlock": {
-      "fieldCount_one": "{{count}} campo",
-      "fieldCount_other": "{{count}} campos",
+      "fieldCount_one": "{{count, number}} campo",
+      "fieldCount_other": "{{count, number}} campos",
       "empty": "vacío",
       "copy": "Copiar",
       "copyLabel": "Copiar {{title}}",
