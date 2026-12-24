@@ -206,7 +206,7 @@ export function VariablePicker({
       <div className="flex items-center justify-between gap-3 border-t bg-muted px-3 py-2 text-xs text-muted-foreground">
         <span>{t('builder.picker.footer')}</span>
         <span aria-hidden="true" className="shrink-0 font-mono">
-          ↑↓ · Enter
+          {t('builder.picker.keys')}
         </span>
       </div>
     </div>
