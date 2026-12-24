@@ -73,7 +73,7 @@ sudo -u area make -C /opt/area env FROM=.env.prod.example
 sudo chmod 600 /opt/area/.env
 ```
 
-Then replace the `<...>` in `/opt/area/.env` and add the OAuth keys. The secrets are already filled in with `openssl`. To make one by hand: `openssl rand -base64 32` for `TOKEN_ENCRYPTION_KEY`, `openssl rand -hex 24` for the others.
+Then replace the `<...>` in `/opt/area/.env` and add the OAuth keys (see [OAuth apps](#oauth-apps)). The secrets are already filled in with `openssl`. To make one by hand: `openssl rand -base64 32` for `TOKEN_ENCRYPTION_KEY`, `openssl rand -hex 24` for the others.
 
 Install the webhook:
 
@@ -107,6 +107,23 @@ docker inspect nginx-proxy-manager --format '{{range .NetworkSettings.Networks}}
 
 Open only ports 80 and 443 to the Internet. PostgreSQL and Redis publish no port. Mailpit shows every confirmation e-mail, so it is only reachable from the host: `ssh -L 8025:127.0.0.1:8025 <host>`.
 
+### OAuth apps
+
+| Provider | Redirect URI |
+|---|---|
+| Google | `https://<API_DOMAIN>/auth/google/callback` and `https://<API_DOMAIN>/services/google/callback` |
+| GitHub | `https://<API_DOMAIN>/services/github/callback` |
+| Spotify | `https://<API_DOMAIN>/services/spotify/callback` |
+
+- A GitHub OAuth app has only one callback URL, so staging needs its own app.
+- Google in testing mode only lets in the accounts under Audience > Test users, the owner included.
+
+After changing `.env`, start the running release again. Do it only while no deployment is running, or the two collide:
+
+```bash
+sudo -u area sh -c 'cd /opt/area && AREA_VERSION=v1.0.0 docker compose -f compose.yaml -f compose.release.yaml up -d --no-build'
+```
+
 ### GitHub
 
 Settings > Secrets and variables > Actions:
@@ -118,6 +135,8 @@ Settings > Secrets and variables > Actions:
 | `DEPLOY_HMAC_KEY` | The key in `/etc/area-deploy.env` |
 
 After the first run, make the packages `area-server` and `area-web` public (profile > Packages > Package settings > Change visibility). Until then the host cannot pull them.
+
+The very first push of each image may end in `denied` while GitHub creates the package. Run the failed jobs again: `gh run rerun <run id> --failed`.
 
 ## Security
 
