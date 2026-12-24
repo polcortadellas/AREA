@@ -104,7 +104,8 @@
       "fallbackName": "Workflow",
       "subtitle": "Inspect every run, trigger payload, step status, and output.",
       "runsHeading": "Runs",
-      "runsCount": "{{count, number}} shown",
+      "runsCount_one": "{{count, number}} shown",
+      "runsCount_other": "{{count, number}} shown",
       "limitLabel": "Runs to show",
       "loadingRuns": "Loading execution history…",
       "loadRunsError": "Could not load execution history.",
@@ -124,7 +125,8 @@
       "triggerPayload": "Trigger payload",
       "emptyPayload": "No trigger payload recorded.",
       "stepsHeading": "Steps",
-      "stepsCount": "{{count, number}} steps",
+      "stepsCount_one": "{{count, number}} step",
+      "stepsCount_other": "{{count, number}} steps",
       "emptySteps": "No steps recorded for this run yet.",
       "stepNumber": "Step {{index, number}}",
       "nodeId": "Node",
@@ -292,6 +294,7 @@
       "listLabel": "Upstream outputs",
       "footer": "Only steps that run before this one are listed.",
       "empty": "No variable matches “{{query}}”.",
+      "keys": "↑↓ · Enter",
       "none": "No earlier step declares an output yet."
     },
     "header": {

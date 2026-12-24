@@ -104,7 +104,8 @@
       "fallbackName": "Flujo de trabajo",
       "subtitle": "Inspecciona cada ejecución, datos del disparador, estado de cada paso y su salida.",
       "runsHeading": "Ejecuciones",
-      "runsCount": "{{count, number}} mostradas",
+      "runsCount_one": "{{count, number}} mostrada",
+      "runsCount_other": "{{count, number}} mostradas",
       "limitLabel": "Ejecuciones a mostrar",
       "loadingRuns": "Cargando historial de ejecución…",
       "loadRunsError": "No se pudo cargar el historial de ejecución.",
@@ -124,7 +125,8 @@
       "triggerPayload": "Datos del disparador",
       "emptyPayload": "No se registraron datos del disparador.",
       "stepsHeading": "Pasos",
-      "stepsCount": "{{count, number}} pasos",
+      "stepsCount_one": "{{count, number}} paso",
+      "stepsCount_other": "{{count, number}} pasos",
       "emptySteps": "Aún no hay pasos registrados para esta ejecución.",
       "stepNumber": "Paso {{index, number}}",
       "nodeId": "Nodo",
@@ -286,6 +288,7 @@
       "problems_other": "{{count, number}} problemas"
     },
     "picker": {
+      "keys": "↑↓ · Intro",
       "title": "Insertar variable",
       "filterLabel": "Filtrar variables",
       "filterPlaceholder": "Filtrar variables…",
