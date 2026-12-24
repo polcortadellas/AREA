@@ -28,6 +28,7 @@ import { cn } from '@/shared/lib/utils';
 import { CodeJsonBlock } from '@/shared/ui/code-json-block';
 import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
 import { StatusBadge } from './StatusBadge';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 interface RunStepTimelineProps {
   run: RunDetail;
@@ -112,6 +113,7 @@ function CopyRunId({ id }: { id: string }) {
 
 export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
   const { t, i18n } = useTranslation();
+  const language = useLanguage();
   const about = useGetAbout().data;
 
   const nodeIndex = new Map<string, WorkflowNode>(
@@ -215,7 +217,9 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
           <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[13px] before:w-0.5 before:bg-border">
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
-              const title = nodeMeta ? nodeTitle(about, nodeMeta) : undefined;
+              const title = nodeMeta
+                ? nodeTitle(about, nodeMeta, language)
+                : undefined;
               const branch = branches.get(step.node_id);
               const node = NODES[step.status];
               const NodeIcon = node.icon;

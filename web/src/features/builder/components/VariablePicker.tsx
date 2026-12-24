@@ -1,5 +1,6 @@
 import {
   findNodeDefinition,
+  nodeDisplayName,
   serviceDisplayName,
   type About,
   type UpstreamOutputOption,
@@ -16,6 +17,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 type Group = {
   sourceId: string;
@@ -42,6 +44,7 @@ export function VariablePicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const titleId = useId();
   const listId = useId();
   const [query, setQuery] = useState('');
@@ -67,7 +70,7 @@ export function VariablePicker({
           type: option.sourceName,
         });
         const node = match
-          ? `${serviceDisplayName(match.service.name)} ${match.nodeDef.name}`
+          ? `${serviceDisplayName(match.service.name, language)} ${nodeDisplayName(match.nodeDef, language)}`
           : option.sourceName;
         const label = stepLabels[option.sourceId] ?? option.sourceId;
         group = {
@@ -80,7 +83,7 @@ export function VariablePicker({
       group.options.push(option);
     }
     return result;
-  }, [about, options, query, stepLabels]);
+  }, [about, language, options, query, stepLabels]);
 
   const flat = groups.flatMap(group => group.options);
   const current = Math.min(active, Math.max(flat.length - 1, 0));

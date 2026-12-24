@@ -3,6 +3,7 @@ import {
   formatDateTime,
   formatDuration,
   formatServiceList,
+  serviceDisplayName,
   shortId,
   type Run,
 } from '@area/shared';
@@ -29,6 +30,7 @@ import {
 } from '../../theme/theme';
 import { useWorkflowDetail } from './useWorkflowDetail';
 import { WorkflowStepsCard } from './WorkflowStepsCard';
+import { useLanguage } from '../../i18n';
 
 type FeedbackState = {
   tone: 'success' | 'error';
@@ -41,6 +43,7 @@ export function WorkflowDetailScreen({
 }: RootScreenProps<'WorkflowDetail'>) {
   const { workflowId, workflowName } = route.params;
   const { t, i18n } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const {
     workflow,
@@ -190,7 +193,9 @@ export function WorkflowDetailScreen({
               {t('workflows.unlinkedWarning.message', {
                 count: unlinkedServices.length,
                 services: formatServiceList(
-                  unlinkedServices,
+                  unlinkedServices.map(service =>
+                    serviceDisplayName(service, language),
+                  ),
                   t('workflows.unlinkedWarning.conjunction'),
                 ),
               })}

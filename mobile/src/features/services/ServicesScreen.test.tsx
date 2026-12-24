@@ -178,7 +178,7 @@ describe('ServicesScreen', () => {
       within(weatherCard).getByText('No account link needed'),
     ).toBeOnTheScreen();
     expect(
-      within(weatherCard).getByText('2 parameters: city, threshold'),
+      within(weatherCard).getByText('2 parameters: City, Threshold'),
     ).toBeOnTheScreen();
   });
 

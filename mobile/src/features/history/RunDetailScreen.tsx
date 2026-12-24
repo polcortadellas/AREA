@@ -40,10 +40,12 @@ import {
   type Colors,
 } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
+import { useLanguage } from '../../i18n';
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const { workflowId, runId, workflowName } = route.params;
   const { t, i18n } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const { run, workflow, about, reloadAll, reloadRun } = useRunDetail(
     workflowId,
@@ -242,7 +244,9 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
             />
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
-              const title = nodeMeta ? nodeTitle(aboutData, nodeMeta) : null;
+              const title = nodeMeta
+                ? nodeTitle(aboutData, nodeMeta, language)
+                : null;
               const branch = branches.get(step.node_id);
               const skipped = step.status === 'SKIPPED';
               const failed = step.status === 'FAILED';

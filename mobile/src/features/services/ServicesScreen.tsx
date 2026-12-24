@@ -1,5 +1,7 @@
 import {
   formatDateTime,
+  fieldLabel,
+  nodeDisplayName,
   serviceDisplayName,
   type AboutNode,
   type AboutService,
@@ -24,6 +26,7 @@ import {
   useTheme,
 } from '../../theme/theme';
 import { useServicesCatalog } from './useServices';
+import { useLanguage } from '../../i18n';
 
 export function ServicesScreen() {
   const { t, i18n } = useTranslation();
@@ -143,6 +146,7 @@ function ServiceCard({
   locale: string;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const linkedDate = link ? formatDateTime(link.linked_at, locale) : null;
   const actions = service.actions ?? [];
@@ -175,7 +179,7 @@ function ServiceCard({
         </View>
         <View style={styles.bandText}>
           <Text accessibilityRole="header" style={styles.serviceName}>
-            {serviceDisplayName(service.name)}
+            {serviceDisplayName(service.name, language)}
           </Text>
           {service.description ? (
             <Text style={styles.bandDescription}>{service.description}</Text>
@@ -265,6 +269,7 @@ function NodeGroup({
   nodes: ReadonlyArray<AboutNode>;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
 
   return (
@@ -295,7 +300,7 @@ function NodeGroup({
             >
               <View style={styles.nodeTitleRow}>
                 <Text style={[styles.nodeName, { color: colors.text }]}>
-                  {node.name}
+                  {nodeDisplayName(node, language)}
                 </Text>
                 <Text style={[styles.nodeType, { color: colors.textMuted }]}>
                   {node.type}
@@ -309,7 +314,9 @@ function NodeGroup({
               {node.inputs && node.inputs.length > 0 ? (
                 <Text style={[styles.metaText, { color: colors.textMuted }]}>
                   {t('services.inputsCount', { count: node.inputs.length })}:{' '}
-                  {node.inputs.map(input => input.key).join(', ')}
+                  {node.inputs
+                    .map(input => fieldLabel(input.key, language))
+                    .join(', ')}
                 </Text>
               ) : null}
             </View>

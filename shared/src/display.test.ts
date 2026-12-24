@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  humanizeKey,
-  nodeTitle,
-  serviceDisplayName,
-  serviceMonogram,
-  summarizeRecord,
-} from './display';
+import { nodeTitle, serviceMonogram, summarizeRecord } from './display';
+import { humanizeKey } from './humanize';
+import { serviceDisplayName } from './localize';
 import type { About } from './model';
 
 const about = {
@@ -39,20 +35,25 @@ describe('display names', () => {
     expect(humanizeKey('send_message')).toBe('Send message');
     expect(humanizeKey('webhook_url')).toBe('Webhook URL');
     expect(humanizeKey('ci_failed')).toBe('CI failed');
-    expect(serviceDisplayName('github')).toBe('GitHub');
-    expect(serviceDisplayName('openweather')).toBe('Openweather');
+    expect(serviceDisplayName('github', 'en')).toBe('GitHub');
+    expect(serviceDisplayName('openweather', 'en')).toBe('Openweather');
     expect(serviceMonogram('openweather')).toBe('OP');
   });
 
   it('names a node from /about.json and falls back to its raw type', () => {
     expect(
-      nodeTitle(about, { kind: 'trigger', type: 'github.new_pr' }),
+      nodeTitle(about, { kind: 'trigger', type: 'github.new_pr' }, 'en'),
     ).toEqual({ service: 'github', title: 'GitHub · New PR' });
-    expect(nodeTitle(about, { kind: 'reaction', type: 'gone.node' })).toEqual({
+    expect(
+      nodeTitle(about, { kind: 'trigger', type: 'github.new_pr' }, 'es'),
+    ).toEqual({ service: 'github', title: 'GitHub · Nueva PR' });
+    expect(
+      nodeTitle(about, { kind: 'reaction', type: 'gone.node' }, 'en'),
+    ).toEqual({
       title: 'gone.node',
     });
     expect(
-      nodeTitle(undefined, { kind: 'trigger', type: 'github.new_pr' }),
+      nodeTitle(undefined, { kind: 'trigger', type: 'github.new_pr' }, 'en'),
     ).toEqual({ title: 'github.new_pr' });
   });
 

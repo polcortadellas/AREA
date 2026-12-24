@@ -19,6 +19,7 @@ import { Button } from '@/shared/ui/button';
 import { ServiceGlyph } from '@/shared/ui/service-badge';
 import { serviceErrorKey } from '../lib/errors';
 import { goTo } from '../lib/redirect';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 /** Scopes come as one string; show each as its own mono chip. */
 function splitScopes(scopes: string) {
@@ -34,7 +35,8 @@ export function ServiceCard({
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const name = serviceDisplayName(service.name);
+  const language = useLanguage();
+  const name = serviceDisplayName(service.name, language);
   const [confirming, setConfirming] = useState(false);
   const keepRef = useRef<HTMLButtonElement>(null);
 

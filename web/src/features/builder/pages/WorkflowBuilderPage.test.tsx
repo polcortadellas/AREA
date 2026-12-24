@@ -723,7 +723,7 @@ describe('WorkflowBuilderPage', () => {
       within(list)
         .getAllByRole('group')
         .map(group => group.getAttribute('aria-label')),
-    ).toEqual(['1 · Trigger · Dummy counter', 'Reaction 1 · Dummy echo']);
+    ).toEqual(['1 · Trigger · Dummy Counter', 'Reaction 1 · Dummy Echo']);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(insert).toHaveFocus();
@@ -739,7 +739,7 @@ describe('WorkflowBuilderPage', () => {
       within(screen.getByRole('listbox'))
         .getAllByRole('group')
         .map(group => group.getAttribute('aria-label')),
-    ).toEqual(['1 · Trigger · Dummy counter']);
+    ).toEqual(['1 · Trigger · Dummy Counter']);
     await user.keyboard('{ArrowDown}{Enter}');
     expect(within(reaction1).getByLabelText('Message')).toHaveValue(
       '{{ trigger.count }}',

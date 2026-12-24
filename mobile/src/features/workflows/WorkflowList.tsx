@@ -2,6 +2,7 @@ import {
   computeWorkflowStats,
   filterWorkflows,
   formatServiceList,
+  serviceDisplayName,
   type WorkflowStatusFilter,
   type WorkflowSummary,
 } from '@area/shared';
@@ -32,6 +33,7 @@ import {
   spacing,
   useTheme,
 } from '../../theme/theme';
+import { useLanguage } from '../../i18n';
 
 export type { WorkflowSummary };
 
@@ -292,6 +294,7 @@ function WorkflowRow({
   onOpenServices?: () => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const stateLabel = t(
     workflow.enabled ? 'workflows.active' : 'workflows.paused',
@@ -299,7 +302,7 @@ function WorkflowRow({
   const hasUnlinked = (unlinkedServices?.length ?? 0) > 0;
   const formattedUnlinked = hasUnlinked
     ? formatServiceList(
-        unlinkedServices!,
+        unlinkedServices!.map(service => serviceDisplayName(service, language)),
         t('workflows.unlinkedWarning.conjunction'),
       )
     : '';
