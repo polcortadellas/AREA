@@ -25,7 +25,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       >
         {supportedLanguages.map(lng => (
           <option key={lng} value={lng} lang={lng}>
-            {t(`language.${lng}`)}
+            {/* Its own name, so users find it in a UI they cannot read. */}
+            {t(`language.${lng}`, { lng })}
           </option>
         ))}
       </select>
