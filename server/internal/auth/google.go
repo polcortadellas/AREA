@@ -20,17 +20,14 @@ var (
 	errIncompleteIdentity     = errors.New("google identity without subject")
 )
 
-// GoogleIdentity is what a verified Google ID token says about the user.
 type GoogleIdentity struct {
 	Subject       string
 	Email         string
 	EmailVerified bool
 }
 
-// SignInWithGoogle returns a session for the account of a Google identity:
-// the account already linked to its subject, else the account with its
-// e-mail, which gets linked, else a new account. An e-mail Google has not
-// verified is refused, so it can neither create nor take over an account.
+// Linked subject first, then the account with the e-mail, else a new one. An
+// e-mail Google has not verified can neither create nor take over an account.
 func (s *Service) SignInWithGoogle(ctx context.Context, id GoogleIdentity) (string, time.Duration, error) {
 	if !id.EmailVerified {
 		return "", 0, ErrGoogleEmailNotVerified
@@ -97,8 +94,7 @@ func (s *Service) resolveGoogleUser(ctx context.Context, sub, email string) (uui
 	return userID, err
 }
 
-// SetSession gives the web client the session cookie of a sign-in that ends
-// with a redirect instead of a JSON body.
+// For sign-ins that end with a redirect instead of a JSON body.
 func (s *Service) SetSession(w http.ResponseWriter, token string, ttl time.Duration) {
 	s.setSessionCookie(w, token, int(ttl.Seconds()))
 }

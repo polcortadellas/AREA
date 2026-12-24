@@ -33,8 +33,7 @@ type Service struct {
 	client       *http.Client
 }
 
-// New takes the web client's URL (where the callback sends the user back) and
-// the API's URL as seen from the browser. keys encrypts the stored tokens.
+// apiBaseURL is the API as seen from the browser.
 func New(pool *pgxpool.Pool, states *redis.Client, providers map[string]Provider, keys *seal.Keyring, webBaseURL, apiBaseURL string) *Service {
 	return &Service{
 		pool:         pool,
@@ -88,8 +87,6 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 	httpjson.Write(w, http.StatusOK, out)
 }
 
-// handleAuthorize remembers who is linking which service, with the PKCE
-// verifier, under a random state, and returns the provider's consent URL.
 func (s *Service) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("service")
 	p, ok := s.providers[name]
@@ -111,11 +108,9 @@ func (s *Service) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	httpjson.Write(w, http.StatusOK, map[string]string{"url": p.Config.AuthCodeURL(state, opts...)})
 }
 
-// handleCallback is reached by the browser coming back from the provider. The
-// session cookie is SameSite=Strict, so it is not sent here: the state says
-// who started the link, and the binding cookie proves it is the same browser.
-// The cookie is cleared only once both match, so another site sending the
-// browser here with a made-up state cannot cancel a link in progress.
+// The Strict session cookie is not sent here: the state says who started the
+// link and the binding cookie that it is the same browser. The binding is
+// cleared only once both match, so a made-up state cannot cancel a link.
 func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("service")
 	q := r.URL.Query()
@@ -158,8 +153,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 	s.backToWeb(w, r, "linked", name)
 }
 
-// callbackError keeps the provider's own error codes out of the web client,
-// except a refusal, which the user should be told about.
+// Only a refusal is passed on; other provider codes stay out of the web client.
 func callbackError(providerError string) string {
 	if providerError == "access_denied" {
 		return "access_denied"

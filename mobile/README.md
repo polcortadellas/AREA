@@ -62,6 +62,26 @@ On first launch the app asks for the server address; it is saved on the device a
 
 Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/network_security_config.xml`), because a self-hosted server on a LAN rarely has a certificate. Use `https://` for anything reachable from the internet.
 
+## Sign in with Google
+
+**Sign in with Google** opens Google in a Custom Tab. The app gets a nonce from the server, which accepts it only once, makes a PKCE verifier (S256) and a `state`, keeps them in memory for that one sign-in, and Google sends the user back to `com.areamobile:/oauth2redirect`. A redirect with another `state`, or one that arrives when no sign-in is waiting, is rejected and nothing is stored. Otherwise the app trades the code for an ID token, sends it to `POST /auth/google/mobile`, and stores the JWT it gets back in the Keystore, like a password login.
+
+The server needs `GOOGLE_ANDROID_CLIENT_ID`. Create that client in Google Cloud Console (APIs & Services → Credentials → Create credentials → OAuth client ID):
+
+1. Application type **Android**, package name `com.areamobile`.
+2. SHA-1 fingerprint `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`, from `android/app/debug.keystore`, which signs both debug and release builds (`keytool -list -v -keystore android/app/debug.keystore -storepass android`).
+3. In the client's **Advanced settings**, enable **Custom URI scheme**; it is off by default for new Android clients.
+
+The client ID is public, and an Android client has no secret.
+
+To check that a forged redirect is refused, start a Google sign-in, then:
+
+```bash
+adb shell 'am start -a android.intent.action.VIEW -d "com.areamobile:/oauth2redirect?state=forged&code=x"'
+```
+
+The app shows "Google sign-in failed. Try again." and stays signed out.
+
 ## Accessibility and translations
 
 - Shared components in `src/components/` set the accessibility role, label, state and hint, and have touch targets of at least 48dp. Colours (light and dark) meet WCAG AA; the contrast ratios are listed in `src/theme/theme.ts`.
@@ -75,13 +95,13 @@ Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/netw
 ## Folder structure
 
 ```
-index.js              registers the app; loads i18n first
+index.js              registers the app; loads the crypto.getRandomValues polyfill and i18n first
 src/
   App.tsx             providers (safe area, server config, auth) and navigator
   api/                HTTP client with Bearer auth and 401 session cleanup
   navigation/         stack navigator, bottom tabs and route param types
   features/<name>/    one folder per feature
-    auth/             local login screen, auth context, login API
+    auth/             login screen, auth context, login API; google/ holds the PKCE flow
     server/           server address: parsing, persistence, connection check, settings screen
     home/             Workflows tab: connection row and workflow list
     workflows/        workflow list with search and filters
@@ -93,4 +113,5 @@ src/
   theme/              colour, spacing and size tokens
   specs/              TypeScript specs of our native modules (React Native Codegen)
   storage/            AsyncStorage helpers and Android Keystore token storage
+  specs/              TurboModule specs (Custom Tabs, Kotlin side in android/.../customtabs/)
 ```

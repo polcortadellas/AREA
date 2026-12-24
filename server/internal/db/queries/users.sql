@@ -24,8 +24,7 @@ VALUES (sqlc.arg(email), sqlc.arg(google_sub)::text, now())
 RETURNING *;
 
 -- name: LinkGoogleAccount :exec
--- Google has confirmed the address. A password set while it was unconfirmed
--- may belong to someone else, so it is dropped.
+-- A password set before Google confirmed the address may be someone else's, so it is dropped.
 UPDATE users
 SET google_sub        = sqlc.arg(google_sub)::text,
     password_hash     = CASE WHEN email_verified_at IS NULL THEN NULL ELSE password_hash END,

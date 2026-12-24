@@ -33,6 +33,14 @@
       "timeout": "The server did not answer in time. Check the address and that your phone is on the same network.",
       "network": "Could not reach the server. Check the address and that the server is running.",
       "unknown": "Something went wrong. Try again."
+    },
+    "google": {
+      "signIn": "Sign in with Google",
+      "signInHint": "Opens Google in your browser",
+      "cancelled": "Google sign-in was cancelled.",
+      "failed": "Google sign-in failed. Try again.",
+      "notConfigured": "Google sign-in is not set up on this server.",
+      "unverified": "Your Google account email is not verified."
     }
   },
   "home": {

@@ -85,8 +85,6 @@ func (s *testServer) do(method, path, bearer string, body any) (int, map[string]
 	return rec.Code, out
 }
 
-// M-08 "done when": an unconfirmed account cannot log in; the e-mailed link
-// activates it and returns a JWT that the auth middleware accepts.
 func TestRegisterVerifyLogin(t *testing.T) {
 	s := newTestServer(t)
 	creds := map[string]string{"email": "Alice@Example.com", "password": "s3cret-password"}
@@ -187,7 +185,6 @@ func TestMeRejectsDeletedUser(t *testing.T) {
 	}
 }
 
-// The web client authenticates with an HttpOnly cookie instead of the bearer header.
 func TestSessionCookie(t *testing.T) {
 	s := newTestServer(t)
 	s.do("POST", "/auth/register", "", map[string]string{"email": "carol@example.com", "password": "correct-horse"})
