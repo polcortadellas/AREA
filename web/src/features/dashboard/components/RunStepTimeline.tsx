@@ -23,7 +23,7 @@ import {
   type Workflow,
   type WorkflowNode,
 } from '@area/shared';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { cn } from '@/shared/lib/utils';
 import { CodeJsonBlock } from '@/shared/ui/code-json-block';
 import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
@@ -114,7 +114,7 @@ function CopyRunId({ id }: { id: string }) {
 export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
   const { t, i18n } = useTranslation();
   const language = useLanguage();
-  const about = useGetAbout().data;
+  const about = useAbout().data;
 
   const nodeIndex = new Map<string, WorkflowNode>(
     (workflow?.nodes ?? []).map(node => [node.id, node]),

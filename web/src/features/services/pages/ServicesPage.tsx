@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router';
 
 import { serviceDisplayName } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { Alert } from '@/shared/ui/alert';
 import { ServiceBadge } from '@/shared/ui/service-badge';
 import { ServiceCard } from '../components/ServiceCard';
@@ -36,7 +36,7 @@ function useCallbackResult() {
 export function ServicesPage() {
   const { t } = useTranslation();
   const language = useLanguage();
-  const about = useGetAbout();
+  const about = useAbout();
   const linked = useListServices();
   const result = useCallbackResult();
   const [showLinked, setShowLinked] = useState(true);

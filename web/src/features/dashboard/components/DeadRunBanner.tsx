@@ -8,7 +8,7 @@ import {
   type RunDetail,
   type Workflow,
 } from '@area/shared';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { Button } from '@/shared/ui/button';
 import { useLanguage } from '@/shared/i18n/useLanguage';
 
@@ -49,7 +49,7 @@ export function DeadRunBanner({
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const about = useGetAbout().data;
+  const about = useAbout().data;
   const failed = findFailedStep(run, workflow, about, language);
 
   return (

@@ -46,7 +46,7 @@ import {
 } from '@/features/services';
 import type { About, LinkedService, Workflow } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import {
   getGetWorkflowQueryKey,
   getListWorkflowsQueryKey,
@@ -66,7 +66,7 @@ export function WorkflowBuilderPage() {
   const { workflowId } = useParams<{ workflowId?: string }>();
   const location = useLocation();
   const initialSaved = Boolean((location.state as BuilderLocationState)?.saved);
-  const aboutQuery = useGetAbout();
+  const aboutQuery = useAbout();
   const linkedServicesQuery = useListServices();
   const workflowQuery = useGetWorkflow(workflowId ?? '', {
     query: { enabled: Boolean(workflowId) },

@@ -1,18 +1,22 @@
-import type { About, LinkedService } from '@area/shared';
+import type { LinkedService } from '@area/shared';
 import { useCallback } from 'react';
 
-import { useApiQuery, useAutoRefresh, type ReloadOptions } from '../../api';
+import {
+  useAboutQuery,
+  useApiQuery,
+  useAutoRefresh,
+  type ReloadOptions,
+} from '../../api';
 
 /** Refresh services catalog when returning to the screen; no aggressive polling needed. */
 const SERVICES_POLL_INTERVAL_MS = 30_000;
 
 export function useAbout() {
-  return useApiQuery<About>('/about.json');
+  return useAboutQuery();
 }
 
 export function useServicesCatalog() {
-  const { state: about, reload: reloadAbout } =
-    useApiQuery<About>('/about.json');
+  const { state: about, reload: reloadAbout } = useAboutQuery();
   const { state: linkedServices, reload: reloadLinked } =
     useApiQuery<LinkedService[]>('/services');
 
