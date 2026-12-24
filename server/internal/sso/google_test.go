@@ -31,8 +31,7 @@ const (
 	webCallback  = "http://web.test/auth/google/callback"
 )
 
-// fakeGoogle is Google's token and key endpoints: it checks PKCE and returns
-// an ID token signed with its own RSA key.
+// fakeGoogle serves Google's token and key endpoints, signing with its own RSA key.
 type fakeGoogle struct {
 	url string
 	key *rsa.PrivateKey
@@ -72,8 +71,7 @@ func (f *fakeGoogle) endpoints() Endpoints {
 	return Endpoints{Issuer: f.url, AuthURL: f.url + "/auth", TokenURL: f.url + "/token", JWKSURL: f.url + "/certs"}
 }
 
-// allow makes code valid for the consent URL the user was sent to, returning
-// an ID token whose claims edit may change.
+// edit may change the ID token's claims.
 func (f *fakeGoogle) allow(code string, consent *url.URL, edit func(jwt.MapClaims)) {
 	now := time.Now()
 	claims := jwt.MapClaims{
@@ -173,6 +171,15 @@ func testRedis(t *testing.T) *redis.Client {
 
 func setup(t *testing.T, configured bool) *testEnv {
 	t.Helper()
+	return setupWith(t, func(cfg *Config) {
+		if configured {
+			cfg.ClientID, cfg.ClientSecret = testClientID, "client-secret"
+		}
+	})
+}
+
+func setupWith(t *testing.T, configure func(*Config)) *testEnv {
+	t.Helper()
 	pool := dbtest.Pool(t)
 	tokens, err := auth.NewTokens(strings.Repeat("k", auth.MinSecretLen), time.Hour)
 	if err != nil {
@@ -184,9 +191,7 @@ func setup(t *testing.T, configured bool) *testEnv {
 	}
 	google := newFakeGoogle(t)
 	cfg := Config{APIBaseURL: "http://api.test", WebBaseURL: "http://web.test", Endpoints: google.endpoints()}
-	if configured {
-		cfg.ClientID, cfg.ClientSecret = testClientID, "client-secret"
-	}
+	configure(&cfg)
 	mux := http.NewServeMux()
 	NewGoogle(cfg, testRedis(t), sessions).Routes(mux)
 	return &testEnv{mux: mux, pool: pool, tokens: tokens, google: google}
@@ -203,7 +208,6 @@ func (e *testEnv) get(t *testing.T, target string, cookies ...*http.Cookie) *htt
 	return rec
 }
 
-// start begins a sign-in and returns Google's consent URL and the binding cookie.
 func (e *testEnv) start(t *testing.T) (*url.URL, *http.Cookie) {
 	t.Helper()
 	rec := e.get(t, "/auth/google/start")
@@ -241,8 +245,7 @@ func location(t *testing.T, rec *httptest.ResponseRecorder) *url.URL {
 	return u
 }
 
-// backToWeb checks the redirect to the web client's callback page and
-// returns its error code, empty on success.
+// The error code is empty on success.
 func backToWeb(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	u := location(t, rec)

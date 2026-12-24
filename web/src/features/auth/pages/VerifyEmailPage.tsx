@@ -7,11 +7,7 @@ import { AuthCard, FormAlert } from '../components/AuthCard';
 import { useStartSession } from '../hooks/useSessionActions';
 import { authErrorKey } from '../lib/errors';
 
-/**
- * Target of the link in the confirmation e-mail (/verify-email?token=...).
- * The token is only sent when the user clicks the button, so mail scanners
- * that open links cannot use it up.
- */
+// The token is sent only on click, so mail scanners that open links cannot use it up.
 export function VerifyEmailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();

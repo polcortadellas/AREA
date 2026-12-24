@@ -115,8 +115,7 @@ func (s *Service) handleMe(w http.ResponseWriter, r *http.Request) {
 	httpjson.Write(w, http.StatusOK, map[string]any{"id": user.ID, "email": user.Email})
 }
 
-// decode only accepts application/json: a cross-site form can post text/plain
-// without a CORS preflight, which would allow login CSRF.
+// JSON only: a cross-site form can post text/plain without a preflight (login CSRF).
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		httpjson.Error(w, http.StatusBadRequest, "invalid_body")
@@ -131,15 +130,22 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// writeToken returns the token in the body for the mobile client and sets it
-// as an HttpOnly cookie for the web client.
+// The body is for the mobile client, the HttpOnly cookie for the web.
 func (s *Service) writeToken(w http.ResponseWriter, token string, ttl time.Duration) {
 	s.setSessionCookie(w, token, int(ttl.Seconds()))
 	w.Header().Set("Cache-Control", "no-store")
 	httpjson.Write(w, http.StatusOK, tokenResponse{AccessToken: token, TokenType: "Bearer", ExpiresIn: int(ttl.Seconds())})
 }
 
-// setSessionCookie with a negative maxAge deletes the cookie.
+func (s *Service) WriteToken(w http.ResponseWriter, token string, ttl time.Duration) {
+	s.writeToken(w, token, ttl)
+}
+
+func DecodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	return decode(w, r, v)
+}
+
+// A negative maxAge deletes the cookie.
 func (s *Service) setSessionCookie(w http.ResponseWriter, token string, maxAge int) {
 	// Secure follows the web client's scheme: plain-HTTP dev and LAN setups would lose the cookie.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec

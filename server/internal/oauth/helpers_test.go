@@ -27,8 +27,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/seal"
 )
 
-// fakeProvider is an OAuth2 token endpoint that checks PKCE and, like GitHub
-// Apps, accepts each refresh token only once.
+// Like GitHub Apps, fakeProvider accepts each refresh token only once.
 type fakeProvider struct {
 	url string
 
@@ -53,7 +52,6 @@ func (f *fakeProvider) endpoint() oauth2.Endpoint {
 	return oauth2.Endpoint{AuthURL: f.url + "/authorize", TokenURL: f.url + "/token", AuthStyle: oauth2.AuthStyleInHeader}
 }
 
-// allowCode makes code valid for the consent URL the user was sent to.
 func (f *fakeProvider) allowCode(code string, consent *url.URL) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -280,7 +278,6 @@ func (e *testEnv) withKeys(keys *seal.Keyring) *Service {
 	return New(e.pool, e.rdb, e.svc.providers, keys, "http://web.test", "http://api.test")
 }
 
-// seed stores tokens directly, as if the service had been linked earlier.
 func (e *testEnv) seed(t *testing.T, user uuid.UUID, service, access, refresh string, expiresAt *time.Time) {
 	t.Helper()
 	e.seedRaw(t, user, service, e.svc.sealToken(user, service, accessToken, access),

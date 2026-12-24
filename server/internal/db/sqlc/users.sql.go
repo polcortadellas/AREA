@@ -128,8 +128,7 @@ type LinkGoogleAccountParams struct {
 	ID        uuid.UUID
 }
 
-// Google has confirmed the address. A password set while it was unconfirmed
-// may belong to someone else, so it is dropped.
+// A password set before Google confirmed the address may be someone else's, so it is dropped.
 func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) error {
 	_, err := q.db.Exec(ctx, linkGoogleAccount, arg.GoogleSub, arg.ID)
 	return err

@@ -1,5 +1,3 @@
-// Package httpjson writes JSON responses, including the API's error body
-// {"error": "<code>"}.
 package httpjson
 
 import (
