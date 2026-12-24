@@ -221,7 +221,7 @@
       "addInBranch": "Añadir condición en {{branch}}",
       "remove": "Eliminar condición",
       "leftLabel": "Valor a comprobar",
-      "leftDescription": "Valor a comparar, normalmente una referencia {{ trigger.key }} o {{ node.key }}.",
+      "leftDescription": "Valor a comparar, normalmente una referencia como {{example}}.",
       "opLabel": "Regla",
       "rightLabel": "Comparar con",
       "rightDescription": "Valor con el que comparar.",

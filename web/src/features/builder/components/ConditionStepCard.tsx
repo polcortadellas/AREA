@@ -79,6 +79,7 @@ export function ConditionStepCard({
             side === 'left'
               ? 'builder.condition.leftDescription'
               : 'builder.condition.rightDescription',
+            { example: '{{ trigger.key }}' },
           )}
         </p>
       </div>

@@ -221,7 +221,7 @@
       "addInBranch": "Add condition to {{branch}}",
       "remove": "Remove condition",
       "leftLabel": "Value to check",
-      "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
+      "leftDescription": "Value to compare, usually a reference such as {{example}}.",
       "opLabel": "Rule",
       "rightLabel": "Compare with",
       "rightDescription": "Value to compare against.",
