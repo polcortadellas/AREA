@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import enCommon from '../../web/src/shared/i18n/locales/en/common.json';
+import esCommon from '../../web/src/shared/i18n/locales/es/common.json';
 import en from './i18n/locales/en/serverMessages.json';
 import es from './i18n/locales/es/serverMessages.json';
 import { SERVER_MESSAGE_PATTERNS } from './serverMessagePatterns';
@@ -132,7 +134,39 @@ describe('translateServerMessage', () => {
         'invalid config: "repo" is required; "colour" is not a parameter of this node',
         'es',
       ),
-    ).toBe('«repo» es obligatorio. «colour» no es un parámetro de este paso.');
+    ).toBe(
+      '«Repositorio» es obligatorio. «colour» no es un parámetro de este paso.',
+    );
+  });
+
+  it('names a field as its form does', () => {
+    const minutes =
+      'invalid config: minutes must be a whole number from 1 to 9';
+    expect(translate(minutes, 'es')).toBe(
+      '«Minutos» debe ser un número entero de 1 a 9.',
+    );
+    expect(translate(minutes, 'en')).toBe(
+      '"Minutes" must be a whole number from 1 to 9.',
+    );
+    expect(translate('"right" is required', 'es')).toBe(
+      '«Comparar con» es obligatorio.',
+    );
+  });
+
+  it('uses the labels of the condition form', () => {
+    for (const [language, common] of [
+      ['en', enCommon],
+      ['es', esCommon],
+    ] as const) {
+      const { leftLabel, opLabel, rightLabel } = common.builder.condition;
+      for (const [key, label] of [
+        ['left', leftLabel],
+        ['op', opLabel],
+        ['right', rightLabel],
+      ]) {
+        expect(translate(`"${key}" is required`, language)).toContain(label);
+      }
+    }
   });
 
   it('translates the error inside a failed step and its retries', () => {

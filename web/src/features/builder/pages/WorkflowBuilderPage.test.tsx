@@ -470,7 +470,7 @@ describe('WorkflowBuilderPage', () => {
 
     const stepAlert = await within(reaction2).findByRole('alert');
     expect(stepAlert).toHaveTextContent(
-      '"message": the step "trigger" has no output "nope".',
+      '"Message": the step "trigger" has no output "nope".',
     );
     expect(reaction2Input).toHaveAttribute('aria-invalid', 'true');
     expect(

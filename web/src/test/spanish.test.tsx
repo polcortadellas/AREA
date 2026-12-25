@@ -113,12 +113,12 @@ describe('switching to Spanish', () => {
       const { user } = renderRoute('/workflows/new');
       await user.type(await screen.findByLabelText('Workflow name'), 'Mío');
       await user.click(screen.getByRole('button', { name: 'Save workflow' }));
-      await screen.findAllByText(/"message" is required/);
+      await screen.findAllByText(/"Message" is required/);
 
       await user.selectOptions(screen.getByLabelText('Language'), 'es');
 
       expect(
-        await screen.findAllByText(/«message» es obligatorio/),
+        await screen.findAllByText(/«Mensaje» es obligatorio/),
       ).not.toHaveLength(0);
       expect(findEnglish(textsOnScreen())).toEqual([]);
     });

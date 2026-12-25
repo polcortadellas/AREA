@@ -145,44 +145,44 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
   },
   {
     key: 'repoFormat',
-    pattern: /^repo must look like owner\/name$/s,
-    params: [],
+    pattern: /^(repo) must look like owner\/name$/s,
+    params: ['field'],
   },
   {
     key: 'repoLoop',
     pattern:
-      /^repo is (\S+), the repository the new_issue trigger watches, so .+$/s,
-    params: ['repo'],
+      /^(repo) is (\S+), the repository the new_issue trigger watches, so .+$/s,
+    params: ['field', 'repo'],
   },
   {
     key: 'issueNumber',
-    pattern: /^issue_number must be a (?:positive whole )?number$/s,
-    params: [],
+    pattern: /^(issue_number) must be a (?:positive whole )?number$/s,
+    params: ['field'],
   },
   {
     key: 'minutesRange',
-    pattern: /^minutes must be a whole number from 1 to (\d+)$/s,
-    params: ['max'],
+    pattern: /^(minutes) must be a whole number from 1 to (\d+)$/s,
+    params: ['field', 'max'],
   },
   {
     key: 'ownEmail',
-    pattern: /^to must be your own verified e-mail address$/s,
-    params: [],
+    pattern: /^(to) must be your own verified e-mail address$/s,
+    params: ['field'],
   },
   {
     key: 'oneEmail',
-    pattern: /^to must be one e-mail address, like name@example\.com$/s,
-    params: [],
+    pattern: /^(to) must be one e-mail address, like name@example\.com$/s,
+    params: ['field'],
   },
   {
     key: 'webhookUrl',
-    pattern: /^webhook_url must look like (\S+)$/s,
-    params: ['example'],
+    pattern: /^(webhook_url) must look like (\S+)$/s,
+    params: ['field', 'example'],
   },
   {
     key: 'channelId',
-    pattern: /^channel_id must be a Discord channel ID \(digits only\)$/s,
-    params: [],
+    pattern: /^(channel_id) must be a Discord channel ID \(digits only\)$/s,
+    params: ['field'],
   },
   {
     key: 'noDiscordBot',
@@ -191,13 +191,13 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
   },
   {
     key: 'spotifyTrack',
-    pattern: /^track must be a Spotify track ID, URI or link$/s,
-    params: [],
+    pattern: /^(track) must be a Spotify track ID, URI or link$/s,
+    params: ['field'],
   },
   {
     key: 'spotifyPlaylist',
-    pattern: /^playlist must be a Spotify playlist ID, URI or link$/s,
-    params: [],
+    pattern: /^(playlist) must be a Spotify playlist ID, URI or link$/s,
+    params: ['field'],
   },
   {
     key: 'nodeNotRun',

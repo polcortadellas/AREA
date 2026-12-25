@@ -40,6 +40,8 @@ func TestSpanishCatalogueMatchesTheNodes(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The dummy service is translated too, but may be hidden by default.
+	t.Setenv("DUMMY_SERVICE", "true")
 	r := node.NewRegistry()
 	Register(r, nil)
 
