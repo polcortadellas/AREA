@@ -37,13 +37,13 @@ Validated by the automated tests of [`server/internal/worker`](../../server/inte
 - Runs stored as `PENDING` but never published (the api crashed between the commit and the `XADD`) are published again by the recovery sweep after `StaleAfter` (30 s).
 - Messages read by a consumer that never acknowledged them are taken over with `XAUTOCLAIM` and executed once.
 - Capacity is set with `WORKER_CONCURRENCY` (default 4).
+- Live on the Compose stack (2026-12-23): worker stopped, Redis stopped and workers killed, with the results in [Pol's defense note](../defense/pol-outbox-redis-streams.md#observed-result-compose-stack-2026-12-23).
 
 Timeouts today: an e-mail send is bounded by 10 s, a queue read blocks for 1 s, and recovery acts after 30 s. Calls to third-party services must set their own timeout when M-12 adds them.
 
 Not covered:
 
 - A run whose worker dies after the claim was left `RUNNING`. Since F-05 the sweep marks it `FAILED` after `RUN_TIMEOUT`, so it can be replayed ([ADR 0006](0006-retries.md)).
-- The live demonstration with `docker compose stop worker` was not run; the tests stand in for it.
 - The sweep re-enqueues every stale `PENDING` run on each pass, so a long outage leaves duplicate messages that the claim drops.
 
 ## Under the main alternative (PostgreSQL `SKIP LOCKED` queue)
