@@ -66,13 +66,54 @@ Severity: high
 
 1. The next pull request or the Monday scan fails. That is how `domutils` was found, one day after its advisories.
 2. GitHub e-mails the author of the pull request, or for the Monday scan the person who last changed its schedule.
-3. Whoever sees it opens an issue labelled `security` with the advisory ID.
+3. Dependabot alerts, on since 25 December 2026, list it in the Security tab. They only warn: Dependabot opens no pull requests here.
+4. Whoever sees it opens an issue labelled `security` with the advisory ID.
 
-**Accepting a finding.** A finding at or above the threshold is fixed or listed below, never ignored:
+**Unblocking a pull request.** The security jobs are required on `dev`, so a vulnerability published outside the repository can block every pull request, even one that changes no dependency. Admins do not use their bypass for this: it would merge without a reason, an expiry date or a record. Instead:
 
-- **npm:** update the package, or force a fixed version with `overrides` in `package.json`.
-- **Trivy:** add the CVE to a `.trivyignore.yaml` with a `statement` (the reason) and an `expired_at` date, and pass it with `--ignorefile`.
-- **govulncheck:** it has no ignore list. Upgrade the module, or remove the call.
+1. Open an issue labelled `security` with the advisory ID.
+2. Fix it if a fixed version exists: update the package, or force the version with `overrides` in `package.json`, as #194 did for `domutils`.
+3. If there is no fix, accept the finding in the scanner's configuration, for that advisory only, with a reason, a compensating measure and an expiry date of 30 days at most. Never lower the threshold or remove the job.
+4. Add the row to the table below in the same pull request. Another member reviews it like any other change.
+5. Once it is merged into `dev`, press "Update branch" on the blocked pull requests. Re-running the old job is not enough: it tests the old merge.
+
+After the expiry date the job fails again, so the finding is reviewed and not forgotten.
+
+How each scanner accepts one finding:
+
+- **Trivy:** an entry in `.trivyignore.yaml` at the repository root. The first time, the scan in `security.yml` also needs `-v "$PWD/.trivyignore.yaml:/.trivyignore.yaml:ro"` before the image name and `--ignorefile /.trivyignore.yaml` after `image`.
+- **npm:** `npm audit` cannot skip one advisory. In `security.yml`, replace it for the affected client with `npx --yes audit-ci@7.1.2 --config audit-ci.json`, which has the same threshold and an allowlist with expiry dates. Go back to `npm audit` when the list is empty.
+- **govulncheck:** it has no ignore list. Upgrade the module or Go itself, or remove the call to the vulnerable code.
+
+**Example (invented, not a current finding).** Trivy reports CVE-2027-00000, HIGH, in `libexample` of the web image, and Alpine has no fixed package yet. nginx never loads that library. `.trivyignore.yaml`:
+
+```yaml
+vulnerabilities:
+  - id: CVE-2027-00000
+    statement: "libexample is in the base image but nginx never loads it. No fixed Alpine package yet. Issue #000."
+    expired_at: 2027-01-31
+```
+
+The same for an npm advisory, in `web/audit-ci.json`:
+
+```json
+{
+  "high": true,
+  "allowlist": [
+    {
+      "GHSA-xxxx-xxxx-xxxx": {
+        "active": true,
+        "notes": "Build tool only, never sent to the browser. No fixed version yet. Issue #000.",
+        "expiry": "31 January 2027"
+      }
+    }
+  ]
+}
+```
+
+Its row in the table would be: CVE-2027-00000 | `libexample`, web image | not loaded by nginx, no fix yet | the container runs as the unprivileged `nginx` user | 31 January 2027.
+
+Accepted now:
 
 | Advisory | Component | Why it is accepted | Compensating measure | Review by |
 |---|---|---|---|---|
@@ -107,8 +148,8 @@ The current report is the latest run of the [Security workflow](https://github.c
 ## Limits
 
 - The scans only know published vulnerabilities. They do not detect a malicious package without an advisory.
-- **A red security job does not stop a merge by itself.** The checks GitHub requires on `dev` are Server, Web, Mobile and the two Docker builds. The security jobs are not on that list.
-- Dependabot alerts are not confirmed as active, so an advisory published after the last pull request can wait until Monday.
+- **On `main` the five dependency checks are not required yet.** They are on `dev`, and `Secret scan` is on both. `security.yml` is not on `main`, so a hotfix branched from it would wait for them forever. They are added after the final merge of `dev` into `main` (#187).
+- Repository admins can technically bypass the required checks on a pull request. The rule above is a team agreement, not a technical block.
 - An old build can be vulnerable while CI is green. On 25 December, a web image built on a machine with an old Docker cache had 6 HIGH findings in Alpine packages, and the same commit built from scratch had none. Deploy with `--pull --no-cache`.
 - govulncheck uses the Go version of the machine it runs on. With Go 1.27.4 it reported 4 vulnerabilities in the standard library that 1.27.5 fixes.
 - The Android builder image is not scanned, because it is never deployed. Neither are the Gradle dependencies of the APK. `npm audit (mobile)` covers its JavaScript.
