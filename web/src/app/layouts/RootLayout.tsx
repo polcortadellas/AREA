@@ -44,7 +44,7 @@ export function RootLayout() {
         {t('layout.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b-2 border-ink-strong bg-card">
+      <header className="z-30 roomy:sticky roomy:top-0 border-b-2 border-ink-strong bg-card">
         <div
           className={cn(
             'mx-auto flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-8',
@@ -112,7 +112,7 @@ export function RootLayout() {
           <a
             href="/AREA.apk"
             download
-            className="font-medium text-link underline underline-offset-3 hover:text-foreground"
+            className="py-1 font-medium text-link underline underline-offset-3 hover:text-foreground"
           >
             {t('layout.downloadApk')}
           </a>

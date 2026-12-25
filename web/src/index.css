@@ -24,6 +24,8 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+/* Room for sticky bars: at 400% zoom they would cover the page (WCAG 1.4.10). */
+@custom-variant roomy (@media (min-width: 40rem) and (min-height: 30rem));
 
 :root {
   --radius: 0.875rem;
@@ -190,6 +192,10 @@
 }
 
 @layer base {
+  html {
+    /* What gets the focus must not end up under the sticky bars. */
+    @apply roomy:scroll-pt-36;
+  }
   * {
     @apply border-border;
   }
@@ -237,7 +243,7 @@
 ):focus-visible {
   outline: 2px solid #0f0f10;
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px #c6f432;
+  box-shadow: 0 0 0 6px #c6f432;
 }
 /* Pressables sink into their shadow. */
 :where(button, [role='button']):active:not(:disabled) {
