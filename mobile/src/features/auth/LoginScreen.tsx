@@ -60,6 +60,7 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
       return;
     }
 
+    // The fields stay enabled: disabling the one in use would move TalkBack away.
     setSubmitting(true);
     try {
       await login(trimmedEmail, password);
@@ -94,7 +95,6 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           error={emailError ? t(emailError) : null}
           value={email}
           onChangeText={onEmailChange}
-          editable={!submitting}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -110,7 +110,6 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           error={passwordError ? t(passwordError) : null}
           value={password}
           onChangeText={onPasswordChange}
-          editable={!submitting}
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
