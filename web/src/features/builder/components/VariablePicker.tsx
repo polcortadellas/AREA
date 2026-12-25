@@ -146,19 +146,24 @@ export function VariablePicker({
         />
       </div>
 
+      <p
+        role="status"
+        className="px-3 py-4 text-center text-sm text-muted-foreground empty:sr-only"
+      >
+        {flat.length === 0 &&
+          (options.length === 0
+            ? t('builder.picker.none')
+            : t('builder.picker.empty', { query }))}
+      </p>
       <div
         id={listId}
         role="listbox"
         aria-label={t('builder.picker.listLabel')}
-        className="max-h-72 overflow-y-auto py-1"
-      >
-        {flat.length === 0 && (
-          <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-            {options.length === 0
-              ? t('builder.picker.none')
-              : t('builder.picker.empty', { query })}
-          </p>
+        className={cn(
+          'max-h-72 overflow-y-auto py-1',
+          flat.length === 0 && 'hidden',
         )}
+      >
         {groups.map(group => (
           <div key={group.sourceId} role="group" aria-label={group.title}>
             <div
