@@ -21,7 +21,7 @@ const buttonVariants = cva(
         secondary:
           'border-secondary bg-secondary text-secondary-foreground hover:border-input',
         ghost:
-          'border-transparent hover:bg-accent hover:text-accent-foreground',
+          'border-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
         link: 'h-auto border-transparent px-0 text-link underline underline-offset-3 hover:text-foreground has-[>svg]:px-0',
       },
       size: {

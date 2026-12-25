@@ -118,7 +118,7 @@ export function ReactionStepCard({
               onChange={e => {
                 if (e.target.value) onMoveTo(e.target.value);
               }}
-              className="h-8 max-w-36 rounded-md border border-input bg-card px-2 text-xs"
+              className="h-8 max-w-36 rounded-md border border-input bg-card px-2 text-xs text-foreground"
             >
               <option value="">{t('builder.reactions.moveTo')}</option>
               {moveTargets.map(target => (
