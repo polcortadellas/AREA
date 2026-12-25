@@ -111,7 +111,6 @@ src/
   components/         accessible building blocks: Button, TextField, StatusBadge, ServiceBadge, ToggleSwitch, Screen, ...
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens
-  specs/              TypeScript specs of our native modules (React Native Codegen)
+  specs/              TypeScript specs of our native modules (React Native Codegen); Kotlin side in android/...
   storage/            AsyncStorage helpers and Android Keystore token storage
-  specs/              TurboModule specs (Custom Tabs, Kotlin side in android/.../customtabs/)
 ```

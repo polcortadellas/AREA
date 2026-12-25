@@ -63,14 +63,6 @@
   "engines": {
     "node": ">= 22.11.0"
   },
-  "codegenConfig": {
-    "name": "AreaMobileSpec",
-    "type": "modules",
-    "jsSrcsDir": "src/specs",
-    "android": {
-      "javaPackageName": "com.areamobile.customtabs"
-    }
-  },
   "overrides": {
     "domutils": "^4.1.0"
   }
