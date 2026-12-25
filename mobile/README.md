@@ -86,6 +86,10 @@ The app shows "Google sign-in failed. Try again." and stays signed out.
 
 - Shared components in `src/components/` set the accessibility role, label, state and hint, and have touch targets of at least 48dp. Colours (light and dark) meet WCAG AA; the contrast ratios are listed in `src/theme/theme.ts`.
 - Errors and connection results are announced by TalkBack (live regions).
+- Do not set `accessibilityLabel` on a text field: it hides the typed text from TalkBack. `TextField` links the visible label instead.
+- Give loose text inside a card `accessible`, or TalkBack reads it before the card's buttons. Use `SelectableText` for text to copy.
+- `./gradlew connectedReleaseAndroidTest` (from `android/`, with an emulator running) opens every screen in both themes and runs the checks of Accessibility Scanner. It uninstalls the app at the end.
+- The audit, its fixes and its limits: [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
 - The language follows the device (English or Spanish, English otherwise) until the user picks one in Settings; the choice is saved.
 - Translations live in `src/i18n/locales/{en,es}/common.json`. English is the source of truth: `t('...')` keys are type-checked against it, and type-checking fails if Spanish is missing a key.
 - Text written in a component is a lint error (`shared/eslint/no-literal-text.cjs`), and `src/spanish.test.tsx` fails if any English is left on a screen after a switch.
