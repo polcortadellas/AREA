@@ -41,6 +41,7 @@ func TestReactionGetsTheOwnersToken(t *testing.T) {
 	ctx := t.Context()
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 	reg.RegisterService(node.Service{Name: "acme", Description: "Test service with OAuth2.", OAuth2: true})
 	reg.RegisterReaction(whoami{})
 

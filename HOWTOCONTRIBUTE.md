@@ -59,7 +59,7 @@ func (Uppercase) Execute(_ context.Context, inputs node.Values, _ node.Credentia
 }
 ```
 
-**2. Register it** in `server/internal/connectors/connectors.go`, under the other `dummy` lines:
+**2. Register it** in `server/internal/connectors/connectors.go`, in `RegisterDummy` (a real service goes in `Register`):
 
 ```go
 	r.RegisterReaction(dummy.Uppercase{})
@@ -69,7 +69,7 @@ func (Uppercase) Execute(_ context.Context, inputs node.Values, _ node.Credentia
 
 ```bash
 cd server && go test ./internal/connectors/... ./internal/api/   # registry and /about.json tests
-cd .. && make up-back                                             # rebuild and restart the server roles
+cd .. && DUMMY_SERVICE=true make up-back                          # rebuild and restart; dummy is off by default
 curl -s http://localhost:8080/about.json | grep -o '"dummy.uppercase"'
 ```
 

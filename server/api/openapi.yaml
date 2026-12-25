@@ -529,20 +529,23 @@ paths:
             schema:
               $ref: "#/components/schemas/WorkflowInput"
             example:
-              name: Echo every count
+              name: Hourly e-mail
               nodes:
                 - id: start
                   kind: trigger
-                  type: dummy.counter
-                  config: {}
-                - id: echo
-                  kind: reaction
-                  type: dummy.echo
+                  type: timer.every_interval
                   config:
-                    message: "Event {{ trigger.count }}"
+                    minutes: 60
+                - id: mail
+                  kind: reaction
+                  type: email.send
+                  config:
+                    to: you@example.com
+                    subject: Hourly reminder
+                    body: "Sent at {{ trigger.fired_at }}"
               edges:
                 - from: start
-                  to: echo
+                  to: mail
       responses:
         "201":
           description: Saved.
@@ -1164,14 +1167,14 @@ components:
             Unique in the workflow; edges and `{{ id.key }}` references use it.
             `trigger` is reserved: `{{ trigger.key }}` always points to the
             trigger.
-          example: echo
+          example: mail
         kind:
           type: string
           enum: [trigger, reaction, condition]
         type:
           type: string
           description: Node type from `/about.json`.
-          example: dummy.echo
+          example: email.send
         config:
           type: object
           description: Values of the node's inputs. Strings may contain `{{ node.key }}` references.

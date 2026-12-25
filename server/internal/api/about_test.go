@@ -69,6 +69,7 @@ func findService(t *testing.T, doc aboutDoc, name string) aboutService {
 func TestAbout(t *testing.T) {
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 
 	before := time.Now().Unix()
 	doc := getAbout(t, reg)
