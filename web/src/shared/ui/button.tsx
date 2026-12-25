@@ -5,7 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border-2 text-sm font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border-2 text-sm font-medium aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -38,11 +38,18 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * `disabled` becomes aria-disabled and clicks are ignored. A native disabled
+ * button loses the keyboard focus, which would send a keyboard or screen
+ * reader user back to the top of the page each time a button waits for the API.
+ */
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  disabled = false,
+  onClick,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
@@ -54,6 +61,14 @@ function Button({
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      aria-disabled={disabled || undefined}
+      onClick={
+        disabled
+          ? (event: React.MouseEvent<HTMLButtonElement>) =>
+              // Also stops a submit button from sending its form again.
+              event.preventDefault()
+          : onClick
+      }
       {...props}
     />
   );

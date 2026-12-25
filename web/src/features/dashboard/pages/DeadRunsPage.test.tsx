@@ -27,7 +27,9 @@ describe('DeadRunsPage', () => {
       await within(detail).findAllByText(/Login button misaligned on mobile/),
     ).not.toHaveLength(0);
     expect(within(detail).getByText('Attempt 5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replay' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Replay' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
 
     await expectNoA11yViolations(container);
   });
@@ -51,7 +53,7 @@ describe('DeadRunsPage', () => {
 
     expect(
       await screen.findByRole('button', { name: 'Replaying…' }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
     expect(router.state.location.pathname).toBe(`/runs/dead/${DEAD_RUN_ID}`);
     expect(
       await screen.findByText('Replay started. Waiting for the result…'),
@@ -66,7 +68,10 @@ describe('DeadRunsPage', () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replay' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Replay' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   }, 10_000);
 
   it('shows a translated message when the run cannot be replayed (409)', async () => {
@@ -84,7 +89,9 @@ describe('DeadRunsPage', () => {
         'This run can no longer be replayed: it is not dead or failed anymore.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replay' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Replay' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
   });
 
   it('shows a translated message when the server cannot be reached', async () => {
