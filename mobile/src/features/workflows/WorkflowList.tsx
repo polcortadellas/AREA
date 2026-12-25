@@ -180,9 +180,9 @@ export function WorkflowList({
               testID="workflows-search"
               value={query}
               onChangeText={setQuery}
-              placeholder={t('workflows.searchPlaceholder')}
+              // Also the accessible name: an accessibilityLabel would hide the text.
+              placeholder={t('workflows.searchLabel')}
               placeholderTextColor={colors.textMuted}
-              accessibilityLabel={t('workflows.searchLabel')}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"

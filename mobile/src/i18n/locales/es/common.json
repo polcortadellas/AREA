@@ -90,7 +90,6 @@
       "conjunction": "y",
       "viewServices": "Ver servicios"
     },
-    "searchPlaceholder": "Buscar flujos",
     "searchLabel": "Buscar flujos por nombre",
     "clearSearch": "Borrar la búsqueda",
     "noNewRuns": "Sin ejecuciones nuevas"
