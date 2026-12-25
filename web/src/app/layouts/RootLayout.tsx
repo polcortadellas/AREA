@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { AccountMenu, useCurrentUser } from '@/features/auth';
+import { RouteFocus } from '@/shared/a11y/RouteFocus';
 import { LanguageSwitcher } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
 import { ThemeToggle } from '@/shared/theme';
@@ -100,6 +101,8 @@ export function RootLayout() {
       >
         <Outlet />
       </main>
+      {/* After <main>, so the page has set its title when this moves the focus. */}
+      <RouteFocus />
 
       <footer className="border-t-2 border-ink-strong">
         <div
