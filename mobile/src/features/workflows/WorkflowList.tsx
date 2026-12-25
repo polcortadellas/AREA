@@ -396,7 +396,11 @@ function WorkflowRow({
                 },
               ]}
             >
-              <Text style={[styles.warningText, { color: colors.text }]}>
+              {/* Its own stop, or TalkBack reads it before the workflow's name. */}
+              <Text
+                accessible
+                style={[styles.warningText, { color: colors.text }]}
+              >
                 {t('workflows.unlinkedWarning.message', {
                   count: unlinkedServices!.length,
                   services: formattedUnlinked,
