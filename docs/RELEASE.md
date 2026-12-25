@@ -46,6 +46,19 @@ After starting a release, the host checks for at least a minute that:
 
 If any of them fails, or an image cannot be pulled, the host starts the previous release again and checks it. The job in GitHub ends in red and says so. `/healthz` is not used.
 
+`deploy.sh` ends with one of these codes:
+
+| Code | Meaning | The job says |
+|---|---|---|
+| 0 | Deployed | `is deployed` |
+| 1 | It failed, and the previous release is running again | `the previous release is running again` |
+| 2 | Not a version tag, or an unknown one. Nothing changed | `could not be deployed` |
+| 3 | Another deployment is running. Nothing changed | `could not be deployed` |
+| 4 | It failed, and so did the rollback | `could not be deployed` |
+| 5 | It failed, and there is no previous release to go back to | `could not be deployed` |
+
+For 2 to 5, the reason is in the log on the host: `sudo journalctl -u area-deploy`.
+
 **The database is not rolled back.** The previous release starts on the newer schema, so a migration may only add things: never rename or drop a column that the previous release reads.
 
 ### Provoke a rollback
@@ -56,7 +69,7 @@ Tag a release candidate that cannot start, on a branch that is never merged:
 2. Commit, tag it `v1.0.1-rc1` and push the tag.
 3. The deployment ends in red, and `/version` still answers the previous release.
 
-`make test-deploy` does the same on your machine with a local registry, and runs in CI.
+`make test-deploy` does the same on your machine with a local registry, and runs in CI. It needs Linux: macOS has no `flock` and does not set up `127.0.0.2`.
 
 ## Set up (once)
 
@@ -99,11 +112,13 @@ The user `area` has no password or shell, but the `docker` group gives it the sa
 
 The API needs its own domain because it shares paths such as `/auth/google/callback` with the web client. The proxy talks plain `http` to the three. No websockets are used.
 
-If the proxy runs in a container (Nginx Proxy Manager), `127.0.0.1` is the container itself. Use the gateway of its Docker network as the destination, and set the same address in `DEPLOY_HOST`:
+If the proxy runs in a container (Nginx Proxy Manager), `127.0.0.1` is the container itself. Use the gateway of its Docker network as the destination, and set the same address in `DEPLOY_HOST` (`/etc/area-deploy.env`), `API_BIND` and `WEB_BIND` (`.env`):
 
 ```bash
 docker inspect nginx-proxy-manager --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}'
 ```
+
+**`ufw` does not protect the ports that Docker publishes.** Docker adds its own `iptables` rules, which are read before those of `ufw`, so a published port stays open even with `ufw deny`. That is why `API_BIND` and `WEB_BIND` hold an address that only the host and its containers have. With `0.0.0.0`, the API would answer over plain HTTP on every network, without the proxy. Check it with `ss -ltn`: 18080 and 18081 must show that address, not `0.0.0.0`.
 
 Open only ports 80 and 443 to the Internet. PostgreSQL and Redis publish no port. Mailpit shows every confirmation e-mail, so it is only reachable from the host: `ssh -L 8025:127.0.0.1:8025 <host>`.
 

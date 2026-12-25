@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # End-to-end test of deploy/: releases, a broken one that rolls back, a redeploy and
 # refused requests, with a local registry in place of GHCR and its own Compose project.
-# Needs docker, curl, jq, openssl and python3. Usage: scripts/test-deploy.sh
+# Needs Linux, docker, curl, jq, openssl and python3. Usage: scripts/test-deploy.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 tmp=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=area-deploy-test
-export API_PORT=18280 WEB_PORT=18281 MAILPIT_UI_PORT=18225
+export API_PORT=18280 WEB_PORT=18281 MAILPIT_UI_PORT=18225 API_BIND=127.0.0.2 WEB_BIND=127.0.0.2
 export AREA_DIR=$tmp/clone AREA_REGISTRY=localhost:15000/area AREA_RELEASES_URL=file://$tmp/releases
 export DEPLOY_PORT=19000 DEPLOY_HOST=127.0.0.2 DEPLOY_WEBHOOK_URL=http://127.0.0.2:19000 DEPLOY_HMAC_KEY CHECK_TRIES=10 POLL_SECONDS=1
 DEPLOY_HMAC_KEY=$(openssl rand -hex 32)
@@ -17,6 +17,7 @@ cleanup() {
   status=$?
   [ "$status" -eq 0 ] || cat "$tmp/webhook.log" || true
   [ -z "${webhook:-}" ] || kill "$webhook" 2>/dev/null || true
+  [ -z "${stubbed:-}" ] || kill "$stubbed" 2>/dev/null || true
   (cd "$AREA_DIR" && AREA_VERSION=v0.0.1 docker compose -f compose.yaml -f compose.release.yaml down -v --remove-orphans) >/dev/null 2>&1 || true
   docker rm -f area-deploy-registry >/dev/null 2>&1 || true
   docker image ls -q "$AREA_REGISTRY/*" | sort -u | xargs -r docker image rm -f >/dev/null 2>&1 || true
@@ -32,7 +33,7 @@ fail() {
 
 running() {
   local version
-  version=$(curl -fsS "http://127.0.0.1:$API_PORT/version" | jq -r '.version + " " + .commit')
+  version=$(curl -fsS "http://$API_BIND:$API_PORT/version" | jq -r '.version + " " + .commit')
   [ "$version" = "$1 $commit" ] || fail "running $version, expected $1 $commit"
 }
 
@@ -82,6 +83,19 @@ done
 # Installed outside the clone, as on the host
 mkdir "$tmp/bin"
 cp deploy/deploy.sh deploy/webhook.py "$tmp/bin/"
+
+echo "== A failed first deployment is not reported as a rollback (stubbed docker)"
+mkdir "$tmp/stub"
+printf '#!/bin/sh\nexit 1\n' >"$tmp/stub/docker"
+chmod +x "$tmp/stub/docker"
+PATH=$tmp/stub:$PATH DEPLOY_PORT=19001 python3 "$tmp/bin/webhook.py" >"$tmp/stubbed.log" 2>&1 &
+stubbed=$!
+first=http://$DEPLOY_HOST:19001
+for _ in $(seq 20); do curl -fs "$first" >/dev/null && break; sleep 0.2; done
+if answer=$(DEPLOY_WEBHOOK_URL=$first deploy/request.sh v0.0.1); then fail "a failed first deployment was accepted"; fi
+grep -q "could not be deployed" <<<"$answer" || fail "the job says: $answer"
+grep -q "no previous release to go back to" "$tmp/stubbed.log" || fail "$(cat "$tmp/stubbed.log")"
+
 python3 "$tmp/bin/webhook.py" >"$tmp/webhook.log" 2>&1 &
 webhook=$!
 for _ in $(seq 20); do curl -fs "$DEPLOY_WEBHOOK_URL" >/dev/null && break; sleep 0.2; done

@@ -2,6 +2,8 @@
 # Deploys a published release on this host and puts the previous one back if the check fails.
 # Nothing is built here. Usage: AREA_DIR=<clone> deploy.sh vX.Y.Z[-rcN]   (docs/RELEASE.md)
 # Install it outside the clone: it checks out another version of the clone while it runs.
+# Exit codes: 0 deployed, 1 rolled back, 2 bad or unknown version, 3 another deployment is
+# running, 4 the rollback failed, 5 it failed and there was no previous release.
 set -euo pipefail
 
 tag=${1:-}
@@ -14,10 +16,18 @@ exec 9>.git/area-deploy.lock
 flock -n 9 || { echo "another deployment is running" >&2; exit 3; }
 
 # Same precedence as Compose: the environment, then .env, then the default
-port() {
+setting() {
   local value=${!1:-}
   [ -n "$value" ] || value=$(sed -n "s/^$1=//p" .env | tail -n 1)
   echo "${value:-$2}"
+}
+
+# The address to reach a port published on $1
+host() {
+  local bind
+  bind=$(setting "$1" 0.0.0.0)
+  if [ "$bind" = 0.0.0.0 ]; then bind=127.0.0.1; fi
+  echo "$bind"
 }
 
 compose() {
@@ -36,8 +46,8 @@ start() {
 # The API answers, it is the version we asked for, and the web client is served
 check() {
   local api web
-  api=http://127.0.0.1:$(port API_PORT 8080)
-  web=http://127.0.0.1:$(port WEB_PORT 8081)
+  api=http://$(host API_BIND):$(setting API_PORT 8080)
+  web=http://$(host WEB_BIND):$(setting WEB_PORT 8081)
   for _ in $(seq "${CHECK_TRIES:-30}"); do
     if curl -fsS -m 3 "$api/ping" >/dev/null 2>&1 &&
       curl -fsS -m 3 "$api/version" 2>/dev/null | grep -Fq "\"version\":\"$1\"" &&
@@ -64,7 +74,7 @@ echo "$tag failed its check" >&2
 compose "$tag" logs --tail 20 api >&2 || true
 if [ -z "$previous" ]; then
   echo "no previous release to go back to" >&2
-  exit 1
+  exit 5
 fi
 if start "$previous" && check "$previous"; then
   echo "rolled back to $previous" >&2
