@@ -12,11 +12,14 @@ import {
   spacing,
   useTheme,
 } from '../theme/theme';
+import { SelectableText } from './SelectableText';
 
 type CollapsibleProps = {
   title: string;
   /** Short text beside the title, such as "3 fields". */
   meta?: string;
+  /** Tells apart headers with the same title, for screen readers only. */
+  context?: string;
   /** One line shown under the header while closed. */
   preview?: string;
   defaultOpen?: boolean;
@@ -24,10 +27,15 @@ type CollapsibleProps = {
   children: ReactNode;
 };
 
-/** A box with a 48dp header that shows or hides its content. */
+/**
+ * A box with a 48dp header that shows or hides its content. The content is one
+ * stop for TalkBack, after the header: loose text would be read before it, as
+ * the text of the whole box, and be missed when the box is opened.
+ */
 export function Collapsible({
   title,
   meta,
+  context,
   preview,
   defaultOpen = false,
   testID,
@@ -49,7 +57,7 @@ export function Collapsible({
         testID={testID ? `${testID}-toggle` : undefined}
         onPress={() => setOpen(value => !value)}
         accessibilityRole="button"
-        accessibilityLabel={meta ? `${title}, ${meta}` : title}
+        accessibilityLabel={[title, meta, context].filter(Boolean).join(', ')}
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => [styles.header, pressed && styles.pressed]}
       >
@@ -62,6 +70,8 @@ export function Collapsible({
 
       {open ? (
         <View
+          accessible
+          testID={testID ? `${testID}-body` : undefined}
           style={[
             styles.body,
             {
@@ -74,6 +84,7 @@ export function Collapsible({
         </View>
       ) : preview ? (
         <Text
+          accessible
           numberOfLines={1}
           style={[
             styles.preview,
@@ -97,11 +108,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Collapsed JSON with a field count and a one-line preview; selectable when open. */
 export function JsonBlock({
   title,
+  context,
   data,
   emptyText,
   testID,
 }: {
   title: string;
+  context?: string;
   data: unknown;
   emptyText: string;
   testID?: string;
@@ -135,10 +148,16 @@ export function JsonBlock({
     : (JSON.stringify(data) ?? '');
 
   return (
-    <Collapsible testID={testID} title={title} meta={meta} preview={preview}>
-      <Text selectable style={[styles.code, { color: colors.text }]}>
+    <Collapsible
+      testID={testID}
+      title={title}
+      context={context}
+      meta={meta}
+      preview={preview}
+    >
+      <SelectableText style={[styles.code, { color: colors.text }]}>
         {formatJson(data)}
-      </Text>
+      </SelectableText>
     </Collapsible>
   );
 }

@@ -24,6 +24,7 @@ import {
   useWorkflows,
   WorkflowList,
 } from '../workflows';
+import { SelectableText } from '../../components/SelectableText';
 
 /** Workflows tab: connection row, then the searchable, filterable list. */
 export function HomeScreen({ navigation }: MainTabScreenProps<'Workflows'>) {
@@ -81,14 +82,13 @@ export function HomeScreen({ navigation }: MainTabScreenProps<'Workflows'>) {
     >
       {account.status === 'error' ? (
         <View style={styles.errorBlock}>
-          <Text
+          <SelectableText
             testID="home-server-url"
-            selectable
             numberOfLines={1}
             style={[styles.caption, { color: colors.textMuted }]}
           >
             {serverUrl}
-          </Text>
+          </SelectableText>
           <StatusMessage
             testID="home-status"
             tone="error"
