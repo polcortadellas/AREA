@@ -45,6 +45,9 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
   };
 
   const onSubmit = async () => {
+    // The keyboard's "Done" still works while the button is busy.
+    if (submitting) return;
+
     const trimmedEmail = email.trim();
     const nextEmailError: EmailFieldError = SIMPLE_EMAIL.test(trimmedEmail)
       ? null
@@ -116,7 +119,9 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="done"
-          onSubmitEditing={() => onSubmit()}
+          onSubmitEditing={() => {
+            onSubmit();
+          }}
         />
 
         {apiError ? (
