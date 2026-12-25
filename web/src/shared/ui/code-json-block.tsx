@@ -98,7 +98,7 @@ export function CodeJsonBlock({
             ) : (
               <Copy aria-hidden="true" />
             )}
-            <span aria-live="polite">
+            <span>
               {copy === 'copied'
                 ? t('ui.codeBlock.copied')
                 : copy === 'failed'
@@ -107,6 +107,11 @@ export function CodeJsonBlock({
             </span>
           </Button>
         )}
+        {/* Only the result: with the label in it, it would say "Copy" on load. */}
+        <span role="status" className="sr-only">
+          {copy === 'copied' && t('ui.codeBlock.copied')}
+          {copy === 'failed' && t('ui.codeBlock.copyFailed')}
+        </span>
       </div>
       {empty ? (
         <p className="border-t bg-muted px-3 py-2 text-sm text-muted-foreground">
