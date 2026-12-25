@@ -17,6 +17,7 @@ func TestIssueLabelledBugGoesOn(t *testing.T) {
 	ctx := t.Context()
 	reg := node.NewRegistry()
 	connectors.Register(reg, nil)
+	connectors.RegisterDummy(reg)
 
 	var owner, workflow uuid.UUID
 	if err := pool.QueryRow(ctx,

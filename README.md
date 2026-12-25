@@ -118,7 +118,7 @@ Good to know:
 
 ## MVP demo: a bug report reaches Discord and e-mail
 
-A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only leaves a note in the run history.
+A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only posts a short note to Discord.
 
 You need:
 
@@ -132,10 +132,10 @@ You need:
    - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
    - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
    - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to the address you signed up with (the only one AREA sends to, see [ARCHITECTURE §4](docs/ARCHITECTURE.md#4-nodes-and-connectors)), subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
-   - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
+   - **False branch:** `discord.send_message` with the same webhook URL and content `Not a bug: {{ trigger.title }}`.
 4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
 5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.
-6. Open an issue without the label: only the False branch runs.
+6. Open an issue without the label: only the False branch runs, and its note appears in Discord.
 
 ## Multi-step demo: follow-up of a failed CI run
 

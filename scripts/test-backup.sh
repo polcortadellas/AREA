@@ -14,6 +14,7 @@ export COMPOSE_PROJECT_NAME=area-backup-test
 export COMPOSE_ENV_FILES=$tmp/env
 export BACKUP_DIR=$tmp/backups BACKUP_INTERVAL=3s BACKUP_RETENTION=3
 export API_PORT=18080 MAILPIT_UI_PORT=18025
+export DUMMY_SERVICE=true # the test workflow uses it
 # The variables are exported too, so nothing in the caller's shell replaces them
 export POSTGRES_USER=area POSTGRES_DB=area
 export POSTGRES_PASSWORD REDIS_PASSWORD JWT_SECRET TOKEN_ENCRYPTION_KEY

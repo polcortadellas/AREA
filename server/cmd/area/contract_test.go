@@ -180,6 +180,7 @@ func newContract(t *testing.T) *contract {
 	}
 	registry := node.NewRegistry()
 	connectors.Register(registry, nil)
+	connectors.RegisterDummy(registry)
 	handler, patterns := newAPIHandler(apiDeps{
 		pool:   pool,
 		redis:  redisClient,
