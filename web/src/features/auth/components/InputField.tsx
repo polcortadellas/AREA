@@ -34,7 +34,12 @@ export function InputField<T extends FieldValues>({
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <Input type={type} autoComplete={autoComplete} {...field} />
+            <Input
+              type={type}
+              autoComplete={autoComplete}
+              aria-required
+              {...field}
+            />
           </FormControl>
           {description && <FormDescription>{description}</FormDescription>}
           <FormMessage />
