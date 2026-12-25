@@ -39,6 +39,8 @@ export function ServiceCard({
   const name = serviceDisplayName(service.name, language);
   const [confirming, setConfirming] = useState(false);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: getListServicesQueryKey() });
@@ -49,9 +51,11 @@ export function ServiceCard({
     mutation: { onSettled: refresh, onSuccess: () => setConfirming(false) },
   });
 
-  // Focus starts on the safe choice.
+  // Focus starts on the safe choice, and goes back to the card's button after.
   useEffect(() => {
     if (confirming) keepRef.current?.focus();
+    else if (wasConfirming.current) actionRef.current?.focus();
+    wasConfirming.current = confirming;
   }, [confirming]);
 
   const error = authorize.error
@@ -184,6 +188,7 @@ export function ServiceCard({
           {link ? (
             !confirming && (
               <Button
+                ref={actionRef}
                 variant="outline"
                 size="lg"
                 className="min-h-11"
@@ -195,6 +200,7 @@ export function ServiceCard({
             )
           ) : (
             <Button
+              ref={actionRef}
               size="lg"
               className="min-h-11 font-bold"
               onClick={() => authorize.mutate({ service: service.name })}
