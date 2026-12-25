@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   fontFamily,
   fontSize,
+  minTouchTarget,
   radius,
   spacing,
   useTheme,
@@ -10,7 +11,7 @@ import {
 
 type Option<T extends string> = { value: T; label: string };
 
-/** Two or three tabs: 44dp segments in a 52dp track. */
+/** Two or three tabs: 48dp segments in a 56dp track. */
 export function SegmentedTabs<T extends string>({
   options,
   value,
@@ -52,7 +53,6 @@ export function SegmentedTabs<T extends string>({
             ]}
           >
             <Text
-              numberOfLines={1}
               style={[
                 styles.label,
                 {
@@ -74,7 +74,7 @@ export function SegmentedTabs<T extends string>({
 
 const styles = StyleSheet.create({
   track: {
-    minHeight: 52,
+    minHeight: minTouchTarget + 8,
     flexDirection: 'row',
     padding: 4,
     gap: 4,
@@ -82,12 +82,12 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    minHeight: 44,
+    minHeight: minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
     borderRadius: radius.full,
   },
   selected: { borderWidth: 2 },
-  label: { fontSize: fontSize.small },
+  label: { fontSize: fontSize.small, textAlign: 'center' },
 });

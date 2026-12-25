@@ -154,7 +154,11 @@ export function RootNavigator() {
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         screenOptions={{
-          headerTitleStyle: { fontFamily: fontFamily.semibold },
+          // With a size, Android scales the title with the user's font size.
+          headerTitleStyle: {
+            fontFamily: fontFamily.semibold,
+            fontSize: fontSize.title,
+          },
         }}
       >
         {!serverUrl ? (
