@@ -45,7 +45,8 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <AuthCard title={t('auth.verify.title')}>
+    // On error the button gives way to a link: do not lose the focus.
+    <AuthCard title={t('auth.verify.title')} focusTitle={verify.isError}>
       <p>{t('auth.verify.description')}</p>
       <FormAlert>{verify.error && t(authErrorKey(verify.error))}</FormAlert>
       {verify.error ? (
