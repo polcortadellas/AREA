@@ -25,6 +25,7 @@ func TestEmailGoesOnlyToTheOwner(t *testing.T) {
 	box := &outbox{}
 	reg := node.NewRegistry()
 	connectors.Register(reg, box)
+	connectors.RegisterDummy(reg)
 
 	var owner, workflow uuid.UUID
 	if err := pool.QueryRow(ctx,

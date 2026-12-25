@@ -63,10 +63,7 @@ func NewService(pool *pgxpool.Pool, tokens *Tokens, mail mailer.Sender, webBaseU
 	}, nil
 }
 
-// Register creates an unverified account and e-mails a confirmation link. It
-// returns nil for an already verified address so the endpoint cannot be used to
-// discover which e-mails have accounts. Registering again before confirming
-// replaces the password and invalidates earlier links.
+// A verified address also gets nil, so the endpoint cannot reveal which e-mails have accounts.
 func (s *Service) Register(ctx context.Context, email, password string) error {
 	email, err := normalizeEmail(email)
 	if err != nil {
@@ -146,8 +143,7 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) (string, time.D
 	return s.tokens.Issue(userID)
 }
 
-// Login checks the password first and only then the verification state, so an
-// unverified account is only revealed to someone who knows its password.
+// Password before verification state, so only someone with the password learns the account is unverified.
 func (s *Service) Login(ctx context.Context, email, password string) (string, time.Duration, error) {
 	email, err := normalizeEmail(email)
 	if err != nil {
@@ -190,8 +186,7 @@ func normalizeEmail(raw string) (string, error) {
 	return strings.ToLower(addr.Address), nil
 }
 
-// newVerificationToken returns the token for the link and the SHA-256 hash
-// stored in the database, so a database dump cannot be used to verify accounts.
+// Only the hash is stored, so a database dump cannot verify accounts.
 func newVerificationToken() (token, tokenHash string, err error) {
 	b := make([]byte, verificationBytes)
 	if _, err := rand.Read(b); err != nil {

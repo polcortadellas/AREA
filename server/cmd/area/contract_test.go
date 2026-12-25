@@ -66,9 +66,11 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c.call("POST /auth/logout", "/auth/logout", nil, 403, func(r *http.Request) { r.Header.Del("X-Requested-With") })
 	c.call("POST /auth/logout", "/auth/logout", nil, 204)
 
-	// Google sign-in: no client is configured here, so both routes send the browser back with an error.
+	// Google sign-in: no client is configured here, so the browser is sent back with an error and the app gets 503.
 	c.call("GET /auth/google/start", "/auth/google/start", nil, 302)
 	c.call("GET /auth/google/callback", "/auth/google/callback?state=unknown&code=x", nil, 302)
+	c.call("GET /auth/google/mobile", "/auth/google/mobile", nil, 503)
+	c.call("POST /auth/google/mobile", "/auth/google/mobile", map[string]string{"id_token": "x", "nonce": "n"}, 503)
 
 	// Linked services: no OAuth app is configured here, so linking stops early.
 	c.call("GET /services", "/services", nil, 200)
@@ -177,6 +179,7 @@ func newContract(t *testing.T) *contract {
 	}
 	registry := node.NewRegistry()
 	connectors.Register(registry, nil)
+	connectors.RegisterDummy(registry)
 	handler, patterns := newAPIHandler(apiDeps{
 		pool:   pool,
 		redis:  redisClient,

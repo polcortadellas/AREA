@@ -137,8 +137,7 @@ func TestGoogleSignInLinksVerifiedLocalAccount(t *testing.T) {
 	}
 }
 
-// Someone may register a victim's address before the victim signs in with
-// Google. Linking must not let that password into the victim's account.
+// The password of whoever registered the victim's address first must not survive linking.
 func TestGoogleSignInTakesOverUnconfirmedAccount(t *testing.T) {
 	e := newGoogleEnv(t)
 	if err := e.svc.Register(context.Background(), "victim@example.com", "attacker-pass"); err != nil {

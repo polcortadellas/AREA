@@ -4,8 +4,7 @@ import { getGetMeQueryKey } from './generated/auth/auth';
 import { ApiError } from './http';
 
 export function createQueryClient() {
-  // Any 401 means the session cookie expired or was revoked: forgetting the
-  // current user sends protected pages back to the login page.
+  // Forgetting the user on any 401 sends protected pages back to login.
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.status === 401) {
       client.setQueryData(getGetMeQueryKey(), null);

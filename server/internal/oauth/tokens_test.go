@@ -29,8 +29,7 @@ func TestCredentialsRefreshesAnExpiredTokenOnce(t *testing.T) {
 	e.fake.allowRefresh("rt-seed")
 	e.seed(t, e.user, "github", "expired", "rt-seed", at(-time.Minute))
 
-	// The provider accepts each refresh token once, so concurrent callers must
-	// not refresh in parallel.
+	// The provider accepts each refresh token once.
 	const callers = 5
 	got := make([]string, callers)
 	errs := make([]error, callers)

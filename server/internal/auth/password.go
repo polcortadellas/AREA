@@ -34,8 +34,7 @@ func HashPassword(password string) (string, error) {
 		b64.EncodeToString(salt), b64.EncodeToString(key)), nil
 }
 
-// CheckPassword reports whether password matches the encoded hash. Parameters
-// are read from the hash, so stored hashes keep working if the defaults change.
+// Parameters come from the hash, so stored hashes keep working if the defaults change.
 func CheckPassword(password, encoded string) (bool, error) {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {

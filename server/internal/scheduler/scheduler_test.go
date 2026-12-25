@@ -68,6 +68,7 @@ func (q *fakeQueue) Enqueue(_ context.Context, runID uuid.UUID) error {
 func newScheduler(pool *pgxpool.Pool) (*Scheduler, *fakeQueue) {
 	registry := node.NewRegistry()
 	connectors.Register(registry, nil)
+	connectors.RegisterDummy(registry)
 	q := &fakeQueue{}
 	s := New(pool, registry, q)
 	// A random key so the test never fights a real scheduler on the same database.

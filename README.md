@@ -112,7 +112,7 @@ Good to know:
 
 ## MVP demo: a bug report reaches Discord and e-mail
 
-A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only leaves a note in the run history.
+A GitHub issue labelled `bug` posts a message to Discord and sends an e-mail; any other issue only posts a short note to Discord.
 
 You need:
 
@@ -126,10 +126,37 @@ You need:
    - **Trigger:** service `github`, action `github.new_issue`, `repo` = `owner/name` of your repository.
    - Click **Add condition (If / Else)**, then remove *Reaction 1*: nothing runs before the condition. Left operand `{{ trigger.labels }}`, operator **Contains**, right operand `bug`.
    - **True branch:** `discord.send_message` with your webhook URL and content `Bug #{{ trigger.number }}: {{ trigger.title }} {{ trigger.url }}`; then **Add reaction to True branch**: `email.send` to the address you signed up with (the only one AREA sends to, see [ARCHITECTURE §4](docs/ARCHITECTURE.md#4-nodes-and-connectors)), subject `New bug: {{ trigger.title }}`, body `{{ trigger.url }}`.
-   - **False branch:** `dummy.echo` with message `Not a bug: {{ trigger.title }}`.
+   - **False branch:** `discord.send_message` with the same webhook URL and content `Not a bug: {{ trigger.title }}`.
 4. Save it and wait 30 seconds: the first poll only records where the repository stands, so older issues do not fire.
 5. Open an issue with the `bug` label. Within 30 seconds the message appears in Discord, the e-mail in Mailpit, and the run in the workflow history with the False branch skipped.
-6. Open an issue without the label: only the False branch runs.
+6. Open an issue without the label: only the False branch runs, and its note appears in Discord.
+
+## Multi-step demo: follow-up of a failed CI run
+
+When CI fails on our repository, the team hears about it in Discord. When it fails on `dev`, AREA also opens a GitHub issue to track it, posts its link in Discord and keeps a log file in Google Drive. That is four chained REActions over three services, with a condition in the middle.
+
+| Step | Node | Uses |
+|---|---|---|
+| Trigger | `ci`: `github.ci_failed` on the repository | |
+| 1 | `alert`: `discord.send_message` | `{{ ci.workflow }}`, `{{ ci.branch }}`, `{{ ci.actor }}`, `{{ ci.url }}` |
+| Condition | `on_branch`: `{{ ci.branch }}` **equal** `dev` | true goes on to step 2, false only posts a short note (`other_branch`) |
+| 2 | `issue`: `github.create_issue` | `{{ ci.commit }}`, `{{ ci.url }}` and `{{ alert.message_id }}`, made before the condition |
+| 3 | `followup`: `discord.send_message` | `{{ issue.number }}`, `{{ issue.url }}` |
+| 4 | `log`: `google.create_drive_file` | `{{ ci.commit }}`, `{{ issue.url }}` |
+
+You need GitHub and Google linked on the **Services** page (Google only works for the accounts added as test users, see above), a repository you can push to, and a Discord webhook URL.
+
+1. Create the workflow with the script, or by hand in the builder with the nodes of the table (the **Insert {{ node.key }}** menu fills in the references):
+   ```bash
+   AREA_EMAIL=you@example.com AREA_PASSWORD=... DEMO_REPO=owner/name DEMO_BRANCH=dev \
+     DEMO_WEBHOOK_URL=https://discord.com/api/webhooks/... scripts/demo-chain.sh
+   ```
+   `DEMO_REPO` defaults to `polcortadellas/AREA`, `DEMO_BRANCH` to `dev`, and the webhook to `DISCORD_AVISOS_WEBHOOK_URL` from `.env`.
+2. Wait 30 seconds: the first poll only records where the repository stands.
+3. Push a commit that breaks CI to the branch. When the run fails, within a minute: the alert in Discord, a new issue in the repository, the follow-up in Discord with the issue link, and a file named `CI failure <branch> <commit>` in Drive.
+4. In the workflow history, every step of the true branch is SUCCEEDED and shows its output; `other_branch` is SKIPPED because the condition did not take it. A failure on another branch sends the alert and the note, and steps 2 to 4 are SKIPPED.
+
+There is no limit on the number of steps: `TestLongChainOfReactions` saves and runs 25 chained reactions, and `TestFailedStepSkipsTheRest` checks that when step 2 of 4 fails, steps 3 and 4 are SKIPPED.
 
 ## Testing
 

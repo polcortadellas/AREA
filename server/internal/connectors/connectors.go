@@ -15,15 +15,14 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 )
 
-// Adding a node only needs its own file and one line here. mailer is used by
-// email.send; a nil mailer is fine where reactions are never executed.
-// OpenWeather uses the server's API key, read from OPENWEATHER_API_KEY.
+// A nil mailer is fine where reactions are never executed.
 func Register(r *node.Registry, mailer mail.Sender) {
-	r.RegisterService(dummy.Service)
-	r.RegisterTrigger(dummy.Counter{})
-	r.RegisterReaction(dummy.Echo{})
+	if os.Getenv("DUMMY_SERVICE") == "true" {
+		RegisterDummy(r)
+	}
 
 	r.RegisterService(discord.Service)
+	r.RegisterTrigger(discord.NewMessage{Token: os.Getenv("DISCORD_BOT_TOKEN")})
 	r.RegisterReaction(discord.SendMessage{})
 	r.RegisterReaction(discord.CreateForumThread{})
 
@@ -56,4 +55,12 @@ func Register(r *node.Registry, mailer mail.Sender) {
 
 	r.RegisterService(email.Service)
 	r.RegisterReaction(email.Send{Sender: mailer})
+}
+
+// RegisterDummy adds the test service, which is not a real one: it stays out of
+// /about.json unless DUMMY_SERVICE is true. Tests call it directly.
+func RegisterDummy(r *node.Registry) {
+	r.RegisterService(dummy.Service)
+	r.RegisterTrigger(dummy.Counter{})
+	r.RegisterReaction(dummy.Echo{})
 }

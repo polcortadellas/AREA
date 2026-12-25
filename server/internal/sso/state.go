@@ -23,19 +23,24 @@ const (
 	bindingCookie = "area_sso_binding"
 )
 
-var errInvalidState = errors.New("missing, unknown or expired state")
+var (
+	errInvalidState = errors.New("missing, unknown or expired state")
+	errInvalidNonce = errors.New("nonce not issued by this server, expired or already used")
+)
 
 type pendingSignIn struct {
-	Verifier string `json:"verifier"`
-	Nonce    string `json:"nonce"`
-	// BindingHash is the SHA-256 of the binding cookie's value.
+	Verifier    string `json:"verifier"`
+	Nonce       string `json:"nonce"`
 	BindingHash string `json:"binding_hash"`
 }
 
-// Only a hash of the state is used as the key, so the Redis contents alone
-// cannot be replayed against the callback.
+// Only a hash of the state is the key, so Redis contents alone cannot be replayed.
 func stateKey(state string) string {
 	return "sso:state:" + sha256Hex(state)
+}
+
+func nonceKey(nonce string) string {
+	return "sso:nonce:" + sha256Hex(nonce)
 }
 
 func sha256Hex(s string) string {
@@ -60,7 +65,7 @@ func (g *Google) saveState(ctx context.Context, state string, p pendingSignIn) e
 	return nil
 }
 
-// takeState deletes the state as it reads it, so each state works once.
+// Deleted as it is read, so each state works once.
 func (g *Google) takeState(ctx context.Context, state string) (pendingSignIn, error) {
 	if state == "" {
 		return pendingSignIn{}, errInvalidState
@@ -79,8 +84,26 @@ func (g *Google) takeState(ctx context.Context, state string) (pendingSignIn, er
 	return p, nil
 }
 
-// setBinding is Lax, not Strict like the session cookie: the browser must send
-// it on the top-level redirect coming back from Google.
+func (g *Google) saveNonce(ctx context.Context, nonce string) error {
+	if err := g.states.Set(ctx, nonceKey(nonce), 1, stateTTL).Err(); err != nil {
+		return fmt.Errorf("save nonce: %w", err)
+	}
+	return nil
+}
+
+// Deleted as it is used, so a leaked ID token cannot sign in again.
+func (g *Google) takeNonce(ctx context.Context, nonce string) error {
+	deleted, err := g.states.Del(ctx, nonceKey(nonce)).Result()
+	if err != nil {
+		return fmt.Errorf("take nonce: %w", err)
+	}
+	if deleted == 0 {
+		return errInvalidNonce
+	}
+	return nil
+}
+
+// Lax, not Strict: the browser must send it on the redirect back from Google.
 func (g *Google) setBinding(w http.ResponseWriter, value string, maxAge int) {
 	// Secure follows the API's scheme: plain-HTTP dev and LAN setups would lose the cookie.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec

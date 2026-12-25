@@ -4,12 +4,8 @@ export { ApiError };
 
 export const apiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
-/**
- * The single place that talks to the server. Orval-generated hooks call it.
- * The session is the server's HttpOnly cookie, which scripts cannot read:
- * `credentials: 'include'` sends it to the API's origin, and X-Requested-With
- * is the CSRF header the API requires with it.
- */
+// The session is an HttpOnly cookie: `credentials: 'include'` sends it, and
+// X-Requested-With is the CSRF header the API requires with it.
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiUrl}${url}`, {
     ...init,

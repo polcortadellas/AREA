@@ -1,6 +1,7 @@
 package connectors
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/polcortadellas/AREA/server/internal/node"
@@ -10,12 +11,12 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
 	Register(r, nil)
 
-	for _, id := range []string{"dummy.counter", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "openweather.temperature_above", "openweather.rain_forecast", "timer.every_interval"} {
+	for _, id := range []string{"discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "openweather.temperature_above", "openweather.rain_forecast", "timer.every_interval"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
 	}
-	for _, id := range []string{"dummy.echo", "discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "email.send"} {
+	for _, id := range []string{"discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "email.send"} {
 		if _, ok := r.Reaction(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
@@ -34,12 +35,28 @@ func TestOAuthServicesAreMarked(t *testing.T) {
 	if !oauth["github"] || !oauth["google"] || !oauth["spotify"] {
 		t.Error("github, google and spotify must be registered as OAuth2 services")
 	}
-	if oauth["discord"] || oauth["openweather"] || oauth["dummy"] || oauth["timer"] || oauth["email"] {
+	if oauth["discord"] || oauth["openweather"] || oauth["timer"] || oauth["email"] {
 		t.Error("only services that need a linked account should be marked OAuth2")
 	}
 }
 
+func TestDummyIsOffUnlessEnabled(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("DUMMY_SERVICE", value)
+		r := node.NewRegistry()
+		Register(r, nil)
+
+		_, trigger := r.Trigger("dummy.counter")
+		_, reaction := r.Reaction("dummy.echo")
+		listed := slices.ContainsFunc(r.Services(), func(s node.Service) bool { return s.Name == "dummy" })
+		if trigger != want || reaction != want || listed != want {
+			t.Errorf("DUMMY_SERVICE=%q: trigger %v, reaction %v, listed %v, want %v", value, trigger, reaction, listed, want)
+		}
+	}
+}
+
 func TestEveryNodeIsDescribed(t *testing.T) {
+	t.Setenv("DUMMY_SERVICE", "true")
 	r := node.NewRegistry()
 	Register(r, nil)
 
