@@ -769,7 +769,7 @@ describe('WorkflowBuilderPage', () => {
     // The last top-level reaction cannot be removed.
     expect(
       screen.getByRole('button', { name: 'Remove reaction Reaction 1' }),
-    ).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('opens and closes a step from its bar', async () => {
