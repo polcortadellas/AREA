@@ -153,6 +153,12 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
             onPress={() => google.signIn()}
           />
           <Button
+            testID="login-open-register"
+            variant="secondary"
+            label={t('auth.login.register')}
+            onPress={() => navigation.navigate('Register')}
+          />
+          <Button
             testID="login-open-settings"
             variant="secondary"
             label={t('home.openSettings')}
