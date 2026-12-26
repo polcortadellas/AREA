@@ -116,6 +116,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: scripts/test-backup.sh
 
+  deploy:
+    name: Deploy and rollback
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-deploy.sh
+
   images:
     name: Docker image (${{ matrix.app }})
     runs-on: ubuntu-latest

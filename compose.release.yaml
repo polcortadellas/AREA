@@ -1,0 +1,18 @@
+# Runs a published release instead of building it; deploy/deploy.sh uses it:
+# AREA_VERSION=v1.0.0 docker compose -f compose.yaml -f compose.release.yaml up -d --no-build
+x-release: &release
+  build: !reset null
+  image: ${AREA_REGISTRY:-ghcr.io/polcortadellas}/area-server:${AREA_VERSION:?set it to a release tag}
+  environment:
+    AREA_VERSION: ${AREA_VERSION}
+
+services:
+  api: *release
+  scheduler: *release
+  worker: *release
+  web:
+    build: !reset null
+    image: ${AREA_REGISTRY:-ghcr.io/polcortadellas}/area-web:${AREA_VERSION}
+  # The APK comes from the release
+  android-builder:
+    profiles: [build]
