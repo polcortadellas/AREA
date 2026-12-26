@@ -10,7 +10,12 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { CheckEmailScreen, LoginScreen, useAuth } from '../features/auth';
+import {
+  CheckEmailScreen,
+  LoginScreen,
+  RegisterScreen,
+  useAuth,
+} from '../features/auth';
 import { RunDetailScreen, WorkflowDetailScreen } from '../features/history';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { ServerSettingsScreen, useServerConfig } from '../features/server';
@@ -169,6 +174,11 @@ export function RootNavigator() {
               name="Login"
               component={LoginScreen}
               options={{ title: t('auth.login.title') }}
+            />
+            <Stack.Screen
+              name="Register"
+              component={RegisterScreen}
+              options={{ title: t('auth.register.title') }}
             />
             <Stack.Screen
               name="CheckEmail"
