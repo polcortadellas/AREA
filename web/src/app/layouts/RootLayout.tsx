@@ -1,5 +1,5 @@
 import { Blocks, OctagonX, Plug, type LucideIcon } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { AccountMenu, useCurrentUser } from '@/features/auth';
@@ -20,20 +20,12 @@ const NAV_ITEMS: ReadonlyArray<{
   { to: '/runs/dead', label: 'nav.failedRuns', icon: OctagonX },
 ];
 
-/** Builder and history pages get more room than the dashboard. */
-function contentWidth(pathname: string) {
-  if (/\/runs(\/|$)/.test(pathname)) return 'max-w-[1304px]';
-  if (/^\/workflows\/(new|[^/]+\/edit)$/.test(pathname)) {
-    return 'max-w-[1184px]';
-  }
-  return 'max-w-[1104px]';
-}
+/** The same on every page, so the frame does not move when changing tabs. */
+const CONTENT_WIDTH = 'mx-auto w-full max-w-[1304px] px-4 sm:px-8';
 
 export function RootLayout() {
   const { t } = useTranslation();
   const { data: user } = useCurrentUser();
-  const { pathname } = useLocation();
-  const width = contentWidth(pathname);
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -47,8 +39,8 @@ export function RootLayout() {
       <header className="sticky top-0 z-30 border-b-2 border-ink-strong bg-card">
         <div
           className={cn(
-            'mx-auto flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-8',
-            width,
+            CONTENT_WIDTH,
+            'flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-2 py-2.5',
           )}
         >
           <NavLink to="/" aria-label={t('layout.home')} className="rounded-md">
@@ -93,10 +85,7 @@ export function RootLayout() {
       <main
         id="main"
         tabIndex={-1}
-        className={cn(
-          'mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-8',
-          width,
-        )}
+        className={cn(CONTENT_WIDTH, 'flex-1 py-8 outline-none')}
       >
         <Outlet />
       </main>
@@ -104,8 +93,8 @@ export function RootLayout() {
       <footer className="border-t-2 border-ink-strong">
         <div
           className={cn(
-            'mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-8',
-            width,
+            CONTENT_WIDTH,
+            'flex flex-wrap items-center justify-between gap-2 py-4 text-sm text-muted-foreground',
           )}
         >
           <span>{t('layout.tagline')}</span>
