@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import {
   StyleSheet,
   Text,
   TextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 
@@ -16,6 +17,8 @@ import {
 } from '../theme/theme';
 
 type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
+  /** To move the focus here, such as from the previous field's "next" key. */
+  ref?: Ref<TextInputInstance>;
   label: string;
   hint?: string;
   error?: string | null;
