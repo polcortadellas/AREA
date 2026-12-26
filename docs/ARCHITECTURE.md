@@ -1,6 +1,6 @@
 # Architecture v2 (as built)
 
-Milestone 2 | State of `dev` on 2026-11-28 | The Milestone 1 plan, with the options that were compared, is kept unchanged in [ARCHITECTURE-v1.md](ARCHITECTURE-v1.md).
+Final | State of `dev` on 2026-12-26 | The Milestone 1 plan, with the options that were compared, is kept unchanged in [ARCHITECTURE-v1.md](ARCHITECTURE-v1.md).
 
 The decision from v1 holds: a modular monolith with the run table as an outbox and Redis Streams as the broker ([ADR 0003](adr/0003-workflow-engine-broker.md)). Here we describe what we built on that decision. Section 8 lists where it differs from the plan and why.
 
@@ -8,7 +8,7 @@ The decision from v1 holds: a modular monolith with the run table as an outbox a
 
 ```
  Web (React, nginx)          Android (React Native)
-        |  HttpOnly cookie            |  (server URL + GET /ping only)
+        |  HttpOnly cookie            |  Bearer token
         +--------------+--------------+
                        v  REST, OpenAPI 3 (/openapi.yaml, /docs)
  +---------------------------------------------------------+
@@ -97,7 +97,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 `registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
 
 - A node of a service without `OAuth2` (Discord, timer, email, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
-- A node of an OAuth2 service (GitHub) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
+- A node of an OAuth2 service (GitHub, Google, Spotify) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
 - Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
@@ -172,11 +172,11 @@ Outbound calls are guarded:
 - Any `401` clears the cached user and sends the user to login.
 - The dashboard polls a run every 3 s while it is `PENDING` or `RUNNING`, and stops once it ends.
 
-**Android** (React Native 0.88, built in Docker into `AREA.apk`): today it stores a server URL and checks it with `GET /ping` (5 s timeout). Login and the workflow screens are not built yet.
+**Android** (React Native 0.88, built in Docker into `AREA.apk`): the user sets the server URL, checked with `GET /ping` (5 s timeout), then signs in with a password or with Google (see Sessions above) and uses the Bearer token. It lists the workflows with a switch to enable or pause each one, shows each workflow's runs and their steps, and lists the services from `/about.json` with the ones already linked. The builder is web only, as planned in [FEATURES.md](FEATURES.md).
 
 ## 6. Persistence
 
-PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`](../server/internal/db/migrations) and the api applies them at start.
+PostgreSQL holds all state. Migrations live in [`server/internal/db/migrations`](../server/internal/db/migrations) and the api applies them at start. The diagram of every table and column is in [ERD.md](ERD.md).
 
 | Table | Holds | Unique keys that matter |
 |---|---|---|
@@ -231,13 +231,13 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 
 | v1 said | v2 (on `dev`) | Why | Follow-up |
 |---|---|---|---|
-| Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs | Webhooks only if the server gets a public URL |
-| Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409. The Android app signs in through `POST /auth/google/mobile` (F-02c), which answers 409 as planned | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page | — |
-| Tokens stored with AES | AES-256-GCM behind `sealToken`/`openToken` (F-03), key from `TOKEN_ENCRYPTION_KEY`, rotation with `make rotate-token-key`. Each token is also bound to its row and column | The binding stops a ciphertext copied into another user's row from decrypting | — |
+| Hooks by polling **and** webhooks, SSRF-safe webhook receiver | Polling only. `HandleWebhook` is in the interface, but no route calls it | No public URL in development, so GitHub cannot deliver webhooks, and polling with a cursor and the unique key gives the same runs ([ADR 0009](adr/0009-polling-triggers.md)) | Webhooks only if the server gets a public URL |
+| Google OIDC sign-in with account linking on `email_verified`; HTTP 409 when unverified | Google sign-in on the server (F-02a), linking on `email_verified` as planned. An unverified e-mail redirects to the web client with `?error=unverified_email` instead of answering 409. The Android app signs in through `POST /auth/google/mobile` (F-02c), which answers 409 as planned | The browser follows the callback as a page load, so a 409 JSON body would leave the user on an API page ([ADR 0008](adr/0008-google-sign-in.md)) | — |
+| Tokens stored with AES | AES-256-GCM behind `sealToken`/`openToken` (F-03), key from `TOKEN_ENCRYPTION_KEY`, rotation with `make rotate-token-key`. Each token is also bound to its row and column | The binding stops a ciphertext copied into another user's row from decrypting ([ADR 0007](adr/0007-token-encryption.md)) | — |
 | Bounded retries with backoff, then a DLQ, then replay | All three are in the server ([ADR 0006](adr/0006-retries.md)): retries (F-04), `DEAD` runs as the dead-letter store and replay from the failed step (F-05). The web lists dead runs at `/runs/dead` with their step timeline and a Replay button (F-06) | Retries came first, the DLQ and replay build on the stored attempts | — |
 | `/healthz` under 1 s checking PostgreSQL, Redis, workers and OIDC | `/healthz` checks PostgreSQL, Redis, workers, the scheduler and Google's JWKS in 800 ms (F-10, F-29). Google down gives `degraded` with 200, not 503. `GET /ping` answers `pong` without checking dependencies | Local login and runs work without Google, so its outage should not make AREA look down. `/ping` is enough for the mobile client to recognise an AREA server | — |
 | Each run walks a DAG | A tree: one trigger, no empty branch, no node with two parents; conditions may follow reactions and nest | It covers the required workflows. A general DAG needs joins, which no requirement uses | — |
-| Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile will use the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | Mobile login and screens |
+| Clients: one contract for web and mobile | Same OpenAPI contract. The web uses the cookie and the CSRF header (generated client, `orval`), and mobile uses the Bearer token from the same login | An HttpOnly cookie keeps the token away from scripts in the browser, and a mobile app has no cookie jar to protect | — (mobile login and screens are built) |
 | Web run status | Polling every 3 s while a run is active | Simpler than server-sent events, and live enough for a run that takes seconds | — |
 
 Known limits carried over from v1 and still true:

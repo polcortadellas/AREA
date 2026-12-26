@@ -20,6 +20,21 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 - [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
 - [MVP demo workflow](#mvp-demo-a-bug-report-reaches-discord-and-e-mail)
 
+## Final documentation
+
+| Document | What it answers |
+|---|---|
+| [Architecture (final)](docs/ARCHITECTURE.md) | Roles, how a run happens (outbox, claim, retries, dead letters), connectors, sessions, persistence, every timeout, and what changed from v1 |
+| [Database schema (ERD)](docs/ERD.md) | Every table, column and key, checked against the migrations |
+| [Rubric traceability matrix](docs/TRACEABILITY.md) | For each acceptance criterion: where to observe it and the evidence |
+| [Architecture decision records](docs/adr/README.md) | Nine decisions with their alternatives, consequences and the product under the rejected option |
+| [Defense notes](docs/defense/) | Each member's decision, from the need to the observed result |
+| Security evidence: [SEC-CRYPTO](docs/security/SEC-CRYPTO.md), [SEC-DEPS](docs/security/SEC-DEPS.md) | Encryption at rest and the dependency gates, with their verification |
+| [Features and acceptance criteria](docs/FEATURES.md) | The MoSCoW scope, the catalogue features and the Definition of Done |
+| [How to contribute](HOWTOCONTRIBUTE.md) | Adding a service, an Action or a REAction |
+| [Dogfooding](docs/DOGFOODING.md) | The workflows the team uses itself |
+| Demos: [MVP](#mvp-demo-a-bug-report-reaches-discord-and-e-mail), [multi-step](#multi-step-demo-follow-up-of-a-failed-ci-run) | Step by step, with the expected result |
+
 ## Repository layout
 
 | Folder | What | Lint / type-check |
