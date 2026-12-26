@@ -41,6 +41,7 @@ import {
 } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
 import { useLanguage, useServerMessage } from '../../i18n';
+import { SelectableText } from '../../components/SelectableText';
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const { workflowId, runId, workflowName } = route.params;
@@ -166,13 +167,12 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
           <Text style={[styles.label, { color: colors.textMuted }]}>
             {t('history.runId')}
           </Text>
-          <Text
+          <SelectableText
             testID="run-detail-id"
-            selectable
             style={[styles.mono, { color: colors.text }]}
           >
             {detail.id}
-          </Text>
+          </SelectableText>
         </View>
 
         <View
@@ -418,6 +418,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                       <JsonBlock
                         testID={`run-step-output-${step.node_id}`}
                         title={t('history.output')}
+                        context={t('history.stepNumber', { index: index + 1 })}
                         data={step.output}
                         emptyText={t('history.noOutput')}
                       />

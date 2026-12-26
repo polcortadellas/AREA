@@ -336,13 +336,23 @@ function RunRow({
   const statusLabel = t(`history.runStatus.${run.status}`);
   const created = formatDateTime(run.created_at, locale);
   const duration = formatDuration(run.started_at, run.finished_at, locale);
+  const error = run.error ? serverMessage(run.error) : null;
 
   return (
     <Pressable
       testID={`run-row-${run.id}`}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`#${shortId(run.id)}, ${statusLabel}`}
+      // The label replaces the row's own text, so it says all of it.
+      accessibilityLabel={[
+        `#${shortId(run.id)}`,
+        statusLabel,
+        created,
+        duration,
+        error,
+      ]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityHint={t('history.openRunHint')}
       style={({ pressed }) => [
         styles.runCard,
@@ -362,12 +372,12 @@ function RunRow({
           {[created, duration].filter(Boolean).join(' · ')}
         </Text>
 
-        {run.error ? (
+        {error ? (
           <Text
             numberOfLines={1}
             style={[styles.runError, { color: colors.danger }]}
           >
-            {serverMessage(run.error)}
+            {error}
           </Text>
         ) : null}
       </View>

@@ -106,6 +106,7 @@ const dark: Record<keyof typeof light, string> = {
 };
 
 export type Colors = Record<keyof typeof light, string>;
+export const themes: Record<'light' | 'dark', Colors> = { light, dark };
 
 /** Memphis brights: same in both modes, always with #0F0F10 on them. New. */
 export const memphis = {

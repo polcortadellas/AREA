@@ -43,6 +43,9 @@ const FormField = <
 
 type FormItemContextValue = {
   id: string;
+  /** Whether a FormDescription is on the page, to point aria-describedby at it. */
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 };
 
 const FormItemContext = React.createContext<FormItemContextValue | null>(null);
@@ -58,10 +61,11 @@ const useFormField = () => {
   }
 
   const fieldState = getFieldState(fieldContext.name, formState);
-  const { id } = itemContext;
+  const { id, hasDescription } = itemContext;
 
   return {
     id,
+    hasDescription,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
@@ -72,9 +76,10 @@ const useFormField = () => {
 
 function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   const id = React.useId();
+  const [hasDescription, setHasDescription] = React.useState(false);
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider value={{ id, hasDescription, setHasDescription }}>
       <div
         data-slot="form-item"
         className={cn('grid gap-2', className)}
@@ -102,18 +107,23 @@ function FormLabel({
 }
 
 function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
-  const { error, formItemId, formDescriptionId, formMessageId } =
-    useFormField();
+  const {
+    error,
+    hasDescription,
+    formItemId,
+    formDescriptionId,
+    formMessageId,
+  } = useFormField();
+  const describedBy = [
+    hasDescription && formDescriptionId,
+    error && formMessageId,
+  ].filter(Boolean);
 
   return (
     <Slot
       data-slot="form-control"
       id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
+      aria-describedby={describedBy.join(' ') || undefined}
       aria-invalid={!!error}
       {...props}
     />
@@ -122,6 +132,13 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
 
 function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
   const { formDescriptionId } = useFormField();
+  const setHasDescription =
+    React.useContext(FormItemContext)?.setHasDescription;
+
+  React.useEffect(() => {
+    setHasDescription?.(true);
+    return () => setHasDescription?.(false);
+  }, [setHasDescription]);
 
   return (
     <p

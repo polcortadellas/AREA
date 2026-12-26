@@ -172,10 +172,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
 
         {run.error && (
           <div className="px-5 pt-4">
-            <div
-              role="alert"
-              className="flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3.5 py-3 text-sm shadow-card shadow-destructive"
-            >
+            <div className="flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3.5 py-3 text-sm shadow-card shadow-destructive">
               <X
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -379,10 +376,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                     )}
 
                     {step.error && (
-                      <div
-                        role="alert"
-                        className="mt-3 flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3 py-2.5 text-sm"
-                      >
+                      <div className="mt-3 flex gap-2.5 rounded-md border-2 border-destructive bg-card px-3 py-2.5 text-sm">
                         <X
                           aria-hidden="true"
                           className="mt-0.5 size-4 shrink-0 text-destructive"

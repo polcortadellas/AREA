@@ -34,7 +34,7 @@ describe('CodeJsonBlock', () => {
 
     await user.click(screen.getByRole('button', { name: 'Copy Output' }));
     expect(writeText).toHaveBeenCalledWith(JSON.stringify(data, null, 2));
-    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Copied');
   });
 
   it('shows the empty text, with nothing to expand or copy', () => {

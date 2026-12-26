@@ -180,9 +180,9 @@ export function WorkflowList({
               testID="workflows-search"
               value={query}
               onChangeText={setQuery}
-              placeholder={t('workflows.searchPlaceholder')}
+              // Also the accessible name: an accessibilityLabel would hide the text.
+              placeholder={t('workflows.searchLabel')}
               placeholderTextColor={colors.textMuted}
-              accessibilityLabel={t('workflows.searchLabel')}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -396,7 +396,11 @@ function WorkflowRow({
                 },
               ]}
             >
-              <Text style={[styles.warningText, { color: colors.text }]}>
+              {/* Its own stop, or TalkBack reads it before the workflow's name. */}
+              <Text
+                accessible
+                style={[styles.warningText, { color: colors.text }]}
+              >
                 {t('workflows.unlinkedWarning.message', {
                   count: unlinkedServices!.length,
                   services: formattedUnlinked,

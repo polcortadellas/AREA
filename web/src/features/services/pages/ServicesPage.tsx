@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -6,6 +6,8 @@ import { useSearchParams } from 'react-router';
 import { serviceDisplayName } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
 import { useAbout } from '@/shared/api/useAbout';
+import { focusMain } from '@/shared/a11y/focusMain';
+import { usePageTitle } from '@/shared/a11y/usePageTitle';
 import { Alert } from '@/shared/ui/alert';
 import { ServiceBadge } from '@/shared/ui/service-badge';
 import { ServiceCard } from '../components/ServiceCard';
@@ -35,11 +37,16 @@ function useCallbackResult() {
 
 export function ServicesPage() {
   const { t } = useTranslation();
+  usePageTitle(t('services.title'));
   const language = useLanguage();
   const about = useAbout();
   const linked = useListServices();
   const result = useCallbackResult();
   const [showLinked, setShowLinked] = useState(true);
+
+  // The page has just loaded with the result, so no live region can announce it.
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => resultRef.current?.focus(), []);
 
   const all = about.data?.server.services ?? [];
   // Only services that act on a user's own account need linking.
@@ -148,6 +155,8 @@ export function ServicesPage() {
       {result.linked && showLinked && (
         // Solid lime banner: lime is a fill, with m-ink on it.
         <div
+          ref={resultRef}
+          tabIndex={-1}
           role="status"
           className="flex items-center gap-3.5 rounded-lg border-2 border-m-ink bg-m-lime py-3 pr-2.5 pl-3.5 text-m-ink shadow-card"
         >
@@ -166,7 +175,10 @@ export function ServicesPage() {
             type="button"
             aria-label={t('services.dismiss')}
             title={t('services.dismiss')}
-            onClick={() => setShowLinked(false)}
+            onClick={() => {
+              setShowLinked(false);
+              focusMain();
+            }}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-m-ink hover:text-m-lime"
           >
             <X aria-hidden="true" className="size-4" />
@@ -174,7 +186,9 @@ export function ServicesPage() {
         </div>
       )}
       {result.error && (
-        <Alert tone="danger">{t(callbackErrorKey(result.error))}</Alert>
+        <div ref={resultRef} tabIndex={-1}>
+          <Alert tone="danger">{t(callbackErrorKey(result.error))}</Alert>
+        </div>
       )}
 
       {content}

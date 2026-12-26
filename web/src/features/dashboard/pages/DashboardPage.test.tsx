@@ -191,7 +191,9 @@ describe('DashboardPage', () => {
       name: 'Active state for Notify Discord on new GitHub issue',
     });
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(within(card).getByRole('button', { name: 'Run now' })).toBeEnabled();
+    expect(
+      within(card).getByRole('button', { name: 'Run now' }),
+    ).not.toHaveAttribute('aria-disabled');
 
     await user.click(toggle);
 
@@ -204,7 +206,9 @@ describe('DashboardPage', () => {
     expect(
       within(card).queryByRole('button', { name: 'Run now' }),
     ).not.toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Resume' })).toBeEnabled();
+    expect(
+      within(card).getByRole('button', { name: 'Resume' }),
+    ).not.toHaveAttribute('aria-disabled');
     expect(within(card).getByText('Polling paused')).toBeInTheDocument();
     expect(
       getMockWorkflows().find(
@@ -220,7 +224,9 @@ describe('DashboardPage', () => {
       ),
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(within(card).getByRole('button', { name: 'Run now' })).toBeEnabled();
+    expect(
+      within(card).getByRole('button', { name: 'Run now' }),
+    ).not.toHaveAttribute('aria-disabled');
     expect(
       getMockWorkflows().find(
         wf => wf.name === 'Notify Discord on new GitHub issue',

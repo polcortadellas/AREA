@@ -90,7 +90,6 @@
       "conjunction": "and",
       "viewServices": "View services"
     },
-    "searchPlaceholder": "Search workflows",
     "searchLabel": "Search workflows by name",
     "clearSearch": "Clear search",
     "noNewRuns": "No new runs"

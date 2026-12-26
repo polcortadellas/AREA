@@ -74,7 +74,7 @@ describe('WorkflowHistoryPage', () => {
     const runNow = screen.getByRole('button', { name: 'Run now' });
 
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(runNow).toBeEnabled();
+    expect(runNow).not.toHaveAttribute('aria-disabled');
 
     await user.click(toggle);
 
@@ -84,7 +84,7 @@ describe('WorkflowHistoryPage', () => {
       ),
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(runNow).toBeDisabled();
+    expect(runNow).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows empty state for a workflow with no runs and lets the user trigger one', async () => {

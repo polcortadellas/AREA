@@ -177,7 +177,7 @@ export function DeclaredOutputsList({
             <li
               key={output.key}
               title={output.description}
-              className="inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-muted px-2 font-mono text-xs text-foreground"
+              className="inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 rounded-xl border border-border bg-muted px-2 font-mono [overflow-wrap:anywhere] text-xs text-foreground"
             >
               <span>{`{{ ${referencePrefix}.${output.key} }}`}</span>
               <span className="text-muted-foreground">{output.type}</span>

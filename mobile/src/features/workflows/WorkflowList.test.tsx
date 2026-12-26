@@ -425,7 +425,11 @@ describe('WorkflowList', () => {
 
     await render(<App />);
 
-    const search = await screen.findByLabelText('Search workflows by name');
+    const search = await screen.findByPlaceholderText(
+      'Search workflows by name',
+    );
+    // It would replace the text that TalkBack reads (Android).
+    expect(search).not.toHaveProp('accessibilityLabel');
     await fireEvent.changeText(search, 'night');
     expect(screen.getByLabelText('Nightly digest, Paused')).toBeOnTheScreen();
     expect(

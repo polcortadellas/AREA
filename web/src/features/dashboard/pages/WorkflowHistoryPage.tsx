@@ -10,6 +10,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { focusMain } from '@/shared/a11y/focusMain';
+import { usePageTitle } from '@/shared/a11y/usePageTitle';
 import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -54,6 +56,7 @@ export function WorkflowHistoryPage() {
   const replay = useReplayRunAction();
 
   const workflowName = summary?.name ?? t('dashboard.history.fallbackName');
+  usePageTitle(t('dashboard.history.pageTitle', { name: workflowName }));
   const isPaused = summary ? !summary.enabled : false;
 
   const handleToggle = () => {
@@ -204,11 +207,14 @@ export function WorkflowHistoryPage() {
         </p>
       )}
 
-      {feedback && (
-        <Alert tone="info" aria-live="polite">
-          {t(feedback.key, { name: feedback.name })}
-        </Alert>
-      )}
+      {/* Always on the page: screen readers miss regions added with their text. */}
+      <div role="status" className="empty:sr-only">
+        {feedback && (
+          <Alert tone="info" role="presentation">
+            {t(feedback.key, { name: feedback.name })}
+          </Alert>
+        )}
+      </div>
 
       {actionError && <Alert tone="danger">{t(actionError)}</Alert>}
 
@@ -333,6 +339,8 @@ export function WorkflowHistoryPage() {
                             setFeedback({
                               key: 'dashboard.dead.replayPending',
                             });
+                            // The banner with the button goes away.
+                            focusMain();
                             void runsQuery.refetch();
                           },
                           onError: err =>

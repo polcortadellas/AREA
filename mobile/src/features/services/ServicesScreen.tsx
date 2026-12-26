@@ -211,6 +211,7 @@ function ServiceCard({
               ) : null}
               {link.scopes ? (
                 <View
+                  accessible
                   accessibilityLabel={t('services.scopes', {
                     scopes: link.scopes,
                   })}
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 20, lineHeight: 26 },
   countSticker: {
-    height: 24,
+    minHeight: 24,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.full,
     borderWidth: 2,

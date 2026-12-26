@@ -101,6 +101,7 @@
     "history": {
       "backToDashboard": "Back to dashboard",
       "title": "Execution history",
+      "pageTitle": "History of {{name}}",
       "fallbackName": "Workflow",
       "subtitle": "Inspect every run, trigger payload, step status, and output.",
       "runsHeading": "Runs",

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronRight,
@@ -21,6 +21,8 @@ import {
   type WorkflowStatusFilter,
   type WorkflowSummary,
 } from '@area/shared';
+import { focusMain } from '@/shared/a11y/focusMain';
+import { usePageTitle } from '@/shared/a11y/usePageTitle';
 import { cn } from '@/shared/lib/utils';
 import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -41,6 +43,7 @@ import type { ActionErrorKey, Feedback } from '../lib/feedback';
 
 export function DashboardPage() {
   const { t } = useTranslation();
+  usePageTitle(t('dashboard.title'));
   const [filter, setFilter] = useState<WorkflowStatusFilter>('all');
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -48,6 +51,8 @@ export function DashboardPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [triggeringId, setTriggeringId] = useState<string | null>(null);
+
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const workflowsQuery = useWorkflowsList();
   const toggleMutation = useToggleWorkflowStatus();
@@ -109,6 +114,8 @@ export function DashboardPage() {
             key: 'dashboard.feedback.deleted',
             name: workflow.name,
           });
+          // The card is gone, and the focus with it.
+          focusMain();
         },
         onError: err => {
           setActionError(dashboardErrorKey(err));
@@ -153,6 +160,8 @@ export function DashboardPage() {
   const clearFilters = () => {
     setFilter('all');
     setSearch('');
+    // The button that was pressed goes away with the filters.
+    searchRef.current?.focus();
   };
 
   // Stat cards are the status filter: solid Memphis blocks, m-ink text on all
@@ -247,27 +256,34 @@ export function DashboardPage() {
         </Alert>
       )}
 
-      {feedback && (
-        <Alert
-          tone="success"
-          className="py-2 pr-2"
-          action={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={t('dashboard.feedback.dismiss')}
-              title={t('dashboard.feedback.dismiss')}
-              onClick={() => setFeedback(null)}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          }
-        >
-          {t(feedback.key, { name: feedback.name })}
-        </Alert>
-      )}
+      {/* Always on the page: screen readers miss regions added with their text. */}
+      <div role="status" className="empty:sr-only">
+        {feedback && (
+          <Alert
+            tone="success"
+            role="presentation"
+            className="py-2 pr-2"
+            action={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={t('dashboard.feedback.dismiss')}
+                title={t('dashboard.feedback.dismiss')}
+                onClick={() => {
+                  setFeedback(null);
+                  focusMain();
+                }}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            }
+          >
+            {t(feedback.key, { name: feedback.name })}
+          </Alert>
+        )}
+      </div>
 
       {actionError && <Alert tone="danger">{t(actionError)}</Alert>}
 
@@ -325,6 +341,7 @@ export function DashboardPage() {
             className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
           />
           <Input
+            ref={searchRef}
             id="workflow-search"
             type="search"
             value={search}
@@ -340,7 +357,10 @@ export function DashboardPage() {
               type="button"
               aria-label={t('dashboard.filters.clearSearch')}
               title={t('dashboard.filters.clearSearch')}
-              onClick={() => setSearch('')}
+              onClick={() => {
+                setSearch('');
+                searchRef.current?.focus();
+              }}
               className="absolute top-1/2 right-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X aria-hidden="true" className="size-4" />

@@ -50,7 +50,6 @@ export function SettingsScreen() {
               </View>
               <Text
                 testID="settings-email"
-                numberOfLines={1}
                 style={[styles.email, { color: colors.text }]}
               >
                 {t('auth.signedInAs', { email })}

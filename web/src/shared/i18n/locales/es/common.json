@@ -101,6 +101,7 @@
     "history": {
       "backToDashboard": "Volver al panel",
       "title": "Historial de ejecución",
+      "pageTitle": "Historial de {{name}}",
       "fallbackName": "Flujo de trabajo",
       "subtitle": "Inspecciona cada ejecución, datos del disparador, estado de cada paso y su salida.",
       "runsHeading": "Ejecuciones",
