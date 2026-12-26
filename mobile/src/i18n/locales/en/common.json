@@ -13,17 +13,32 @@
   "auth": {
     "email": "Email",
     "password": "Password",
+    "passwordHint": "8 to 128 characters.",
     "signedInAs": "Signed in as {{email}}",
     "logout": "Log out",
     "login": {
       "title": "Log in",
       "submit": "Log in",
       "submitting": "Logging in…",
-      "serverNotice": "Signing in to {{url}}"
+      "serverNotice": "Signing in to {{url}}",
+      "register": "Create an account"
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Sign up",
+      "submitting": "Signing up…",
+      "serverNotice": "Creating your account on {{url}}"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "description": "We sent a confirmation link to {{email}}. Open it within 24 hours to activate your account.",
+      "existing": "If you already have an account, log in instead.",
+      "login": "Go to log in"
     },
     "validation": {
       "email": "Enter a valid email address.",
-      "passwordRequired": "Enter your password."
+      "passwordRequired": "Enter your password.",
+      "passwordLength": "Use a password of 8 to 128 characters."
     },
     "errors": {
       "invalidCredentials": "Wrong email or password.",
