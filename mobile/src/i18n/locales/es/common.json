@@ -13,17 +13,34 @@
   "auth": {
     "email": "Correo electrónico",
     "password": "Contraseña",
+    "passwordHint": "Entre 8 y 128 caracteres.",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "signedInAs": "Sesión iniciada como {{email}}",
     "logout": "Cerrar sesión",
     "login": {
       "title": "Iniciar sesión",
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión…",
-      "serverNotice": "Iniciando sesión en {{url}}"
+      "serverNotice": "Iniciando sesión en {{url}}",
+      "register": "Crear una cuenta"
+    },
+    "register": {
+      "title": "Crea tu cuenta",
+      "submit": "Registrarse",
+      "submitting": "Registrando…",
+      "serverNotice": "Creando tu cuenta en {{url}}"
+    },
+    "checkEmail": {
+      "title": "Revisa tu correo",
+      "description": "Hemos enviado un enlace de confirmación a {{email}}. Ábrelo en las próximas 24 horas para activar tu cuenta.",
+      "existing": "Si ya tienes una cuenta, inicia sesión.",
+      "login": "Ir a iniciar sesión"
     },
     "validation": {
       "email": "Introduce un correo electrónico válido.",
-      "passwordRequired": "Introduce tu contraseña."
+      "passwordRequired": "Introduce tu contraseña.",
+      "passwordLength": "Usa una contraseña de entre 8 y 128 caracteres."
     },
     "errors": {
       "invalidCredentials": "Correo o contraseña incorrectos.",

@@ -1,9 +1,13 @@
-import { useId } from 'react';
+import { useId, useState, type Ref } from 'react';
+import { Eye, EyeOff } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import {
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 
@@ -16,6 +20,8 @@ import {
 } from '../theme/theme';
 
 type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
+  /** To move the focus here, such as from the previous field's "next" key. */
+  ref?: Ref<TextInputInstance>;
   label: string;
   hint?: string;
   error?: string | null;
@@ -23,11 +29,21 @@ type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
 
 /**
  * Labelled text input. The visible label is also the accessible name, the hint
- * is read after it, and an error is announced as soon as it appears.
+ * is read after it, and an error is announced as soon as it appears. A password
+ * (`secureTextEntry`) gets a button to show or hide it.
  */
-export function TextField({ label, hint, error, ...inputProps }: Props) {
+export function TextField({
+  label,
+  hint,
+  error,
+  secureTextEntry = false,
+  ...inputProps
+}: Props) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const labelId = useId();
+  const [revealed, setRevealed] = useState(false);
+  const ToggleIcon = revealed ? EyeOff : Eye;
 
   return (
     <View style={styles.container}>
@@ -37,22 +53,41 @@ export function TextField({ label, hint, error, ...inputProps }: Props) {
       {hint ? (
         <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text>
       ) : null}
-      <TextInput
-        {...inputProps}
-        accessibilityLabel={label}
-        accessibilityLabelledBy={labelId}
-        accessibilityHint={error ?? hint}
-        accessibilityState={{ disabled: inputProps.editable === false }}
-        placeholderTextColor={colors.textMuted}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-            backgroundColor: colors.background,
-            borderColor: error ? colors.danger : colors.border,
-          },
-        ]}
-      />
+      <View>
+        <TextInput
+          {...inputProps}
+          secureTextEntry={secureTextEntry && !revealed}
+          accessibilityLabel={label}
+          accessibilityLabelledBy={labelId}
+          accessibilityHint={error ?? hint}
+          accessibilityState={{ disabled: inputProps.editable === false }}
+          placeholderTextColor={colors.textMuted}
+          style={[
+            styles.input,
+            secureTextEntry && styles.inputWithToggle,
+            {
+              color: colors.text,
+              backgroundColor: colors.background,
+              borderColor: error ? colors.danger : colors.border,
+            },
+          ]}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            testID={
+              inputProps.testID ? `${inputProps.testID}-toggle` : undefined
+            }
+            onPress={() => setRevealed(value => !value)}
+            accessibilityRole="button"
+            accessibilityLabel={t(
+              revealed ? 'auth.hidePassword' : 'auth.showPassword',
+            )}
+            style={styles.toggle}
+          >
+            <ToggleIcon size={22} color={colors.text} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -77,6 +112,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: fontSize.body,
     fontFamily: fontFamily.regular,
+  },
+  inputWithToggle: { paddingRight: minTouchTarget + spacing.xs },
+  toggle: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   error: { fontSize: fontSize.small, fontFamily: fontFamily.semibold },
 });

@@ -1,5 +1,7 @@
 export { AuthProvider, useAuth } from './AuthContext';
+export { CheckEmailScreen } from './CheckEmailScreen';
 export { LoginScreen } from './LoginScreen';
+export { RegisterScreen } from './RegisterScreen';
 export {
   loginErrorKey,
   loginRequest,

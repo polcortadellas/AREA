@@ -11,10 +11,8 @@ import type { RootScreenProps } from '../../navigation/types';
 import { spacing } from '../../theme/theme';
 import { useServerConfig } from '../server';
 import { useAuth } from './AuthContext';
-import { loginErrorKey, type AuthErrorKey } from './authApi';
+import { loginErrorKey, SIMPLE_EMAIL, type AuthErrorKey } from './authApi';
 import { useGoogleSignIn } from './google/useGoogleSignIn';
-
-const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type EmailFieldError = 'auth.validation.email' | null;
 type PasswordFieldError = 'auth.validation.passwordRequired' | null;
@@ -153,6 +151,12 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
             busy={google.busy}
             disabled={submitting}
             onPress={() => google.signIn()}
+          />
+          <Button
+            testID="login-open-register"
+            variant="secondary"
+            label={t('auth.login.register')}
+            onPress={() => navigation.navigate('Register')}
           />
           <Button
             testID="login-open-settings"
