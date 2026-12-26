@@ -2,6 +2,7 @@ import {
   computeWorkflowStats,
   filterWorkflows,
   formatServiceList,
+  serviceDisplayName,
   type WorkflowStatusFilter,
   type WorkflowSummary,
 } from '@area/shared';
@@ -32,6 +33,7 @@ import {
   spacing,
   useTheme,
 } from '../../theme/theme';
+import { useLanguage } from '../../i18n';
 
 export type { WorkflowSummary };
 
@@ -44,9 +46,14 @@ type WorkflowListProps = {
   unlinkedByWorkflowId?: ReadonlyMap<string, string[]>;
 };
 
+// An i18n key, not text, so a message on screen follows a language switch.
 type FeedbackState = {
   tone: 'success' | 'error';
-  message: string;
+  key:
+    | 'workflows.resumedFeedback'
+    | 'workflows.pausedFeedback'
+    | 'workflows.toggleFailed';
+  name: string;
 } | null;
 
 const FILTER_OPTIONS: ReadonlyArray<WorkflowStatusFilter> = [
@@ -110,17 +117,16 @@ export function WorkflowList({
     if (ok) {
       setFeedback({
         tone: 'success',
-        message: t(
-          nextEnabled
-            ? 'workflows.resumedFeedback'
-            : 'workflows.pausedFeedback',
-          { name: workflow.name },
-        ),
+        key: nextEnabled
+          ? 'workflows.resumedFeedback'
+          : 'workflows.pausedFeedback',
+        name: workflow.name,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('workflows.toggleFailed', { name: workflow.name }),
+        key: 'workflows.toggleFailed',
+        name: workflow.name,
       });
     }
   };
@@ -131,7 +137,7 @@ export function WorkflowList({
         <StatusMessage
           testID="workflows-feedback"
           tone={feedback.tone}
-          message={feedback.message}
+          message={t(feedback.key, { name: feedback.name })}
         />
       ) : null}
 
@@ -292,6 +298,7 @@ function WorkflowRow({
   onOpenServices?: () => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const stateLabel = t(
     workflow.enabled ? 'workflows.active' : 'workflows.paused',
@@ -299,7 +306,7 @@ function WorkflowRow({
   const hasUnlinked = (unlinkedServices?.length ?? 0) > 0;
   const formattedUnlinked = hasUnlinked
     ? formatServiceList(
-        unlinkedServices!,
+        unlinkedServices!.map(service => serviceDisplayName(service, language)),
         t('workflows.unlinkedWarning.conjunction'),
       )
     : '';

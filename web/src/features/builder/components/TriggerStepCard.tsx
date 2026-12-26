@@ -13,6 +13,7 @@ import { DeclaredOutputsList, NodeFieldsForm } from './NodeFieldsForm';
 import { StepCard } from './StepCard';
 import { StepErrorAlert } from './StepErrorAlert';
 import { StepSelects } from './StepSelects';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 export function TriggerStepCard({
   about,
@@ -36,6 +37,7 @@ export function TriggerStepCard({
   onConfigChange: (key: string, value: string | boolean) => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const availableServices = triggerServices(about);
   const selectedService =
     findServiceByName(about, trigger.service) ?? availableServices[0];
@@ -43,10 +45,14 @@ export function TriggerStepCard({
     findNodeByType(about, 'trigger', trigger.type) ??
     selectedService?.actions[0];
   const title = t('builder.trigger.heading');
-  const { service, title: summary } = nodeTitle(about, {
-    kind: 'trigger',
-    type: trigger.type,
-  });
+  const { service, title: summary } = nodeTitle(
+    about,
+    {
+      kind: 'trigger',
+      type: trigger.type,
+    },
+    language,
+  );
 
   return (
     <StepCard

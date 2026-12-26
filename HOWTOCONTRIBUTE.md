@@ -77,6 +77,8 @@ Open the web builder: "Returns the text in capital letters." is now offered as a
 
 `git show --stat` should list only `uppercase.go` and `connectors.go`. If you had to change another file, something in this guide or in the code is wrong: open an issue.
 
+**Optional, in a later commit: Spanish.** The new node works at once, but the clients show its English texts in both languages. To translate it, add an entry to `shared/src/i18n/locales/es/catalogue.json` under `nodes`, plus one under `fields` for a new input key. If the node returns a new error message, add it to `shared/src/serverMessagePatterns.ts` and to both `serverMessages.json` files. `go test -v -run Spanish ./internal/connectors/` lists what is not translated yet, and fails on a translation of something that does not exist.
+
 ## Add an Action (trigger)
 
 A trigger implements `node.TriggerNode`: the same four methods as a REAction, plus `Poll` and `HandleWebhook`. Model: `server/internal/connectors/dummy/counter.go`.

@@ -88,6 +88,9 @@ The app shows "Google sign-in failed. Try again." and stays signed out.
 - Errors and connection results are announced by TalkBack (live regions).
 - The language follows the device (English or Spanish, English otherwise) until the user picks one in Settings; the choice is saved.
 - Translations live in `src/i18n/locales/{en,es}/common.json`. English is the source of truth: `t('...')` keys are type-checked against it, and type-checking fails if Spanish is missing a key.
+- Text written in a component is a lint error (`shared/eslint/no-literal-text.cjs`), and `src/spanish.test.tsx` fails if any English is left on a screen after a switch.
+- Texts the server writes in English are translated in the app: `useAboutQuery()` for `/about.json` and `useServerMessage()` for run errors (see the Translations section of `web/README.md`).
+- The language switcher also sets Android's language for the app (`AppLocaleModule.kt`), so TalkBack and system dialogs can follow it. This needs Android 13 or later; older versions keep the device language.
 
 ## Folder structure
 
@@ -108,6 +111,6 @@ src/
   components/         accessible building blocks: Button, TextField, StatusBadge, ServiceBadge, ToggleSwitch, Screen, ...
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens
+  specs/              TypeScript specs of our native modules (React Native Codegen); Kotlin side in android/...
   storage/            AsyncStorage helpers and Android Keystore token storage
-  specs/              TurboModule specs (Custom Tabs, Kotlin side in android/.../customtabs/)
 ```

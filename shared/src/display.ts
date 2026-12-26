@@ -1,21 +1,6 @@
 import { findNodeDefinition } from './catalogue';
+import { nodeDisplayName, serviceDisplayName } from './localize';
 import type { About, WorkflowNode } from './model';
-
-const SERVICE_NAMES: Record<string, string> = { github: 'GitHub' };
-const ACRONYMS = new Set(['api', 'ci', 'id', 'pr', 'url']);
-
-/** Turns a key from `/about.json` into a label (`new_issue` -> "New issue", `webhook_url` -> "Webhook URL"). */
-export function humanizeKey(key: string): string {
-  const words = key.split(/[_\s]+/).filter(Boolean);
-  const label = words
-    .map(word => (ACRONYMS.has(word) ? word.toUpperCase() : word))
-    .join(' ');
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-export function serviceDisplayName(service: string): string {
-  return SERVICE_NAMES[service] ?? humanizeKey(service);
-}
 
 /** Two letters that stand for a service without a known icon. */
 export function serviceMonogram(service: string): string {
@@ -33,16 +18,17 @@ export type NodeTitle = {
   title: string;
 };
 
-/** "GitHub · New issue" for a trigger or a reaction. */
+/** "GitHub · New issue" for a trigger or a reaction, in `language`. */
 export function nodeTitle(
   about: About | undefined,
   node: Pick<WorkflowNode, 'kind' | 'type'>,
+  language: string,
 ): NodeTitle {
   const match = findNodeDefinition(about, node);
   if (!match) return { title: node.type };
   return {
     service: match.service.name,
-    title: `${serviceDisplayName(match.service.name)} · ${humanizeKey(match.nodeDef.name)}`,
+    title: `${serviceDisplayName(match.service.name, language)} · ${nodeDisplayName(match.nodeDef, language)}`,
   };
 }
 

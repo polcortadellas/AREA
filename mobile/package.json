@@ -52,16 +52,16 @@
     "test-renderer": "^1.3.1",
     "typescript": "^6.0.3"
   },
-  "engines": {
-    "node": ">= 22.11.0"
-  },
   "codegenConfig": {
-    "name": "AreaMobileSpec",
+    "name": "AppSpecs",
     "type": "modules",
     "jsSrcsDir": "src/specs",
     "android": {
-      "javaPackageName": "com.areamobile.customtabs"
+      "javaPackageName": "com.areamobile.specs"
     }
+  },
+  "engines": {
+    "node": ">= 22.11.0"
   },
   "overrides": {
     "domutils": "^4.1.0"

@@ -407,7 +407,7 @@ describe('WorkflowList', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Uses github, which is not linked yet. Link it from the web app so it can run.',
+        'Uses GitHub, which is not linked yet. Link it from the web app so it can run.',
       ),
     ).toBeOnTheScreen();
 

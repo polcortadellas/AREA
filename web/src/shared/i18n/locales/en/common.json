@@ -104,7 +104,8 @@
       "fallbackName": "Workflow",
       "subtitle": "Inspect every run, trigger payload, step status, and output.",
       "runsHeading": "Runs",
-      "runsCount": "{{count}} shown",
+      "runsCount_one": "{{count, number}} shown",
+      "runsCount_other": "{{count, number}} shown",
       "limitLabel": "Runs to show",
       "loadingRuns": "Loading execution history…",
       "loadRunsError": "Could not load execution history.",
@@ -124,11 +125,12 @@
       "triggerPayload": "Trigger payload",
       "emptyPayload": "No trigger payload recorded.",
       "stepsHeading": "Steps",
-      "stepsCount": "{{count}} steps",
+      "stepsCount_one": "{{count, number}} step",
+      "stepsCount_other": "{{count, number}} steps",
       "emptySteps": "No steps recorded for this run yet.",
-      "stepNumber": "Step {{index}}",
+      "stepNumber": "Step {{index, number}}",
       "nodeId": "Node",
-      "attempt": "Attempt {{count}}",
+      "attempt": "Attempt {{count, number}}",
       "nextRetryAt": "Next retry",
       "notExecuted": "Not executed",
       "output": "Output",
@@ -157,7 +159,7 @@
       "copyRunId": "Copy run ID",
       "copied": "Copied",
       "deadTitle": "Dead-lettered: retries exhausted",
-      "deadTitleAttempt": "Dead-lettered: retries exhausted (attempt {{count}})",
+      "deadTitleAttempt": "Dead-lettered: retries exhausted (attempt {{count, number}})",
       "deadResume": "Replay resumes from {{step}}. Steps that already succeeded won’t run again.",
       "replayFailedSteps": "Replay failed steps",
       "routedTrue": "Routed to the True branch",
@@ -177,7 +179,7 @@
       "emptyTitle": "No failed runs",
       "emptyDescription": "When a step keeps failing after all its retries, its run appears here.",
       "failedStep": "Failed step",
-      "attempts": "Attempts: {{count}}",
+      "attempts": "Attempts: {{count, number}}",
       "replayHint": "Steps that succeeded are not run again: the replay resumes at the failed step.",
       "replay": "Replay",
       "replaying": "Replaying…",
@@ -186,12 +188,12 @@
       "replayFailedAgain": "The replay failed again. Check the step error below."
     },
     "dlq": {
-      "text_one": "{{count}} failed run is waiting for you to replay it.",
-      "text_other": "{{count}} failed runs are waiting for you to replay them.",
+      "text_one": "{{count, number}} failed run is waiting for you to replay it.",
+      "text_other": "{{count, number}} failed runs are waiting for you to replay them.",
       "link": "Review runs"
     },
-    "countSticker_one": "{{count}} workflow · {{active}} running",
-    "countSticker_other": "{{count}} workflows · {{active}} running"
+    "countSticker_one": "{{count, number}} workflow · {{active, number}} running",
+    "countSticker_other": "{{count, number}} workflows · {{active, number}} running"
   },
   "builder": {
     "title": "Create workflow",
@@ -221,7 +223,7 @@
       "addInBranch": "Add condition to {{branch}}",
       "remove": "Remove condition",
       "leftLabel": "Value to check",
-      "leftDescription": "Value to compare, usually a {{ trigger.key }} or {{ node.key }} reference.",
+      "leftDescription": "Value to compare, usually a reference such as {{example}}.",
       "opLabel": "Rule",
       "rightLabel": "Compare with",
       "rightDescription": "Value to compare against.",
@@ -244,8 +246,8 @@
     "reactions": {
       "heading": "Reactions",
       "description": "Chain one or more reactions executed sequentially.",
-      "stepHeading": "Reaction {{index}}",
-      "branchStepHeading": "{{branch}} · Reaction {{index}}",
+      "stepHeading": "Reaction {{index, number}}",
+      "branchStepHeading": "{{branch}} · Reaction {{index, number}}",
       "reactionLabel": "Reaction",
       "add": "Add reaction",
       "remove": "Remove reaction",
@@ -277,13 +279,13 @@
       "unauthorized": "You must be signed in to save a workflow.",
       "network": "Cannot reach the server.",
       "unknown": "Could not save the workflow. Please try again.",
-      "summary_one": "This workflow can’t be saved yet: {{count}} problem.",
-      "summary_other": "This workflow can’t be saved yet: {{count}} problems.",
+      "summary_one": "This workflow can’t be saved yet: {{count, number}} problem.",
+      "summary_other": "This workflow can’t be saved yet: {{count, number}} problems.",
       "showStep": "Show step"
     },
     "step": {
-      "problems_one": "{{count}} problem",
-      "problems_other": "{{count}} problems"
+      "problems_one": "{{count, number}} problem",
+      "problems_other": "{{count, number}} problems"
     },
     "picker": {
       "title": "Insert variable",
@@ -292,6 +294,7 @@
       "listLabel": "Upstream outputs",
       "footer": "Only steps that run before this one are listed.",
       "empty": "No variable matches “{{query}}”.",
+      "keys": "↑↓ · Enter",
       "none": "No earlier step declares an output yet."
     },
     "header": {
@@ -391,7 +394,7 @@
       "link": "Link services"
     },
     "accountsHeading": "Accounts to link",
-    "linkedCount": "{{linked}} of {{total}} linked",
+    "linkedCount": "{{linked, number}} of {{total, number}} linked",
     "linkedBadge": "Linked",
     "permissions": "Permissions",
     "notLinkedHint": "Workflows that use {{service}} won’t run until you link it. You’ll confirm on {{service}}’s own page.",
@@ -420,8 +423,8 @@
   },
   "ui": {
     "codeBlock": {
-      "fieldCount_one": "{{count}} field",
-      "fieldCount_other": "{{count}} fields",
+      "fieldCount_one": "{{count, number}} field",
+      "fieldCount_other": "{{count, number}} fields",
       "empty": "empty",
       "copy": "Copy",
       "copyLabel": "Copy {{title}}",

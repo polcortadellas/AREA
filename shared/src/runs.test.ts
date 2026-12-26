@@ -27,17 +27,40 @@ describe('shared run format helpers', () => {
 
   it('formats durations across milliseconds, seconds, and minutes', () => {
     expect(
-      formatDuration('2026-11-23T14:00:00.000Z', '2026-11-23T14:00:00.450Z'),
+      formatDuration(
+        '2026-11-23T14:00:00.000Z',
+        '2026-11-23T14:00:00.450Z',
+        'en',
+      ),
     ).toBe('450 ms');
     expect(
-      formatDuration('2026-11-23T14:00:00.000Z', '2026-11-23T14:00:01.450Z'),
+      formatDuration(
+        '2026-11-23T14:00:00.000Z',
+        '2026-11-23T14:00:01.450Z',
+        'en',
+      ),
     ).toBe('1.45 s');
     expect(
-      formatDuration('2026-11-23T14:00:00.000Z', '2026-11-23T14:02:05.000Z'),
-    ).toBe('2m 05s');
-    expect(formatDuration(null, '2026-11-23T14:00:01.000Z')).toBeNull();
+      formatDuration(
+        '2026-11-23T14:00:00.000Z',
+        '2026-11-23T14:00:01.450Z',
+        'es',
+      ),
+    ).toBe('1,45 s');
     expect(
-      formatDuration('2026-11-23T14:00:02.000Z', '2026-11-23T14:00:01.000Z'),
+      formatDuration(
+        '2026-11-23T14:00:00.000Z',
+        '2026-11-23T14:02:05.000Z',
+        'en',
+      ),
+    ).toBe('2m 05s');
+    expect(formatDuration(null, '2026-11-23T14:00:01.000Z', 'en')).toBeNull();
+    expect(
+      formatDuration(
+        '2026-11-23T14:00:02.000Z',
+        '2026-11-23T14:00:01.000Z',
+        'en',
+      ),
     ).toBeNull();
   });
 

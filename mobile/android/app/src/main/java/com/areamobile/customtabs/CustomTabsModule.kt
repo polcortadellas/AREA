@@ -3,6 +3,7 @@ package com.areamobile.customtabs
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import com.areamobile.specs.NativeCustomTabsSpec
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 

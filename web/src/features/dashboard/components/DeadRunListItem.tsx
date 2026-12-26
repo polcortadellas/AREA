@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { formatDateTime, shortId, type DeadRun } from '@area/shared';
 import { cn } from '@/shared/lib/utils';
 import { StatusBadge } from './StatusBadge';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 interface DeadRunListItemProps {
   run: DeadRun;
@@ -12,6 +13,7 @@ interface DeadRunListItemProps {
 
 export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
   const { t, i18n } = useTranslation();
+  const serverMessage = useServerMessage();
   const created = formatDateTime(run.created_at, i18n.language);
 
   return (
@@ -52,7 +54,7 @@ export function DeadRunListItem({ run, isSelected }: DeadRunListItemProps) {
         )}
         {run.failed_error && (
           <p className="mt-1 truncate font-mono text-xs text-destructive">
-            {run.failed_error}
+            {serverMessage(run.failed_error)}
           </p>
         )}
       </Link>

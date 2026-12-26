@@ -48,9 +48,10 @@
     "serverLabel": "Servidor",
     "connected": "Conectado",
     "openServices": "Servicios",
-    "servicesSummary_one": "{{count}} servicio disponible",
-    "servicesSummary_other": "{{count}} servicios disponibles",
-    "servicesLinked": "{{count}} vinculados",
+    "servicesSummary_one": "{{count, number}} servicio disponible",
+    "servicesSummary_other": "{{count, number}} servicios disponibles",
+    "servicesLinked_one": "{{count, number}} vinculado",
+    "servicesLinked_other": "{{count, number}} vinculados",
     "browseServices": "Explorar",
     "openSettings": "Ajustes del servidor",
     "retry": "Volver a comprobar"
@@ -72,16 +73,16 @@
     "resumedFeedback": "“{{name}}” reanudado.",
     "toggleFailed": "No se pudo actualizar “{{name}}”.",
     "stats": {
-      "summary": "{{total}} en total · {{active}} activos · {{paused}} en pausa"
+      "summary": "{{total, number}} en total · {{active, number}} activos · {{paused, number}} en pausa"
     },
     "filters": {
       "label": "Filtrar flujos de trabajo",
       "all": "Todos",
       "active": "Activos",
       "paused": "En pausa",
-      "allCount": "Todos ({{count}})",
-      "activeCount": "Activos ({{count}})",
-      "pausedCount": "En pausa ({{count}})"
+      "allCount": "Todos ({{count, number}})",
+      "activeCount": "Activos ({{count, number}})",
+      "pausedCount": "En pausa ({{count, number}})"
     },
     "unlinkedWarning": {
       "message_one": "Usa {{services}}, que aún no está vinculado. Vincúlalo desde la aplicación web para que pueda ejecutarse.",
@@ -112,11 +113,11 @@
     "reactionsHeading": "Reacciones",
     "noActions": "Sin acciones disparadoras.",
     "noReactions": "Sin reacciones.",
-    "inputsCount_one": "{{count}} parámetro",
-    "inputsCount_other": "{{count}} parámetros",
+    "inputsCount_one": "{{count, number}} parámetro",
+    "inputsCount_other": "{{count, number}} parámetros",
     "accountsHeading": "Cuentas por vincular",
     "builtInHeading": "Sin cuenta necesaria",
-    "linkedCount": "{{linked}} de {{total}} vinculadas"
+    "linkedCount": "{{linked, number}} de {{total, number}} vinculadas"
   },
   "history": {
     "title": "Historial de ejecuciones",
@@ -130,7 +131,8 @@
     "triggerFailed": "No se pudo encolar la ejecución.",
     "runNowDisabledPaused": "Reanuda este flujo antes de ejecutarlo.",
     "runsHeading": "Ejecuciones recientes",
-    "runsCount": "{{count}} mostradas",
+    "runsCount_one": "{{count, number}} mostrada",
+    "runsCount_other": "{{count, number}} mostradas",
     "loadingRuns": "Cargando historial de ejecuciones…",
     "loadRunsError": "No se pudo cargar el historial de ejecuciones.",
     "emptyRunsTitle": "Sin ejecuciones todavía",
@@ -149,10 +151,11 @@
     "triggerPayload": "Datos del disparador",
     "emptyPayload": "No se registraron datos del disparador.",
     "runStepsHeading": "Pasos",
-    "runStepsCount": "{{count}} pasos",
+    "runStepsCount_one": "{{count, number}} paso",
+    "runStepsCount_other": "{{count, number}} pasos",
     "emptyRunSteps": "Aún no hay pasos registrados para esta ejecución.",
-    "stepNumber": "Paso {{index}}",
-    "attempt": "Intento {{count}}",
+    "stepNumber": "Paso {{index, number}}",
+    "attempt": "Intento {{count, number}}",
     "nextRetryAt": "Próximo intento",
     "notExecuted": "No ejecutado",
     "output": "Salida",
@@ -215,7 +218,7 @@
     "port": "El puerto debe ser un número entre 1 y 65535."
   },
   "common": {
-    "fieldCount_one": "{{count}} campo",
-    "fieldCount_other": "{{count}} campos"
+    "fieldCount_one": "{{count, number}} campo",
+    "fieldCount_other": "{{count, number}} campos"
   }
 }

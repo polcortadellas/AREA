@@ -23,11 +23,13 @@ import {
   type Workflow,
   type WorkflowNode,
 } from '@area/shared';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { cn } from '@/shared/lib/utils';
 import { CodeJsonBlock } from '@/shared/ui/code-json-block';
 import { ConditionBadge, ServiceBadge } from '@/shared/ui/service-badge';
 import { StatusBadge } from './StatusBadge';
+import { useLanguage } from '@/shared/i18n/useLanguage';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 interface RunStepTimelineProps {
   run: RunDetail;
@@ -112,7 +114,9 @@ function CopyRunId({ id }: { id: string }) {
 
 export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
   const { t, i18n } = useTranslation();
-  const about = useGetAbout().data;
+  const serverMessage = useServerMessage();
+  const language = useLanguage();
+  const about = useAbout().data;
 
   const nodeIndex = new Map<string, WorkflowNode>(
     (workflow?.nodes ?? []).map(node => [node.id, node]),
@@ -126,7 +130,10 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
     ['createdAt', formatDateTime(run.created_at, i18n.language)],
     ['startedAt', formatDateTime(run.started_at, i18n.language)],
     ['finishedAt', formatDateTime(run.finished_at, i18n.language)],
-    ['duration', formatDuration(run.started_at, run.finished_at)],
+    [
+      'duration',
+      formatDuration(run.started_at, run.finished_at, i18n.language),
+    ],
   ] as const;
 
   const routedNote = (step: RunStep) => {
@@ -178,7 +185,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                   {t('dashboard.history.runError')}
                 </p>
                 <p className="mt-0.5 font-mono text-[13px] [overflow-wrap:anywhere]">
-                  {run.error}
+                  {serverMessage(run.error)}
                 </p>
               </div>
             </div>
@@ -215,7 +222,9 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
           <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[13px] before:w-0.5 before:bg-border">
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
-              const title = nodeMeta ? nodeTitle(about, nodeMeta) : undefined;
+              const title = nodeMeta
+                ? nodeTitle(about, nodeMeta, language)
+                : undefined;
               const branch = branches.get(step.node_id);
               const node = NODES[step.status];
               const NodeIcon = node.icon;
@@ -237,6 +246,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
+                i18n.language,
               );
               const routed =
                 nodeMeta?.kind === 'condition' ? routedNote(step) : null;
@@ -382,7 +392,7 @@ export function RunStepTimeline({ run, workflow }: RunStepTimelineProps) {
                             {t('dashboard.history.stepError')}
                           </p>
                           <p className="mt-1 font-mono text-xs [overflow-wrap:anywhere]">
-                            {step.error}
+                            {serverMessage(step.error)}
                           </p>
                         </div>
                       </div>

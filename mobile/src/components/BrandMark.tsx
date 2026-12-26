@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -45,16 +46,17 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 
 /** Mark plus wordmark; the pair reads as "AREA". */
 export function BrandLogo() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View
       style={styles.row}
       accessible
       accessibilityRole="header"
-      accessibilityLabel="AREA"
+      accessibilityLabel={t('appName')}
     >
       <BrandMark size={28} />
-      <Text style={[styles.word, { color: colors.text }]}>AREA</Text>
+      <Text style={[styles.word, { color: colors.text }]}>{t('appName')}</Text>
     </View>
   );
 }

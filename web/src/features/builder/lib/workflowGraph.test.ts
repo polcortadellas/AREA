@@ -244,7 +244,10 @@ describe('workflow builder catalogue & graph model', () => {
       '"message": node "trigger" does not declare output "nope"',
     ]);
     expect(parsed.global).toEqual([
-      'a workflow has at most one condition, found 2',
+      {
+        node: undefined,
+        message: 'a workflow has at most one condition, found 2',
+      },
     ]);
   });
 });

@@ -3,6 +3,7 @@ import {
   formatDateTime,
   formatDuration,
   formatServiceList,
+  serviceDisplayName,
   shortId,
   type Run,
 } from '@area/shared';
@@ -29,10 +30,18 @@ import {
 } from '../../theme/theme';
 import { useWorkflowDetail } from './useWorkflowDetail';
 import { WorkflowStepsCard } from './WorkflowStepsCard';
+import { useLanguage, useServerMessage } from '../../i18n';
 
+// An i18n key, not text, so a message on screen follows a language switch.
 type FeedbackState = {
   tone: 'success' | 'error';
-  message: string;
+  key:
+    | 'workflows.resumedFeedback'
+    | 'workflows.pausedFeedback'
+    | 'workflows.toggleFailed'
+    | 'history.triggered'
+    | 'history.triggerFailed';
+  name: string;
 } | null;
 
 export function WorkflowDetailScreen({
@@ -41,6 +50,7 @@ export function WorkflowDetailScreen({
 }: RootScreenProps<'WorkflowDetail'>) {
   const { workflowId, workflowName } = route.params;
   const { t, i18n } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const {
     workflow,
@@ -97,17 +107,16 @@ export function WorkflowDetailScreen({
     if (ok) {
       setFeedback({
         tone: 'success',
-        message: t(
-          nextEnabled
-            ? 'workflows.resumedFeedback'
-            : 'workflows.pausedFeedback',
-          { name: displayName },
-        ),
+        key: nextEnabled
+          ? 'workflows.resumedFeedback'
+          : 'workflows.pausedFeedback',
+        name: displayName,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('workflows.toggleFailed', { name: displayName }),
+        key: 'workflows.toggleFailed',
+        name: displayName,
       });
     }
   };
@@ -121,12 +130,14 @@ export function WorkflowDetailScreen({
     if (accepted) {
       setFeedback({
         tone: 'success',
-        message: t('history.triggered', { name: displayName }),
+        key: 'history.triggered',
+        name: displayName,
       });
     } else {
       setFeedback({
         tone: 'error',
-        message: t('history.triggerFailed'),
+        key: 'history.triggerFailed',
+        name: displayName,
       });
     }
   };
@@ -190,7 +201,9 @@ export function WorkflowDetailScreen({
               {t('workflows.unlinkedWarning.message', {
                 count: unlinkedServices.length,
                 services: formatServiceList(
-                  unlinkedServices,
+                  unlinkedServices.map(service =>
+                    serviceDisplayName(service, language),
+                  ),
                   t('workflows.unlinkedWarning.conjunction'),
                 ),
               })}
@@ -209,7 +222,7 @@ export function WorkflowDetailScreen({
           <StatusMessage
             testID="workflow-detail-feedback"
             tone={feedback.tone}
-            message={feedback.message}
+            message={t(feedback.key, { name: feedback.name })}
           />
         ) : null}
 
@@ -318,10 +331,11 @@ function RunRow({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const serverMessage = useServerMessage();
   const { colors } = useTheme();
   const statusLabel = t(`history.runStatus.${run.status}`);
   const created = formatDateTime(run.created_at, locale);
-  const duration = formatDuration(run.started_at, run.finished_at);
+  const duration = formatDuration(run.started_at, run.finished_at, locale);
 
   return (
     <Pressable
@@ -353,7 +367,7 @@ function RunRow({
             numberOfLines={1}
             style={[styles.runError, { color: colors.danger }]}
           >
-            {run.error}
+            {serverMessage(run.error)}
           </Text>
         ) : null}
       </View>

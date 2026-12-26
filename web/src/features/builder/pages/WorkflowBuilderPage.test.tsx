@@ -470,7 +470,7 @@ describe('WorkflowBuilderPage', () => {
 
     const stepAlert = await within(reaction2).findByRole('alert');
     expect(stepAlert).toHaveTextContent(
-      '"message": node "trigger" does not declare output "nope"',
+      '"Message": the step "trigger" has no output "nope".',
     );
     expect(reaction2Input).toHaveAttribute('aria-invalid', 'true');
     expect(
@@ -506,7 +506,9 @@ describe('WorkflowBuilderPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save workflow' }));
 
     const conditionAlert = await within(conditionStep).findByRole('alert');
-    expect(conditionAlert).toHaveTextContent('branch "false" is empty');
+    expect(conditionAlert).toHaveTextContent(
+      'The False branch is empty: add at least one step.',
+    );
   });
 
   it('loads an existing workflow for editing and supports Spanish translations', async () => {
@@ -723,7 +725,7 @@ describe('WorkflowBuilderPage', () => {
       within(list)
         .getAllByRole('group')
         .map(group => group.getAttribute('aria-label')),
-    ).toEqual(['1 · Trigger · Dummy counter', 'Reaction 1 · Dummy echo']);
+    ).toEqual(['1 · Trigger · Dummy Counter', 'Reaction 1 · Dummy Echo']);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(insert).toHaveFocus();
@@ -739,7 +741,7 @@ describe('WorkflowBuilderPage', () => {
       within(screen.getByRole('listbox'))
         .getAllByRole('group')
         .map(group => group.getAttribute('aria-label')),
-    ).toEqual(['1 · Trigger · Dummy counter']);
+    ).toEqual(['1 · Trigger · Dummy Counter']);
     await user.keyboard('{ArrowDown}{Enter}');
     expect(within(reaction1).getByLabelText('Message')).toHaveValue(
       '{{ trigger.count }}',

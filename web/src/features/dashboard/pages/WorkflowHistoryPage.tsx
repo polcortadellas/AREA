@@ -29,6 +29,7 @@ import {
   useWorkflowRuns,
 } from '../hooks/useWorkflowHistory';
 import { dashboardErrorKey } from '../lib/errors';
+import type { ActionErrorKey, Feedback } from '../lib/feedback';
 
 const LIMIT_OPTIONS = [20, 50, 100] as const;
 
@@ -38,8 +39,8 @@ export function WorkflowHistoryPage() {
   const { workflowId = '', runId } = useParams();
 
   const [limit, setLimit] = useState<number>(20);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [actionError, setActionError] = useState<ActionErrorKey | null>(null);
 
   const { workflow, summary } = useWorkflowContext(workflowId);
   const runsQuery = useWorkflowRuns(workflowId, limit);
@@ -65,17 +66,15 @@ export function WorkflowHistoryPage() {
       { workflowId: summary.id, data: { enabled: nextEnabled } },
       {
         onSuccess: () => {
-          setFeedback(
-            t(
-              nextEnabled
-                ? 'dashboard.feedback.resumed'
-                : 'dashboard.feedback.paused',
-              { name: summary.name },
-            ),
-          );
+          setFeedback({
+            key: nextEnabled
+              ? 'dashboard.feedback.resumed'
+              : 'dashboard.feedback.paused',
+            name: summary.name,
+          });
         },
         onError: err => {
-          setActionError(t(dashboardErrorKey(err)));
+          setActionError(dashboardErrorKey(err));
         },
       },
     );
@@ -90,15 +89,16 @@ export function WorkflowHistoryPage() {
       { workflowId },
       {
         onSuccess: accepted => {
-          setFeedback(
-            t('dashboard.feedback.triggered', { name: workflowName }),
-          );
+          setFeedback({
+            key: 'dashboard.feedback.triggered',
+            name: workflowName,
+          });
           if (accepted?.id) {
             void navigate(`/workflows/${workflowId}/runs/${accepted.id}`);
           }
         },
         onError: err => {
-          setActionError(t(dashboardErrorKey(err)));
+          setActionError(dashboardErrorKey(err));
         },
       },
     );
@@ -206,11 +206,11 @@ export function WorkflowHistoryPage() {
 
       {feedback && (
         <Alert tone="info" aria-live="polite">
-          {feedback}
+          {t(feedback.key, { name: feedback.name })}
         </Alert>
       )}
 
-      {actionError && <Alert tone="danger">{actionError}</Alert>}
+      {actionError && <Alert tone="danger">{t(actionError)}</Alert>}
 
       {runsQuery.isLoading ? (
         <p
@@ -330,11 +330,13 @@ export function WorkflowHistoryPage() {
                         { runId: runDetailQuery.data!.id },
                         {
                           onSuccess: () => {
-                            setFeedback(t('dashboard.dead.replayPending'));
+                            setFeedback({
+                              key: 'dashboard.dead.replayPending',
+                            });
                             void runsQuery.refetch();
                           },
                           onError: err =>
-                            setActionError(t(dashboardErrorKey(err))),
+                            setActionError(dashboardErrorKey(err)),
                         },
                       )
                     }

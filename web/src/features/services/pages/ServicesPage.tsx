@@ -5,11 +5,12 @@ import { useSearchParams } from 'react-router';
 
 import { serviceDisplayName } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { Alert } from '@/shared/ui/alert';
 import { ServiceBadge } from '@/shared/ui/service-badge';
 import { ServiceCard } from '../components/ServiceCard';
 import { callbackErrorKey } from '../lib/errors';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 /**
  * The OAuth callback redirects here with ?linked=<service> or ?error=<code>.
@@ -34,7 +35,8 @@ function useCallbackResult() {
 
 export function ServicesPage() {
   const { t } = useTranslation();
-  const about = useGetAbout();
+  const language = useLanguage();
+  const about = useAbout();
   const linked = useListServices();
   const result = useCallbackResult();
   const [showLinked, setShowLinked] = useState(true);
@@ -121,7 +123,7 @@ export function ServicesPage() {
                 >
                   <ServiceBadge service={service.name} size={24} />
                   <span className="text-sm font-bold">
-                    {serviceDisplayName(service.name)}
+                    {serviceDisplayName(service.name, language)}
                   </span>
                 </li>
               ))}
@@ -157,7 +159,7 @@ export function ServicesPage() {
           </span>
           <p className="min-w-0 flex-1 text-[15px] font-bold">
             {t('services.callback.linked', {
-              service: serviceDisplayName(result.linked),
+              service: serviceDisplayName(result.linked, language),
             })}
           </p>
           <button

@@ -1,29 +1,19 @@
+import { translationProblems } from '@area/shared/testing/leftoverEnglish';
+
 import { resources } from './resources';
 
-function keysOf(obj: object, prefix = ''): string[] {
-  return Object.entries(obj).flatMap(([key, value]) =>
-    typeof value === 'object' && value !== null
-      ? keysOf(value, `${prefix}${key}.`)
-      : [`${prefix}${key}`],
-  );
-}
-
 describe('translations', () => {
-  // The type check only catches keys missing from Spanish; this also catches extras.
-  it('has exactly the same keys in English and Spanish', () => {
-    expect(keysOf(resources.es.common).sort()).toEqual(
-      keysOf(resources.en.common).sort(),
-    );
-  });
-
-  it('has no empty strings', () => {
-    for (const lng of ['en', 'es'] as const) {
-      const empty = keysOf(resources[lng].common).filter(
-        key =>
-          key.split('.').reduce<any>((o, k) => o[k], resources[lng].common) ===
-          '',
-      );
-      expect(empty).toEqual([]);
-    }
+  // Type-checking only catches keys missing from Spanish; this also catches
+  // extra keys, empty or untranslated texts and different parameters.
+  it('are complete in English and Spanish', () => {
+    expect(
+      translationProblems(resources.en.common, resources.es.common, [
+        'appName',
+        'home.title',
+        'workflows.itemLabel',
+        'services.oauth2Badge',
+        'history.notAvailable',
+      ]),
+    ).toEqual([]);
   });
 });

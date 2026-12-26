@@ -37,13 +37,14 @@ import {
 } from '../hooks/useWorkflowDashboard';
 import { useDeadRuns } from '../hooks/useWorkflowHistory';
 import { dashboardErrorKey } from '../lib/errors';
+import type { ActionErrorKey, Feedback } from '../lib/feedback';
 
 export function DashboardPage() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<WorkflowStatusFilter>('all');
   const [search, setSearch] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [actionError, setActionError] = useState<ActionErrorKey | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [triggeringId, setTriggeringId] = useState<string | null>(null);
@@ -78,17 +79,15 @@ export function DashboardPage() {
       { workflowId: workflow.id, data: { enabled: nextEnabled } },
       {
         onSuccess: () => {
-          setFeedback(
-            t(
-              nextEnabled
-                ? 'dashboard.feedback.resumed'
-                : 'dashboard.feedback.paused',
-              { name: workflow.name },
-            ),
-          );
+          setFeedback({
+            key: nextEnabled
+              ? 'dashboard.feedback.resumed'
+              : 'dashboard.feedback.paused',
+            name: workflow.name,
+          });
         },
         onError: err => {
-          setActionError(t(dashboardErrorKey(err)));
+          setActionError(dashboardErrorKey(err));
         },
         onSettled: () => {
           setTogglingId(current => (current === workflow.id ? null : current));
@@ -106,10 +105,13 @@ export function DashboardPage() {
       { workflowId: workflow.id },
       {
         onSuccess: () => {
-          setFeedback(t('dashboard.feedback.deleted', { name: workflow.name }));
+          setFeedback({
+            key: 'dashboard.feedback.deleted',
+            name: workflow.name,
+          });
         },
         onError: err => {
-          setActionError(t(dashboardErrorKey(err)));
+          setActionError(dashboardErrorKey(err));
         },
         onSettled: () => {
           setDeletingId(current => (current === workflow.id ? null : current));
@@ -128,12 +130,13 @@ export function DashboardPage() {
       { workflowId: workflow.id },
       {
         onSuccess: () => {
-          setFeedback(
-            t('dashboard.feedback.triggered', { name: workflow.name }),
-          );
+          setFeedback({
+            key: 'dashboard.feedback.triggered',
+            name: workflow.name,
+          });
         },
         onError: err => {
-          setActionError(t(dashboardErrorKey(err)));
+          setActionError(dashboardErrorKey(err));
         },
         onSettled: () => {
           setTriggeringId(current =>
@@ -262,11 +265,11 @@ export function DashboardPage() {
             </Button>
           }
         >
-          {feedback}
+          {t(feedback.key, { name: feedback.name })}
         </Alert>
       )}
 
-      {actionError && <Alert tone="danger">{actionError}</Alert>}
+      {actionError && <Alert tone="danger">{t(actionError)}</Alert>}
 
       {ready && (
         <section aria-label={t('dashboard.stats.summary')}>

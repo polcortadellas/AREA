@@ -48,9 +48,10 @@
     "serverLabel": "Server",
     "connected": "Connected",
     "openServices": "Services",
-    "servicesSummary_one": "{{count}} service available",
-    "servicesSummary_other": "{{count}} services available",
-    "servicesLinked": "{{count}} linked",
+    "servicesSummary_one": "{{count, number}} service available",
+    "servicesSummary_other": "{{count, number}} services available",
+    "servicesLinked_one": "{{count, number}} linked",
+    "servicesLinked_other": "{{count, number}} linked",
     "browseServices": "Browse",
     "openSettings": "Server settings",
     "retry": "Check again"
@@ -72,16 +73,16 @@
     "resumedFeedback": "“{{name}}” resumed.",
     "toggleFailed": "Could not update “{{name}}”.",
     "stats": {
-      "summary": "{{total}} total · {{active}} active · {{paused}} paused"
+      "summary": "{{total, number}} total · {{active, number}} active · {{paused, number}} paused"
     },
     "filters": {
       "label": "Filter workflows",
       "all": "All",
       "active": "Active",
       "paused": "Paused",
-      "allCount": "All ({{count}})",
-      "activeCount": "Active ({{count}})",
-      "pausedCount": "Paused ({{count}})"
+      "allCount": "All ({{count, number}})",
+      "activeCount": "Active ({{count, number}})",
+      "pausedCount": "Paused ({{count, number}})"
     },
     "unlinkedWarning": {
       "message_one": "Uses {{services}}, which is not linked yet. Link it from the web app so it can run.",
@@ -112,11 +113,11 @@
     "reactionsHeading": "Reactions",
     "noActions": "No trigger actions.",
     "noReactions": "No reactions.",
-    "inputsCount_one": "{{count}} parameter",
-    "inputsCount_other": "{{count}} parameters",
+    "inputsCount_one": "{{count, number}} parameter",
+    "inputsCount_other": "{{count, number}} parameters",
     "accountsHeading": "Accounts to link",
     "builtInHeading": "No account needed",
-    "linkedCount": "{{linked}} of {{total}} linked"
+    "linkedCount": "{{linked, number}} of {{total, number}} linked"
   },
   "history": {
     "title": "Execution history",
@@ -130,7 +131,8 @@
     "triggerFailed": "Could not queue a run.",
     "runNowDisabledPaused": "Resume this workflow before running it.",
     "runsHeading": "Recent runs",
-    "runsCount": "{{count}} shown",
+    "runsCount_one": "{{count, number}} shown",
+    "runsCount_other": "{{count, number}} shown",
     "loadingRuns": "Loading execution history…",
     "loadRunsError": "Could not load execution history.",
     "emptyRunsTitle": "No runs yet",
@@ -149,10 +151,11 @@
     "triggerPayload": "Trigger payload",
     "emptyPayload": "No trigger payload recorded.",
     "runStepsHeading": "Steps",
-    "runStepsCount": "{{count}} steps",
+    "runStepsCount_one": "{{count, number}} step",
+    "runStepsCount_other": "{{count, number}} steps",
     "emptyRunSteps": "No steps recorded for this run yet.",
-    "stepNumber": "Step {{index}}",
-    "attempt": "Attempt {{count}}",
+    "stepNumber": "Step {{index, number}}",
+    "attempt": "Attempt {{count, number}}",
     "nextRetryAt": "Next retry",
     "notExecuted": "Not executed",
     "output": "Output",
@@ -215,7 +218,7 @@
     "port": "The port must be a number between 1 and 65535."
   },
   "common": {
-    "fieldCount_one": "{{count}} field",
-    "fieldCount_other": "{{count}} fields"
+    "fieldCount_one": "{{count, number}} field",
+    "fieldCount_other": "{{count, number}} fields"
   }
 }

@@ -46,7 +46,7 @@ import {
 } from '@/features/services';
 import type { About, LinkedService, Workflow } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import {
   getGetWorkflowQueryKey,
   getListWorkflowsQueryKey,
@@ -58,6 +58,7 @@ import { stepFillClass } from '@/shared/lib/serviceColor';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 type BuilderLocationState = { saved?: boolean } | null;
 
@@ -66,7 +67,7 @@ export function WorkflowBuilderPage() {
   const { workflowId } = useParams<{ workflowId?: string }>();
   const location = useLocation();
   const initialSaved = Boolean((location.state as BuilderLocationState)?.saved);
-  const aboutQuery = useGetAbout();
+  const aboutQuery = useAbout();
   const linkedServicesQuery = useListServices();
   const workflowQuery = useGetWorkflow(workflowId ?? '', {
     query: { enabled: Boolean(workflowId) },
@@ -145,6 +146,7 @@ function WorkflowBuilderForm({
   initialSaved?: boolean;
 }) {
   const { t } = useTranslation();
+  const serverMessage = useServerMessage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<WorkflowDraft>(() =>
@@ -836,7 +838,7 @@ function WorkflowBuilderForm({
                       <span className="font-semibold text-foreground">
                         {stepLabels[nodeId] ?? nodeId}
                       </span>
-                      : {message}
+                      : {serverMessage(message)}
                     </span>
                     <Button
                       type="button"
@@ -848,9 +850,10 @@ function WorkflowBuilderForm({
                     </Button>
                   </li>
                 ))}
-                {serverErrors.global.map((message, index) => (
+                {serverErrors.global.map(({ node, message }, index) => (
                   <li key={`global-${index}`} className="text-foreground">
-                    {message}
+                    {node && `${node}: `}
+                    {serverMessage(message)}
                   </li>
                 ))}
               </ul>

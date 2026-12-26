@@ -1,0 +1,314 @@
+{
+  "services": {
+    "discord": {
+      "name": "Discord",
+      "description": "Lee canales de Discord con el bot del equipo y publica mensajes mediante webhooks."
+    },
+    "dummy": {
+      "name": "Pruebas",
+      "description": "Servicio de prueba para desarrollo: no hace llamadas externas."
+    },
+    "email": {
+      "name": "Correo",
+      "description": "Envía correos desde la dirección del servidor AREA."
+    },
+    "github": {
+      "name": "GitHub",
+      "description": "Repositorios e incidencias de GitHub."
+    },
+    "google": {
+      "name": "Google",
+      "description": "Gmail y Google Drive."
+    },
+    "spotify": {
+      "name": "Spotify",
+      "description": "Canciones que te gustan y listas de reproducción de Spotify."
+    },
+    "timer": {
+      "name": "Temporizador",
+      "description": "Inicia flujos de trabajo de forma periódica; no necesita ninguna cuenta."
+    }
+  },
+  "nodes": {
+    "discord.create_forum_thread": {
+      "name": "Crear publicación en foro",
+      "description": "Crea una publicación en un canal de foro de Discord.",
+      "inputs": {
+        "webhook_url": "URL del webhook de un canal de foro (ajustes del canal > Integraciones > Webhooks). No admite referencias {{ }}.",
+        "thread_name": "Título de la publicación. Se corta a los 100 caracteres.",
+        "content": "Primer mensaje de la publicación; admite el Markdown de Discord. Se corta a los 2000 caracteres."
+      },
+      "outputs": {
+        "thread_id": "ID de la nueva publicación.",
+        "message_id": "ID de su primer mensaje."
+      }
+    },
+    "discord.new_message": {
+      "name": "Nuevo mensaje",
+      "description": "Alguien escribe un mensaje en un canal de Discord que el bot del equipo puede leer. Se ignoran los mensajes de bots y webhooks.",
+      "inputs": {
+        "channel_id": "ID del canal (activa el modo desarrollador y haz clic derecho en el canal > Copiar ID del canal). El bot del equipo debe estar en ese servidor."
+      },
+      "outputs": {
+        "author": "Nombre visible del autor.",
+        "content": "Texto del mensaje.",
+        "channel_id": "ID del canal.",
+        "message_id": "ID del mensaje.",
+        "link": "Enlace que abre el mensaje en Discord.",
+        "date": "Cuándo se envió (RFC 3339)."
+      }
+    },
+    "discord.send_message": {
+      "name": "Enviar mensaje",
+      "description": "Publica un mensaje en un canal de Discord. Si tiene título, se muestra como una tarjeta.",
+      "inputs": {
+        "webhook_url": "URL del webhook del canal (ajustes del canal > Integraciones > Webhooks). No admite referencias {{ }}.",
+        "content": "Texto del mensaje; admite el Markdown de Discord. Se corta a los 2000 caracteres.",
+        "title": "Título opcional. Si se indica, el mensaje se envía como una tarjeta."
+      },
+      "outputs": {
+        "message_id": "ID del mensaje publicado."
+      }
+    },
+    "dummy.counter": {
+      "name": "Contador",
+      "description": "Se activa en cada consulta con un número creciente.",
+      "inputs": {},
+      "outputs": {
+        "count": "Número del evento, empezando por 1."
+      }
+    },
+    "dummy.echo": {
+      "name": "Eco",
+      "description": "Devuelve el mensaje que recibe.",
+      "inputs": {
+        "message": "Texto que se devuelve."
+      },
+      "outputs": {
+        "message": "El mismo texto."
+      }
+    },
+    "email.send": {
+      "name": "Enviar",
+      "description": "Envía un correo de texto sin formato al propietario del flujo de trabajo.",
+      "inputs": {
+        "to": "Tu propia dirección de correo verificada: solo puede recibirlo el propietario del flujo de trabajo. No admite referencias {{ }}.",
+        "subject": "Asunto. Los saltos de línea se sustituyen por espacios.",
+        "body": "Mensaje de texto sin formato."
+      },
+      "outputs": {}
+    },
+    "github.ci_failed": {
+      "name": "CI fallida",
+      "description": "Falla una ejecución de GitHub Actions en un repositorio.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "branch": "Solo las ejecuciones de esta rama. Vacío significa todas las ramas.",
+        "workflow": "Solo este flujo de trabajo, por nombre. Vacío significa todos los flujos de trabajo."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "workflow": "Nombre del flujo de trabajo que ha fallado.",
+        "branch": "Rama de la ejecución.",
+        "commit": "SHA del commit probado.",
+        "actor": "Nombre de usuario de quien inició la ejecución.",
+        "url": "Enlace a la ejecución."
+      }
+    },
+    "github.create_comment": {
+      "name": "Crear comentario",
+      "description": "Publica un comentario en una incidencia.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre, p. ej. {{ trigger.repo }}.",
+        "issue_number": "Número de la incidencia, p. ej. {{ trigger.number }}.",
+        "body": "Texto del comentario; admite Markdown. Se corta a los 65536 caracteres."
+      },
+      "outputs": {
+        "comment_id": "ID del comentario.",
+        "comment_url": "Enlace al comentario."
+      }
+    },
+    "github.create_issue": {
+      "name": "Crear incidencia",
+      "description": "Abre una incidencia en un repositorio.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre. No puede ser el que vigila un disparador new_issue del mismo flujo de trabajo.",
+        "title": "Título de la incidencia. Se corta a los 256 caracteres.",
+        "body": "Texto de la incidencia; admite Markdown. Se corta a los 65536 caracteres.",
+        "labels": "Etiquetas separadas por comas, p. ej. bug,urgent."
+      },
+      "outputs": {
+        "number": "Número de la nueva incidencia.",
+        "url": "Enlace a la nueva incidencia."
+      }
+    },
+    "github.issue_assigned": {
+      "name": "Incidencia asignada",
+      "description": "Se asigna una incidencia a alguien.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "number": "Número de la incidencia.",
+        "title": "Título de la incidencia.",
+        "assignee": "Nombre de usuario de la persona asignada.",
+        "url": "Enlace a la incidencia."
+      }
+    },
+    "github.new_issue": {
+      "name": "Nueva incidencia",
+      "description": "Se abre una incidencia nueva en un repositorio.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "number": "Número de la incidencia.",
+        "title": "Título de la incidencia.",
+        "body": "Texto de la incidencia; vacío si no tiene.",
+        "author": "Nombre de usuario del autor de la incidencia.",
+        "url": "Enlace a la incidencia.",
+        "labels": "Nombres de las etiquetas separados por comas (p. ej. bug,ui); vacío si no hay."
+      }
+    },
+    "github.new_pr": {
+      "name": "Nueva PR",
+      "description": "Se abre una pull request nueva en un repositorio.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "number": "Número de la pull request.",
+        "title": "Título de la pull request.",
+        "author": "Nombre de usuario del autor.",
+        "url": "Enlace a la pull request.",
+        "base": "Rama en la que se quiere fusionar, p. ej. dev.",
+        "head": "Rama de la que procede."
+      }
+    },
+    "github.pr_merged": {
+      "name": "PR fusionada",
+      "description": "Se fusiona una pull request.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "number": "Número de la pull request.",
+        "title": "Título de la pull request.",
+        "merged_by": "Nombre de usuario de quien la fusionó.",
+        "base": "Rama en la que se fusionó, p. ej. dev.",
+        "url": "Enlace a la pull request."
+      }
+    },
+    "github.review_requested": {
+      "name": "Revisión solicitada",
+      "description": "Se solicita una revisión en una pull request.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "repo": "Repositorio, como propietario/nombre.",
+        "number": "Número de la pull request.",
+        "title": "Título de la pull request.",
+        "reviewer": "Nombre de usuario (o del equipo) a quien se pide la revisión.",
+        "url": "Enlace a la pull request."
+      }
+    },
+    "google.create_drive_file": {
+      "name": "Crear archivo en Drive",
+      "description": "Crea un archivo de texto en tu Google Drive.",
+      "inputs": {
+        "name": "Nombre del archivo, p. ej. informe.txt. Se corta a los 255 caracteres.",
+        "content": "Texto del archivo."
+      },
+      "outputs": {
+        "file_id": "ID del archivo en Drive.",
+        "url": "Enlace para abrir el archivo en Drive."
+      }
+    },
+    "google.new_gmail": {
+      "name": "Nuevo correo de Gmail",
+      "description": "Llega un correo nuevo que coincide con una búsqueda de Gmail.",
+      "inputs": {
+        "query": "Búsqueda de Gmail, p. ej. from:alice@example.com subject:factura. Vacío significa todos los correos nuevos. Se ignoran los correos que te envías a ti mismo."
+      },
+      "outputs": {
+        "from": "Remitente, tal como aparece en la cabecera From.",
+        "subject": "Asunto.",
+        "snippet": "Principio del texto, como se ve en la bandeja de entrada.",
+        "date": "Cuándo lo recibió Gmail, RFC 3339.",
+        "message_id": "ID del mensaje en Gmail.",
+        "url": "Enlace al mensaje en Gmail."
+      }
+    },
+    "google.send_gmail": {
+      "name": "Enviar correo con Gmail",
+      "description": "Envía un correo de texto sin formato desde tu cuenta de Gmail.",
+      "inputs": {
+        "to": "Una dirección de destinatario, como nombre@example.com. No admite referencias {{ }}.",
+        "subject": "Asunto. Los saltos de línea se convierten en espacios.",
+        "body": "Texto del correo."
+      },
+      "outputs": {
+        "message_id": "ID del mensaje enviado en Gmail."
+      }
+    },
+    "spotify.add_to_playlist": {
+      "name": "Añadir a lista de reproducción",
+      "description": "Añade una canción a una de tus listas de reproducción.",
+      "inputs": {
+        "playlist": "Enlace (Compartir > Copiar enlace), URI o ID de la lista. Debe ser tuya o colaborativa.",
+        "track": "ID, URI o enlace de la canción, p. ej. {{ trigger.track_id }}."
+      },
+      "outputs": {
+        "snapshot_id": "Versión de la lista después del cambio."
+      }
+    },
+    "spotify.new_saved_track": {
+      "name": "Nueva canción guardada",
+      "description": "Marcas una canción como favorita (se añade a Canciones que te gustan).",
+      "inputs": {},
+      "outputs": {
+        "name": "Título de la canción.",
+        "artists": "Artistas, separados por comas.",
+        "album": "Nombre del álbum.",
+        "track_id": "ID de la canción en Spotify, p. ej. para add_to_playlist.",
+        "url": "Enlace a la canción en Spotify."
+      }
+    },
+    "timer.every_interval": {
+      "name": "Cada intervalo",
+      "description": "Se activa cada X minutos.",
+      "inputs": {
+        "minutes": "Minutos entre dos ejecuciones: un número entero de 1 a 10080 (una semana)."
+      },
+      "outputs": {
+        "fired_at": "Hora de la activación, en RFC 3339 (UTC)."
+      }
+    }
+  },
+  "fields": {
+    "body": "Texto",
+    "branch": "Rama",
+    "channel_id": "ID del canal",
+    "content": "Contenido",
+    "issue_number": "Número de la incidencia",
+    "labels": "Etiquetas",
+    "message": "Mensaje",
+    "minutes": "Minutos",
+    "name": "Nombre",
+    "playlist": "Lista de reproducción",
+    "query": "Búsqueda",
+    "repo": "Repositorio",
+    "subject": "Asunto",
+    "thread_name": "Título de la publicación",
+    "title": "Título",
+    "to": "Destinatario",
+    "track": "Canción",
+    "webhook_url": "URL del webhook",
+    "workflow": "Flujo de trabajo"
+  }
+}
