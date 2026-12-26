@@ -8,6 +8,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/connectors/email"
 	"github.com/polcortadellas/AREA/server/internal/connectors/github"
 	"github.com/polcortadellas/AREA/server/internal/connectors/google"
+	"github.com/polcortadellas/AREA/server/internal/connectors/openweather"
 	"github.com/polcortadellas/AREA/server/internal/connectors/spotify"
 	"github.com/polcortadellas/AREA/server/internal/connectors/timer"
 	"github.com/polcortadellas/AREA/server/internal/mail"
@@ -43,6 +44,11 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterService(spotify.Service)
 	r.RegisterTrigger(spotify.NewSavedTrack{})
 	r.RegisterReaction(spotify.AddToPlaylist{})
+
+	weatherKey := os.Getenv("OPENWEATHER_API_KEY")
+	r.RegisterService(openweather.Service)
+	r.RegisterTrigger(openweather.TemperatureAbove{Key: weatherKey})
+	r.RegisterTrigger(openweather.RainForecast{Key: weatherKey})
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})

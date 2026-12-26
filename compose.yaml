@@ -25,6 +25,7 @@ x-server: &server
     GOOGLE_ANDROID_CLIENT_ID: ${GOOGLE_ANDROID_CLIENT_ID:-}
     SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
     SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+    OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
     # The api checks discord.new_message on save, the scheduler polls with it.
     DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
     DUMMY_SERVICE: ${DUMMY_SERVICE:-false}
