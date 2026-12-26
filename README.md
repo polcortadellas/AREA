@@ -22,6 +22,14 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 - [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
 - [MVP demo workflow](#mvp-demo-a-bug-report-reaches-discord-and-e-mail)
 
+## Security evidence
+
+Each note gives the attack scenario, the commands to reproduce it, the results and the limits.
+
+- [SEC-CRYPTO](docs/security/SEC-CRYPTO.md): linked-service tokens encrypted in the database
+- [SEC-DEPS](docs/security/SEC-DEPS.md): known vulnerabilities in dependencies and images
+- [SYS-SECRETS](docs/security/SYS-SECRETS.md): no secret in the repository, the images or the logs
+
 ## Repository layout
 
 | Folder | What | Lint / type-check |
