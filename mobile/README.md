@@ -62,6 +62,12 @@ On first launch the app asks for the server address; it is saved on the device a
 
 Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/network_security_config.xml`), because a self-hosted server on a LAN rarely has a certificate. Use `https://` for anything reachable from the internet.
 
+## Create an account
+
+**Create an account** on the login screen asks for an email and a password (8 to 128 characters) and calls `POST /auth/register`. The next screen says that a confirmation link was sent. The link opens the web client (`PUBLIC_WEB_URL` in `.env`), so with a phone that address must be one the phone can reach; after confirming, log in from the app. With Docker Compose the email arrives in Mailpit, at `http://localhost:8025`.
+
+The server gives the same answer when the email already has an account, so that nobody can find out who is registered. The app cannot say "email taken" either: it reminds the user to log in if they already have an account.
+
 ## Sign in with Google
 
 **Sign in with Google** opens Google in a Custom Tab. The app gets a nonce from the server, which accepts it only once, makes a PKCE verifier (S256) and a `state`, keeps them in memory for that one sign-in, and Google sends the user back to `com.areamobile:/oauth2redirect`. A redirect with another `state`, or one that arrives when no sign-in is waiting, is rejected and nothing is stored. Otherwise the app trades the code for an ID token, sends it to `POST /auth/google/mobile`, and stores the JWT it gets back in the Keystore, like a password login.
@@ -98,7 +104,7 @@ src/
   api/                HTTP client with Bearer auth and 401 session cleanup
   navigation/         stack navigator, bottom tabs and route param types
   features/<name>/    one folder per feature
-    auth/             login screen, auth context, login API; google/ holds the PKCE flow
+    auth/             login and registration screens, auth context, auth API; google/ holds the PKCE flow
     server/           server address: parsing, persistence, connection check, settings screen
     home/             Workflows tab: connection row and workflow list
     workflows/        workflow list with search and filters
