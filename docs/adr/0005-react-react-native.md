@@ -1,7 +1,7 @@
 # ADR 0005: Clients (React web and React Native Android)
 
 **Status:** Accepted
-**Date:** 2026-11-15 (evidence added 2026-11-24)
+**Date:** 2026-11-15 (evidence added 2026-11-24, updated 2026-12-27)
 
 ## Why a record
 
@@ -32,7 +32,9 @@ React with Vite and TypeScript for the web, and React Native for Android, sharin
 - Accessibility: axe-core runs in the page tests, for example [`LoginPage.test.tsx`](../../web/src/features/auth/pages/LoginPage.test.tsx).
 - Both clients use the same API: the web keeps the session in an HttpOnly cookie, the mobile client sends the bearer token (M-18).
 - Android: React Native 0.88 with a configurable server address ([`mobile/src/features/server`](../../mobile/src/features/server)). The APK is built in Docker ([`mobile/Dockerfile`](../../mobile/Dockerfile)) and in CI when `mobile/` changes ([`android.yml`](../../.github/workflows/android.yml)), M-22. This removes the main risk named above.
-- **Not validated yet:** the mobile client does not use the generated API client yet, so the shared types only benefit the web so far. Accessibility on Android has not been checked.
+- Shared code (added 2026-12-27): both clients use the types generated from `openapi.yaml` and the common logic in [`shared/src`](../../shared/src), since #133. Only the types are shared, not the generated HTTP client: Android has [its own](../../mobile/src/api/client.ts), because it sends a bearer token.
+- Accessibility on Android (added 2026-12-27): checked with TalkBack and the engine of Accessibility Scanner, see [`ACCESSIBILITY.md`](../ACCESSIBILITY.md) (#199). These checks are run by hand, not in CI.
+- The decision is defended in [`docs/defense/keigan-react-react-native.md`](../defense/keigan-react-react-native.md).
 
 ## Under the main alternative (Vue for the web)
 
