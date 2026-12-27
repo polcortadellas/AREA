@@ -40,6 +40,10 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/worker"
 )
 
+// commit is set at build time (see Dockerfile). The version comes from AREA_VERSION
+// instead, because a release reuses the image already built for its commit.
+var commit = "dev"
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("fatal", "err", err)

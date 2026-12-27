@@ -20,6 +20,7 @@ import {
   serviceColor,
   useTheme,
 } from '../theme/theme';
+import { useLanguage } from '../i18n';
 
 // Generic glyphs, not third-party logos. A service missing here gets a monogram.
 const SERVICE_ICONS: Partial<Record<string, LucideIcon>> = {
@@ -79,6 +80,7 @@ export function ServiceBadge({
   const { colors } = useTheme();
   const Icon = SERVICE_ICONS[service];
   const dims = SIZES[size];
+  const language = useLanguage();
 
   return (
     <View style={styles.row}>
@@ -114,7 +116,7 @@ export function ServiceBadge({
       </View>
       {showName ? (
         <Text style={[styles.name, { color: colors.text }]}>
-          {serviceDisplayName(service)}
+          {serviceDisplayName(service, language)}
         </Text>
       ) : null}
     </View>

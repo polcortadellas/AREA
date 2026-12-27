@@ -20,6 +20,8 @@ import {
   spacing,
   useTheme,
 } from '../../theme/theme';
+import { useLanguage } from '../../i18n';
+import { SelectableText } from '../../components/SelectableText';
 
 type WorkflowStepsCardProps = {
   workflow: Workflow;
@@ -35,6 +37,7 @@ const formatValue = (value: unknown) =>
  */
 export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { colors } = useTheme();
   const ordered = orderWorkflowNodes(workflow.nodes, workflow.edges);
 
@@ -46,7 +49,7 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
         <View accessibilityRole="list" style={styles.list}>
           {ordered.map(({ node, branch }, index) => {
             const match = findNodeDefinition(about, node);
-            const title = nodeTitle(about, node);
+            const title = nodeTitle(about, node, language);
             const configEntries = Object.entries(node.config ?? {});
 
             return (
@@ -97,10 +100,7 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                 </View>
 
                 {match?.nodeDef.description ? (
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.meta, { color: colors.textMuted }]}
-                  >
+                  <Text style={[styles.meta, { color: colors.textMuted }]}>
                     {match.nodeDef.description}
                   </Text>
                 ) : null}
@@ -109,6 +109,7 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                   <Collapsible
                     testID={`workflow-step-config-${node.id}`}
                     title={t('history.configHeading')}
+                    context={t('history.stepNumber', { index: index + 1 })}
                     meta={t('common.fieldCount', {
                       count: configEntries.length,
                     })}
@@ -123,12 +124,11 @@ export function WorkflowStepsCard({ workflow, about }: WorkflowStepsCardProps) {
                         >
                           {key}
                         </Text>
-                        <Text
-                          selectable
+                        <SelectableText
                           style={[styles.configValue, { color: colors.text }]}
                         >
                           {formatValue(value)}
-                        </Text>
+                        </SelectableText>
                       </View>
                     ))}
                   </Collapsible>

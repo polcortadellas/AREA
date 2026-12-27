@@ -25,7 +25,7 @@ export function RegisterPage() {
 
   if (register.isSuccess) {
     return (
-      <AuthCard title={t('auth.checkEmail.title')}>
+      <AuthCard title={t('auth.checkEmail.title')} focusTitle>
         <p>
           {t('auth.checkEmail.description', {
             email: register.variables.data.email,

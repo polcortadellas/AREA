@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { AccountMenu, useCurrentUser } from '@/features/auth';
+import { RouteFocus } from '@/shared/a11y/RouteFocus';
 import { LanguageSwitcher } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
 import { ThemeToggle } from '@/shared/theme';
@@ -36,7 +37,7 @@ export function RootLayout() {
         {t('layout.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b-2 border-ink-strong bg-card">
+      <header className="z-30 roomy:sticky roomy:top-0 border-b-2 border-ink-strong bg-card">
         <div
           className={cn(
             CONTENT_WIDTH,
@@ -89,6 +90,8 @@ export function RootLayout() {
       >
         <Outlet />
       </main>
+      {/* After <main>, so the page has set its title when this moves the focus. */}
+      <RouteFocus />
 
       <footer className="border-t-2 border-ink-strong">
         <div
@@ -101,7 +104,7 @@ export function RootLayout() {
           <a
             href="/AREA.apk"
             download
-            className="font-medium text-link underline underline-offset-3 hover:text-foreground"
+            className="py-1 font-medium text-link underline underline-offset-3 hover:text-foreground"
           >
             {t('layout.downloadApk')}
           </a>

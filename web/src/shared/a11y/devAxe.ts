@@ -1,5 +1,7 @@
 import axe from 'axe-core';
 
+import { WCAG_TAGS } from './wcagTags';
+
 const DEBOUNCE_MS = 1000;
 
 /**
@@ -17,7 +19,7 @@ export function startDevAxe() {
     running = true;
     try {
       const { violations } = await axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] },
+        runOnly: { type: 'tag', values: WCAG_TAGS },
       });
       for (const violation of violations) {
         for (const node of violation.nodes) {

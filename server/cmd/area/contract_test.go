@@ -45,6 +45,7 @@ func TestAPIMatchesOpenAPI(t *testing.T) {
 	c := newContract(t)
 
 	c.call("GET /ping", "/ping", nil, 200)
+	c.call("GET /version", "/version", nil, 200)
 	c.call("GET /about.json", "/about.json", nil, 200)
 	// The test database has no scheduler holding the lock.
 	c.call("GET /healthz", "/healthz", nil, 503)

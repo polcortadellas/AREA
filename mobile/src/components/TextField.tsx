@@ -31,6 +31,9 @@ type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
  * Labelled text input. The visible label is also the accessible name, the hint
  * is read after it, and an error is announced as soon as it appears. A password
  * (`secureTextEntry`) gets a button to show or hide it.
+ *
+ * No accessibilityLabel: on Android it replaces what the user typed, and
+ * TalkBack would only ever read the label.
  */
 export function TextField({
   label,
@@ -57,7 +60,6 @@ export function TextField({
         <TextInput
           {...inputProps}
           secureTextEntry={secureTextEntry && !revealed}
-          accessibilityLabel={label}
           accessibilityLabelledBy={labelId}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: inputProps.editable === false }}
