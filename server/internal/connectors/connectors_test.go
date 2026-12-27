@@ -11,12 +11,12 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
 	Register(r, nil)
 
-	for _, id := range []string{"discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "timer.every_interval"} {
+	for _, id := range []string{"discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "notion.new_page", "timer.every_interval"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
 	}
-	for _, id := range []string{"discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "email.send"} {
+	for _, id := range []string{"discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "notion.create_page", "email.send"} {
 		if _, ok := r.Reaction(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
@@ -32,8 +32,8 @@ func TestOAuthServicesAreMarked(t *testing.T) {
 	for _, s := range r.Services() {
 		oauth[s.Name] = s.OAuth2
 	}
-	if !oauth["github"] || !oauth["google"] || !oauth["spotify"] {
-		t.Error("github, google and spotify must be registered as OAuth2 services")
+	if !oauth["github"] || !oauth["google"] || !oauth["spotify"] || !oauth["notion"] {
+		t.Error("github, google, spotify and notion must be registered as OAuth2 services")
 	}
 	if oauth["discord"] || oauth["timer"] || oauth["email"] {
 		t.Error("only services that need a linked account should be marked OAuth2")

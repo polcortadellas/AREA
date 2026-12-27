@@ -50,6 +50,8 @@
   "relink": "{{service}} denegó el acceso. Vuelve a vincularlo en la página Servicios.",
   "spotifyAllowlist": "Esta cuenta de Spotify aún no puede usar la aplicación: el equipo debe añadirla en el panel de desarrolladores de Spotify (User Management).",
   "spotifyPremium": "El propietario de la aplicación de Spotify necesita una suscripción Premium activa. Tras suscribirse, puede tardar unas horas en funcionar.",
+  "notionDatabase": "«{{field}}» debe ser el ID o el enlace de una base de datos de Notion.",
+  "notionNotShared": "No se encuentra la base de datos de Notion. Compártela con la integración de AREA (en Notion: ... > Conexiones) o vuelve a vincular Notion y selecciónala.",
   "discordBotToken": "Discord rechazó el token del bot: revisa DISCORD_BOT_TOKEN.",
   "discordBotPermissions": "El bot no puede leer este canal de Discord: invítalo al servidor y dale los permisos Ver canal y Leer el historial de mensajes.",
   "discordUnknownChannel": "El canal de Discord no existe o el bot no está en su servidor.",

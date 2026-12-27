@@ -20,6 +20,10 @@
       "name": "Google",
       "description": "Gmail y Google Drive."
     },
+    "notion": {
+      "name": "Notion",
+      "description": "Páginas de bases de datos de Notion."
+    },
     "spotify": {
       "name": "Spotify",
       "description": "Canciones que te gustan y listas de reproducción de Spotify."
@@ -256,6 +260,33 @@
         "message_id": "ID del mensaje enviado en Gmail."
       }
     },
+    "notion.create_page": {
+      "name": "Crear página",
+      "description": "Añade una página a una base de datos de Notion.",
+      "inputs": {
+        "database": "Enlace de la base de datos (Compartir > Copiar enlace) o su ID. Compártela antes con la integración de AREA.",
+        "title": "Título de la página, p. ej. {{ trigger.title }}.",
+        "text": "Texto de la página. Cada línea es un párrafo. Se corta a los 100 párrafos."
+      },
+      "outputs": {
+        "page_id": "ID de la nueva página en Notion.",
+        "url": "Enlace a la nueva página."
+      }
+    },
+    "notion.new_page": {
+      "name": "Nueva página",
+      "description": "Se añade una página a una base de datos de Notion.",
+      "inputs": {
+        "database": "Enlace de la base de datos (Compartir > Copiar enlace) o su ID. Compártela antes con la integración de AREA."
+      },
+      "outputs": {
+        "title": "Título de la página.",
+        "url": "Enlace a la página.",
+        "page_id": "ID de la página en Notion.",
+        "created_time": "Cuándo se creó la página (RFC 3339, con precisión de minutos).",
+        "author": "Nombre de la persona que la creó."
+      }
+    },
     "spotify.add_to_playlist": {
       "name": "Añadir a lista de reproducción",
       "description": "Añade una canción a una de tus listas de reproducción.",
@@ -295,6 +326,7 @@
     "branch": "Rama",
     "channel_id": "ID del canal",
     "content": "Contenido",
+    "database": "Base de datos",
     "issue_number": "Número de la incidencia",
     "labels": "Etiquetas",
     "message": "Mensaje",
@@ -304,6 +336,7 @@
     "query": "Búsqueda",
     "repo": "Repositorio",
     "subject": "Asunto",
+    "text": "Texto",
     "thread_name": "Título de la publicación",
     "title": "Título",
     "to": "Destinatario",

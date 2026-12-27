@@ -84,6 +84,10 @@ const SAMPLES: Record<Exclude<ServerMessageKey, 'unknown'>, string> = {
     'spotify: this Spotify account is not allowed to use the app yet: the team must add it in the Spotify developer dashboard (User Management)',
   spotifyPremium:
     'spotify: the owner of the Spotify app needs an active Premium subscription; after subscribing it can take a few hours to work',
+  notionDatabase:
+    'invalid config: database must be a Notion database ID or link',
+  notionNotShared:
+    'notion: database not found: share it with the AREA integration (in Notion: ... > Connections), or link Notion again and select it',
   discordBotToken:
     'discord: the bot token was refused, check DISCORD_BOT_TOKEN',
   discordBotPermissions:

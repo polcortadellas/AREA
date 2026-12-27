@@ -129,6 +129,7 @@ Open only ports 80 and 443 to the Internet. PostgreSQL and Redis publish no port
 | Google | `https://<API_DOMAIN>/auth/google/callback` and `https://<API_DOMAIN>/services/google/callback` |
 | GitHub | `https://<API_DOMAIN>/services/github/callback` |
 | Spotify | `https://<API_DOMAIN>/services/spotify/callback` |
+| Notion | `https://<API_DOMAIN>/services/notion/callback` |
 
 - A GitHub OAuth app has only one callback URL, so staging needs its own app.
 - Google in testing mode only lets in the accounts under Audience > Test users, the owner included.
