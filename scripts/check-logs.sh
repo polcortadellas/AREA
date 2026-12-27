@@ -25,6 +25,7 @@ patterns=(
   "GitHub token|(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"
   "Google token|(ya29\.[A-Za-z0-9_-]{20,}|1//[A-Za-z0-9_-]{20,})"
   "Discord webhook URL|discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+"
+  "E-mail confirmation link|verify-email\?token=[A-Za-z0-9_-]+"
   "Password in a connection URL|[a-z]+://[^:/@[:space:]]+:[^@/[:space:]]+@"
 )
 

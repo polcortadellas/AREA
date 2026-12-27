@@ -8,6 +8,7 @@ import { getListDeadRunsQueryKey } from '@/shared/api/generated/runs/runs';
 import { useGetWorkflow } from '@/shared/api/generated/workflows/workflows';
 import { CircleCheck } from 'lucide-react';
 
+import { usePageTitle } from '@/shared/a11y/usePageTitle';
 import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -26,6 +27,7 @@ const isReplayable = (status: RunStatus) =>
 
 export function DeadRunsPage() {
   const { t } = useTranslation();
+  usePageTitle(t('dashboard.dead.title'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { runId } = useParams();

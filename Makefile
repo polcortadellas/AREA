@@ -1,7 +1,7 @@
 # AREA monorepo: server/ (Go), web/ (React + Vite), mobile/ (React Native, Android).
 # `make lint` must exit 0 before a PR is opened (M-01 "done when").
 
-.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs rotate-token-key test-backup format format-server format-web format-mobile env up up-back up-front down logs generate android
+.PHONY: install lint lint-server lint-web lint-mobile lint-api secrets audit check-logs rotate-token-key test-backup test-deploy format format-server format-web format-mobile env up up-back up-front down logs generate android
 
 # Docker Compose
 env:
@@ -12,7 +12,7 @@ env:
 			*=change-me*) echo "$${line%%=*}=$$(openssl rand -hex 24)" ;; \
 			*) echo "$$line" ;; \
 		esac; \
-	done < .env.example > .env
+	done < $(or $(FROM),.env.example) > .env
 	@echo ".env created with random secrets"
 
 BACK = postgres backup redis mailpit api worker scheduler
@@ -105,6 +105,10 @@ check-logs:
 # Destroys and restores a database in a separate Compose project, not in your stack
 test-backup:
 	scripts/test-backup.sh
+
+# Deploys, breaks and rolls back releases from a local registry, not on staging
+test-deploy:
+	scripts/test-deploy.sh
 
 format: format-server format-web format-mobile
 

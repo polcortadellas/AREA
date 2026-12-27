@@ -27,6 +27,7 @@ npm run dev        # http://localhost:5173, API calls answered by MSW mocks
 | `npm run build`                         | Type-check and build to `dist/`                          |
 | `npm test`                              | Run every test once (CI)                                 |
 | `npm run test:watch`                    | Re-run tests on save                                     |
+| `npm run test:a11y`                     | Accessibility tests in a real browser (CI)               |
 | `npm run lint` / `typecheck` / `format` | ESLint, `tsc`, Prettier (`make lint-web` runs all three) |
 | `npm run api:gen`                       | Regenerate the API client and mocks from `openapi.yaml`  |
 
@@ -56,7 +57,7 @@ src/
     api/            apiFetch, ApiError, QueryClient factory, generated/ (Orval output)
     ui/             shadcn components (Button, Input, Form, ...)
     i18n/           i18next setup, LanguageSwitcher, locales/{en,es}/*.json
-    a11y/           dev-only axe checker
+    a11y/           page titles, focus on page change, dev-only axe checker
     lib/            small helpers (cn)
   mocks/            MSW handlers, shared by the dev worker and tests
   test/             test setup and helpers
@@ -115,12 +116,21 @@ Routes: `/workflows/new` (`POST /workflows`) and `/workflows/:workflowId/edit` (
 ## Translations
 
 - English (`locales/en/common.json`) is the source of truth. The Spanish file must have the same keys, or `tsc` fails.
-- `t('key')` is type-checked: a misspelled key is a compile error.
+- `t('key')` is type-checked: a misspelled key is a compile error. A test also rejects extra keys, empty or untranslated texts and different parameters.
+- Text written in a component is a lint error (`shared/eslint/no-literal-text.cjs`, the same rule as on mobile), and `src/test/spanish.test.tsx` opens every page and fails if any English is left after a switch. Add new pages to it.
+- Write `{{count, number}}`, not `{{count}}`, so numbers follow the language. Dates and durations: `formatDateTime` and `formatDuration` from `@area/shared`.
+- Keep an i18n key in state, never a translated string: it would not follow a language switch.
+- The server writes in English. `useAbout()` returns `/about.json` with its descriptions translated (`shared/src/i18n/locales/es/catalogue.json`; a node without a translation shows the server's text). `useServerMessage()` translates workflow problems and run errors, which `shared/src/serverMessagePatterns.ts` recognises by their text; an unknown one is shown as a technical detail.
 - The language is detected from the browser, saved in `localStorage` (`area.lang`), and `<html lang>` follows it.
 - Form validation: put an i18n key as the zod message (`z.email('validation.email')`); `FormMessage` translates it.
 
 ## Accessibility
 
 - In `npm run dev`, axe-core scans the page after each change and logs WCAG A/AA violations to the browser console as `[axe]` warnings.
-- In tests, `expectNoA11yViolations(container)` fails on any violation (colour contrast is skipped because jsdom has no styles).
+- In tests, `expectNoA11yViolations(container)` fails on any violation (colour contrast is skipped because jsdom has no styles; `src/test/contrast.test.ts` computes it).
+- `npm run test:a11y` opens every page in Chromium (`e2e/`): axe in both themes, a 320 px layout, and the whole path with the keyboard only. Install the browser once with `npx playwright install chromium`. Add new pages to `e2e/scenes.ts`.
+- Call `usePageTitle()` in every page. After a page change the focus goes to its `h1`.
+- A button that waits for the API keeps the focus: `Button` turns `disabled` into `aria-disabled`. If an action removes the focused control, move the focus to the result.
+- Keep live regions (`role="status"`) on the page and change their text; one added with its text is not announced.
+- The audit, its fixes and its limits: [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
 - The layout has a skip link, a labelled main navigation and a focusable `<main>`. shadcn/Radix components handle keyboard and ARIA.

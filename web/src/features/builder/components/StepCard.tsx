@@ -63,7 +63,8 @@ export function StepCard({
       {/* Loud header band in the step's colour; m-ink on it in both themes. */}
       <div
         className={cn(
-          'flex items-center gap-1 p-1.5 text-m-ink',
+          // Wraps when narrow: a 320px screen must not scroll sideways.
+          'flex flex-wrap items-center gap-1 p-1.5 text-m-ink sm:flex-nowrap',
           stepFillClass(tone, service),
           expanded
             ? 'rounded-t-[13px] border-b-2 border-m-ink'
@@ -92,7 +93,7 @@ export function StepCard({
           onClick={onToggle}
         >
           <h3 id={headingId} className="contents">
-            <span className="inline-flex h-6 shrink-0 items-center rounded-sm bg-m-ink px-[9px] font-mono text-xs font-semibold text-m-paper">
+            <span className="inline-flex min-h-6 min-w-0 items-center rounded-sm bg-m-ink px-[9px] font-mono text-xs font-semibold text-m-paper">
               {title}
             </span>
           </h3>
@@ -119,7 +120,7 @@ export function StepCard({
         </div>
 
         {actions && (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-0.5">
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-0.5 sm:shrink-0">
             {actions}
           </div>
         )}
@@ -151,12 +152,18 @@ export function StepIconButton({
       type="button"
       aria-label={label}
       title={label}
-      disabled={disabled}
-      onClick={onClick}
+      // Not `disabled`: moving a step to the end must not lose the focus.
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
       className={cn(
         // Sits on the coloured band: m-ink on the bright, inverted on hover.
-        'inline-flex size-8 items-center justify-center rounded-md text-m-ink hover:bg-m-ink hover:text-m-paper disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4',
-        danger && 'hover:bg-destructive hover:text-status-foreground',
+        'inline-flex size-8 items-center justify-center rounded-md text-m-ink [&_svg]:size-4',
+        disabled
+          ? 'cursor-not-allowed opacity-45'
+          : 'hover:bg-m-ink hover:text-m-paper',
+        danger &&
+          !disabled &&
+          'hover:bg-destructive hover:text-status-foreground',
       )}
     >
       {children}

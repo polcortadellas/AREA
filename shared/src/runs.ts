@@ -27,10 +27,11 @@ export function formatDateTime(
   }
 }
 
-/** Formats elapsed time between two ISO timestamps (e.g. "450 ms", "1.45 s", "2m 05s"). */
+/** Formats elapsed time between two ISO timestamps (e.g. "450 ms", "1.45 s" or "1,45 s", "2m 05s"). */
 export function formatDuration(
   startedAt: string | null | undefined,
   finishedAt: string | null | undefined,
+  locale: string,
 ): string | null {
   if (!startedAt || !finishedAt) return null;
   const startMs = Date.parse(startedAt);
@@ -40,7 +41,13 @@ export function formatDuration(
   }
   const diffMs = endMs - startMs;
   if (diffMs < 1000) return `${diffMs} ms`;
-  if (diffMs < 60_000) return `${(diffMs / 1000).toFixed(2)} s`;
+  if (diffMs < 60_000) {
+    const seconds = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(diffMs / 1000);
+    return `${seconds} s`;
+  }
   const totalSeconds = Math.floor(diffMs / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;

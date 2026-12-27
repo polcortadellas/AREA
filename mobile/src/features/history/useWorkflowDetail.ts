@@ -2,7 +2,6 @@ import {
   ACTIVE_RUN_POLL_INTERVAL_MS,
   WORKFLOWS_POLL_INTERVAL_MS,
   isActiveRunStatus,
-  type About,
   type LinkedService,
   type Run,
   type RunAccepted,
@@ -13,6 +12,7 @@ import { useCallback, useMemo } from 'react';
 
 import {
   useApi,
+  useAboutQuery,
   useApiQuery,
   useAutoRefresh,
   type ReloadOptions,
@@ -28,8 +28,7 @@ export function useWorkflowDetail(workflowId: string) {
   const { state: runs, reload: reloadRuns } = useApiQuery<Run[]>(
     `/workflows/${workflowId}/runs?limit=20`,
   );
-  const { state: about, reload: reloadAbout } =
-    useApiQuery<About>('/about.json');
+  const { state: about, reload: reloadAbout } = useAboutQuery();
   const { state: linkedServices, reload: reloadLinked } =
     useApiQuery<LinkedService[]>('/services');
 
@@ -122,8 +121,7 @@ export function useRunDetail(workflowId: string, runId: string) {
   const { state: workflow, reload: reloadWorkflow } = useApiQuery<Workflow>(
     `/workflows/${workflowId}`,
   );
-  const { state: about, reload: reloadAbout } =
-    useApiQuery<About>('/about.json');
+  const { state: about, reload: reloadAbout } = useAboutQuery();
 
   const isRunning = useMemo(
     () => run.status === 'loaded' && isActiveRunStatus(run.data.status),

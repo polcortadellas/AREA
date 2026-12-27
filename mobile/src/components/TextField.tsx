@@ -24,6 +24,9 @@ type Props = Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
 /**
  * Labelled text input. The visible label is also the accessible name, the hint
  * is read after it, and an error is announced as soon as it appears.
+ *
+ * No accessibilityLabel: on Android it replaces what the user typed, and
+ * TalkBack would only ever read the label.
  */
 export function TextField({ label, hint, error, ...inputProps }: Props) {
   const { colors } = useTheme();
@@ -39,7 +42,6 @@ export function TextField({ label, hint, error, ...inputProps }: Props) {
       ) : null}
       <TextInput
         {...inputProps}
-        accessibilityLabel={label}
         accessibilityLabelledBy={labelId}
         accessibilityHint={error ?? hint}
         accessibilityState={{ disabled: inputProps.editable === false }}

@@ -15,6 +15,7 @@ import { DeclaredOutputsList, NodeFieldsForm } from './NodeFieldsForm';
 import { StepCard, StepIconButton, type StepTone } from './StepCard';
 import { StepErrorAlert } from './StepErrorAlert';
 import { StepSelects } from './StepSelects';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 export function ReactionStepCard({
   about,
@@ -62,16 +63,21 @@ export function ReactionStepCard({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   const availableServices = reactionServices(about);
   const selectedService =
     findServiceByName(about, reaction.service) ?? availableServices[0];
   const selectedReaction =
     findNodeByType(about, 'reaction', reaction.type) ??
     selectedService?.reactions[0];
-  const { service, title: summary } = nodeTitle(about, {
-    kind: 'reaction',
-    type: reaction.type,
-  });
+  const { service, title: summary } = nodeTitle(
+    about,
+    {
+      kind: 'reaction',
+      type: reaction.type,
+    },
+    language,
+  );
   const moveUpLabel = `${t('builder.reactions.moveUp')} ${stepTitle}`;
   const moveDownLabel = `${t('builder.reactions.moveDown')} ${stepTitle}`;
   const removeLabel = `${t('builder.reactions.remove')} ${stepTitle}`;
@@ -112,7 +118,7 @@ export function ReactionStepCard({
               onChange={e => {
                 if (e.target.value) onMoveTo(e.target.value);
               }}
-              className="h-8 max-w-36 rounded-md border border-input bg-card px-2 text-xs"
+              className="h-8 max-w-36 rounded-md border border-input bg-card px-2 text-xs text-foreground"
             >
               <option value="">{t('builder.reactions.moveTo')}</option>
               {moveTargets.map(target => (

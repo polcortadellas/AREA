@@ -3,6 +3,8 @@ package db
 import (
 	"embed"
 	"errors"
+	"io/fs"
+	"log/slog"
 	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -28,7 +30,15 @@ func Migrate(databaseURL string) error {
 		return err
 	}
 	defer func() { _, _ = m.Close() }()
-	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+	err = m.Up()
+	if errors.Is(err, fs.ErrNotExist) {
+		// After a rollback the database is ahead of this release: a newer one migrated it.
+		if version, dirty, verr := m.Version(); verr == nil && !dirty {
+			slog.Warn("database schema is newer than this release", "version", version)
+			return nil
+		}
+	}
+	if err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return err
 	}
 	return nil

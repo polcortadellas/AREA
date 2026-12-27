@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { findBestLanguageTag } from 'react-native-localize';
 
+import NativeAppLocale from '../specs/NativeAppLocale';
 import { readItem, storageKeys, writeItem } from '../storage/storage';
 import {
   defaultNS,
@@ -28,6 +29,9 @@ i18n.use(initReactI18next).init({
   // React already escapes output.
   interpolation: { escapeValue: false },
 });
+
+// TalkBack reads the app in the app's Android language, not in React's.
+i18n.on('languageChanged', lng => NativeAppLocale?.setLanguage(lng));
 
 export async function restoreLanguage(): Promise<void> {
   const saved = await readItem(storageKeys.language);
