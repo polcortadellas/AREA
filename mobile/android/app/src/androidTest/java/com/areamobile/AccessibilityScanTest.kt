@@ -75,6 +75,26 @@ class AccessibilityScanTest {
 
     find(id("login-email"))
     scan("Log in")
+
+    tap(id("login-open-register"))
+    find(id("register-email"))
+    scan("Register")
+    tap(id("register-submit"))
+    scan("Register, invalid fields")
+    type("register-email", "refused@example.com")
+    type("register-password", "correct-horse")
+    type("register-confirm-password", "correct-horse")
+    tap(id("register-password-toggle"))
+    tap(id("register-submit"))
+    find(id("register-error"))
+    scan("Register, refused, password shown")
+    type("register-email", "alice@example.com")
+    tap(id("register-submit"))
+    find(id("check-email-sent"))
+    scan("Check your email")
+    tap(id("check-email-login"))
+
+    find(id("login-email"))
     tap(id("login-submit"))
     scan("Log in, missing fields")
     type("login-email", "alice@example.com")
@@ -118,7 +138,7 @@ class AccessibilityScanTest {
     scan("Settings")
 
     Log.i(TAG, "$scans scans, ${findings.size} findings")
-    assertTrue("only $scans scans ran", scans >= 28)
+    assertTrue("only $scans scans ran", scans >= 36)
     assertEquals("Accessibility findings", "", findings.joinToString("\n"))
   }
 

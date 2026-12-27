@@ -81,7 +81,7 @@ func (s *Service) Register(ctx context.Context, email, password string) error {
 		return err
 	}
 
-	send := false
+	registered := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := sqlc.New(tx)
 		user, err := q.GetUserByEmail(ctx, email)
@@ -94,6 +94,7 @@ func (s *Service) Register(ctx context.Context, email, password string) error {
 		case err != nil:
 			return err
 		case user.EmailVerifiedAt != nil:
+			registered = true
 			return nil
 		default:
 			if err := q.SetPasswordHash(ctx, sqlc.SetPasswordHashParams{ID: user.ID, PasswordHash: &hash}); err != nil {
@@ -103,7 +104,6 @@ func (s *Service) Register(ctx context.Context, email, password string) error {
 				return err
 			}
 		}
-		send = true
 		return q.CreateEmailVerification(ctx, sqlc.CreateEmailVerificationParams{
 			UserID:    user.ID,
 			TokenHash: tokenHash,
@@ -114,8 +114,13 @@ func (s *Service) Register(ctx context.Context, email, password string) error {
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return nil // concurrent registration of the same e-mail
 	}
-	if err != nil || !send {
+	if err != nil {
 		return err
+	}
+	if registered {
+		// The API answer never says that the address is taken, only its owner is told.
+		body := fmt.Sprintf("Someone tried to create an AREA account with this e-mail address, but you already have one.\n\nLog in here:\n\n%s\n\nIf it was not you, ignore this e-mail: nothing changed.\n", s.webBaseURL+"/login")
+		return s.mail.Send(ctx, email, "You already have an AREA account", body)
 	}
 
 	link := s.webBaseURL + "/verify-email?token=" + url.QueryEscape(token)

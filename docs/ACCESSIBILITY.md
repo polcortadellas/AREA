@@ -34,7 +34,7 @@ Each suite can also fail: the axe suite has a test that a page with low contrast
 
 **Web:** log in, sign up, confirm email, dashboard, services, new and edited workflow, workflow history, failed runs, page not found; plus their states: field errors, refused log in, sign up done, delete dialog, open account menu, no results, workflow refused by the server, variable picker, paused workflow, dead run, replayed run.
 
-**Android:** server setup, log in, workflows, workflow detail (runs and steps), run detail, services, settings; plus their states: errors, connection checked, refused log in, refused change, no match, opened data.
+**Android:** server setup, log in, register, check your email, workflows, workflow detail (runs and steps), run detail, services, settings; plus their states: errors, connection checked, refused log in, refused registration, password shown, refused change, no match, opened data.
 
 ## Fixed on the web
 
@@ -84,6 +84,7 @@ Each suite can also fail: the axe suite has a test that a page with low contrast
 - **NVDA and VoiceOver were not run:** they need Windows and macOS. Orca, the Linux screen reader, was used instead. Worth one pass on each before a public release.
 - **The Accessibility Scanner app was not run:** it needs a Google account to install. The test uses the same check engine.
 - **No physical phone and no disabled users** took part. TalkBack ran on an emulator.
+- **Android's register and check your email screens were added later:** the scan covers them (27 December), but they were not tried with TalkBack.
 - **Spanish was not listened to.** Its texts are checked for completeness, not for pronunciation.
 - **Google's and GitHub's own sign-in pages** are outside the app.
 - **Orca oddities left as they are:** it sometimes reads the previous page title before the new heading, and says "clickable" after a heading. The new heading is always read.

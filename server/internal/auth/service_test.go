@@ -164,13 +164,17 @@ func TestRegisterExistingAccounts(t *testing.T) {
 		t.Fatalf("login with second password: %d", code)
 	}
 
-	// A verified address answers the same way but sends nothing.
+	// A verified address answers the same way, and only its owner is told by e-mail.
 	sent := len(s.mail.sent)
 	if code, _ := s.do("POST", "/auth/register", "", second); code != http.StatusAccepted {
 		t.Fatalf("register verified address: %d", code)
 	}
-	if len(s.mail.sent) != sent {
-		t.Fatal("e-mail sent for an already verified address")
+	if len(s.mail.sent) != sent+1 {
+		t.Fatalf("%d e-mails sent for a verified address, want 1", len(s.mail.sent)-sent)
+	}
+	notice := s.mail.sent[sent]
+	if !strings.HasPrefix(notice, "dana@example.com\n") || !strings.Contains(notice, "http://web.test/login") || tokenInLink.MatchString(notice) {
+		t.Fatalf("wrong notice for a verified address:\n%s", notice)
 	}
 }
 
