@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { i18n } from '../i18n';
 import { TextField } from './TextField';
@@ -24,7 +24,7 @@ describe('TextField', () => {
     );
     expect(field).toHaveProp('secureTextEntry', true);
 
-    await i18n.changeLanguage('es');
+    await act(() => i18n.changeLanguage('es'));
     expect(
       await screen.findByRole('button', { name: 'Mostrar contraseña' }),
     ).toBeOnTheScreen();
