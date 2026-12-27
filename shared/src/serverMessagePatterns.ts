@@ -253,6 +253,16 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
     params: [],
   },
   {
+    key: 'notionDatabase',
+    pattern: /^(database) must be a Notion database ID or link$/s,
+    params: ['field'],
+  },
+  {
+    key: 'notionNotShared',
+    pattern: /^notion: database not found: .+$/s,
+    params: [],
+  },
+  {
     key: 'discordBotToken',
     pattern: /^discord: the bot token was refused, .+$/s,
     params: [],
