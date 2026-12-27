@@ -22,11 +22,14 @@ export function RegisterScreen({ navigation }: RootScreenProps<'Register'>) {
   const { t } = useTranslation();
   const { serverUrl } = useServerConfig();
   const passwordRef = useRef<TextInputInstance>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [passwordInvalid, setPasswordInvalid] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
   const [apiError, setApiError] = useState<RegisterErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,6 +42,13 @@ export function RegisterScreen({ navigation }: RootScreenProps<'Register'>) {
   const onPasswordChange = (value: string) => {
     setPassword(value);
     setPasswordInvalid(false);
+    setMismatch(false);
+    setApiError(null);
+  };
+
+  const onConfirmationChange = (value: string) => {
+    setConfirmation(value);
+    setMismatch(false);
     setApiError(null);
   };
 
@@ -51,10 +61,12 @@ export function RegisterScreen({ navigation }: RootScreenProps<'Register'>) {
     const trimmedEmail = email.trim();
     const emailOk = SIMPLE_EMAIL.test(trimmedEmail);
     const passwordOk = isPasswordLengthValid(password);
+    const matches = password === confirmation;
     setEmailInvalid(!emailOk);
     setPasswordInvalid(!passwordOk);
+    setMismatch(!matches);
     setApiError(null);
-    if (!emailOk || !passwordOk) {
+    if (!emailOk || !passwordOk || !matches) {
       return;
     }
 
@@ -106,6 +118,23 @@ export function RegisterScreen({ navigation }: RootScreenProps<'Register'>) {
           error={passwordInvalid ? t('auth.validation.passwordLength') : null}
           value={password}
           onChangeText={onPasswordChange}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+        />
+
+        <TextField
+          ref={confirmRef}
+          testID="register-confirm-password"
+          label={t('auth.confirmPassword')}
+          error={mismatch ? t('auth.validation.passwordMismatch') : null}
+          value={confirmation}
+          onChangeText={onConfirmationChange}
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}

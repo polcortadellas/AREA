@@ -15,9 +15,13 @@ async function openRegister(linkName: string) {
   await screen.findByTestId('register-email');
 }
 
-async function fill(email: string, password: string) {
+async function fill(email: string, password: string, confirmation = password) {
   await fireEvent.changeText(screen.getByTestId('register-email'), email);
   await fireEvent.changeText(screen.getByTestId('register-password'), password);
+  await fireEvent.changeText(
+    screen.getByTestId('register-confirm-password'),
+    confirmation,
+  );
 }
 
 beforeEach(async () => {
@@ -110,6 +114,22 @@ describe('registration', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('asks for the same password twice', async () => {
+    await openRegister('Create an account');
+    await fill('new@example.com', 'long-enough', 'long-enougj');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign up' }));
+    expect(
+      await screen.findByRole('alert', { name: 'Passwords do not match.' }),
+    ).toBeOnTheScreen();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await fill('new@example.com', 'long-enough');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign up' }));
+    expect(
+      await screen.findByRole('header', { name: 'Check your email' }),
+    ).toBeOnTheScreen();
+  });
+
   it('announces server errors translated and lets the user try again', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(400, { error: 'weak_password' }),
@@ -151,9 +171,9 @@ describe('registration', () => {
     await openRegister('Create an account');
     await fill('new@example.com', 'long-enough');
 
-    const password = screen.getByTestId('register-password');
-    await fireEvent(password, 'submitEditing');
-    await fireEvent(password, 'submitEditing');
+    const lastField = screen.getByTestId('register-confirm-password');
+    await fireEvent(lastField, 'submitEditing');
+    await fireEvent(lastField, 'submitEditing');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     answer(jsonResponse(202, { status: 'verification_email_sent' }));

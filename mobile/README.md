@@ -64,9 +64,9 @@ Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/netw
 
 ## Create an account
 
-**Create an account** on the login screen asks for an email and a password (8 to 128 characters) and calls `POST /auth/register`. The next screen says that a confirmation link was sent. The link opens the web client (`PUBLIC_WEB_URL` in `.env`), so with a phone that address must be one the phone can reach; after confirming, log in from the app. With Docker Compose the email arrives in Mailpit, at `http://localhost:8025`.
+**Create an account** on the login screen asks for an email and a password (8 to 128 characters, typed twice) and calls `POST /auth/register`. The next screen says that a confirmation link was sent. The link opens the web client (`PUBLIC_WEB_URL` in `.env`), so with a phone that address must be one the phone can reach; after confirming, log in from the app. With Docker Compose the email arrives in Mailpit, at `http://localhost:8025`.
 
-The server gives the same answer when the email already has an account, so that nobody can find out who is registered. The app cannot say "email taken" either: it reminds the user to log in if they already have an account.
+The server gives the same answer when the email already has an account, so that nobody can find out who is registered. The app cannot say "email taken" either: it reminds the user to log in if they already have an account, and the server e-mails the owner of that address to say so.
 
 ## Sign in with Google
 

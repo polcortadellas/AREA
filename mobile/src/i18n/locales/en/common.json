@@ -13,6 +13,7 @@
   "auth": {
     "email": "Email",
     "password": "Password",
+    "confirmPassword": "Confirm password",
     "passwordHint": "8 to 128 characters.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -40,7 +41,8 @@
     "validation": {
       "email": "Enter a valid email address.",
       "passwordRequired": "Enter your password.",
-      "passwordLength": "Use a password of 8 to 128 characters."
+      "passwordLength": "Use a password of 8 to 128 characters.",
+      "passwordMismatch": "Passwords do not match."
     },
     "errors": {
       "invalidCredentials": "Wrong email or password.",

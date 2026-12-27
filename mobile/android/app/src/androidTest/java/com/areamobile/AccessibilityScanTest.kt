@@ -83,6 +83,7 @@ class AccessibilityScanTest {
     scan("Register, invalid fields")
     type("register-email", "refused@example.com")
     type("register-password", "correct-horse")
+    type("register-confirm-password", "correct-horse")
     tap(id("register-password-toggle"))
     tap(id("register-submit"))
     find(id("register-error"))
