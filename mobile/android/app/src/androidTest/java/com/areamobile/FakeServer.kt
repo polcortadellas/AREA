@@ -52,6 +52,9 @@ class FakeServer : AutoCloseable {
   private fun route(method: String, path: String, body: String): Pair<Int, String> =
     when {
       path == "/ping" -> 200 to """{"status":"ok"}"""
+      path == "/auth/register" ->
+        if ("refused" in body) 500 to """{"error":"internal_error"}"""
+        else 202 to """{"status":"verification_sent"}"""
       path == "/auth/login" ->
         if ("wrong" in body) 401 to """{"error":"invalid_credentials"}"""
         else 200 to """{"access_token":"scan-token","token_type":"Bearer","expires_in":3600}"""
