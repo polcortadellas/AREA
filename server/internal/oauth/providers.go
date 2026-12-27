@@ -35,6 +35,16 @@ var providerSpecs = []providerSpec{
 		},
 		params: []oauth2.AuthCodeOption{oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent")},
 	},
+	// Notion has no scopes: the user picks the pages when linking. Its tokens never expire.
+	{
+		name: "notion", envKey: "NOTION",
+		endpoint: oauth2.Endpoint{ //nolint:gosec // URLs, not credentials
+			AuthURL:   "https://api.notion.com/v1/oauth/authorize",
+			TokenURL:  "https://api.notion.com/v1/oauth/token",
+			AuthStyle: oauth2.AuthStyleInHeader,
+		},
+		params: []oauth2.AuthCodeOption{oauth2.SetAuthURLParam("owner", "user")},
+	},
 }
 
 // A provider is enabled only when both <NAME>_CLIENT_ID and <NAME>_CLIENT_SECRET are set.

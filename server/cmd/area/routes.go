@@ -9,6 +9,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/api"
 	"github.com/polcortadellas/AREA/server/internal/auth"
 	"github.com/polcortadellas/AREA/server/internal/health"
+	"github.com/polcortadellas/AREA/server/internal/httpjson"
 	"github.com/polcortadellas/AREA/server/internal/node"
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
@@ -54,6 +55,9 @@ func newAPIHandler(d apiDeps) (http.Handler, []string) {
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("pong\n"))
+	})
+	mux.HandleFunc("GET /version", func(w http.ResponseWriter, _ *http.Request) {
+		httpjson.Write(w, http.StatusOK, map[string]string{"version": envOr("AREA_VERSION", "dev"), "commit": commit})
 	})
 	checker := health.Checker{
 		Pool: d.pool, Redis: d.redis,

@@ -166,7 +166,7 @@ export function VariableTokenInput({
               caretRef.current = fieldRef.current?.selectionStart ?? null;
               setOpen(value => !value);
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-[13px] font-medium whitespace-nowrap text-link hover:bg-accent"
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-[13px] font-medium whitespace-nowrap text-link hover:bg-link-soft"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t('builder.keyMap.insert')}

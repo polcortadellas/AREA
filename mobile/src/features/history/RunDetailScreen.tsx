@@ -40,10 +40,14 @@ import {
   type Colors,
 } from '../../theme/theme';
 import { useRunDetail } from './useWorkflowDetail';
+import { useLanguage, useServerMessage } from '../../i18n';
+import { SelectableText } from '../../components/SelectableText';
 
 export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
   const { workflowId, runId, workflowName } = route.params;
   const { t, i18n } = useTranslation();
+  const language = useLanguage();
+  const serverMessage = useServerMessage();
   const { colors } = useTheme();
   const { run, workflow, about, reloadAll, reloadRun } = useRunDetail(
     workflowId,
@@ -125,7 +129,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
     ],
     [
       t('history.duration'),
-      formatDuration(detail.started_at, detail.finished_at),
+      formatDuration(detail.started_at, detail.finished_at, i18n.language),
     ],
   ] as const;
 
@@ -163,13 +167,12 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
           <Text style={[styles.label, { color: colors.textMuted }]}>
             {t('history.runId')}
           </Text>
-          <Text
+          <SelectableText
             testID="run-detail-id"
-            selectable
             style={[styles.mono, { color: colors.text }]}
           >
             {detail.id}
-          </Text>
+          </SelectableText>
         </View>
 
         <View
@@ -203,7 +206,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
           <StatusMessage
             testID="run-detail-run-error"
             tone="error"
-            message={`${t('history.runError')}: ${detail.error}`}
+            message={`${t('history.runError')}: ${serverMessage(detail.error)}`}
           />
         ) : null}
 
@@ -242,7 +245,9 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
             />
             {orderedSteps.map((step, index) => {
               const nodeMeta = nodeIndex.get(step.node_id);
-              const title = nodeMeta ? nodeTitle(aboutData, nodeMeta) : null;
+              const title = nodeMeta
+                ? nodeTitle(aboutData, nodeMeta, language)
+                : null;
               const branch = branches.get(step.node_id);
               const skipped = step.status === 'SKIPPED';
               const failed = step.status === 'FAILED';
@@ -257,6 +262,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
               const stepDuration = formatDuration(
                 step.started_at,
                 step.finished_at,
+                i18n.language,
               );
               const nextRetry = formatDateTime(
                 step.next_retry_at,
@@ -404,7 +410,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                       <StatusMessage
                         testID={`run-step-error-${step.node_id}`}
                         tone="error"
-                        message={`${t('history.stepError')}: ${step.error}`}
+                        message={`${t('history.stepError')}: ${serverMessage(step.error)}`}
                       />
                     ) : null}
 
@@ -412,6 +418,7 @@ export function RunDetailScreen({ route }: RootScreenProps<'RunDetail'>) {
                       <JsonBlock
                         testID={`run-step-output-${step.node_id}`}
                         title={t('history.output')}
+                        context={t('history.stepNumber', { index: index + 1 })}
                         data={step.output}
                         emptyText={t('history.noOutput')}
                       />

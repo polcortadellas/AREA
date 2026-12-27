@@ -56,8 +56,11 @@ type AlertProps = Omit<ComponentProps<'div'>, 'title' | 'role'> & {
    * `plain`: just the coloured icon (inline notes next to data).
    */
   iconStyle?: 'tile' | 'plain';
-  /** Defaults to `alert` for danger, `status` for the rest. */
-  role?: 'alert' | 'status';
+  /**
+   * Defaults to `alert` for danger, `status` for the rest. `presentation`:
+   * the caller already wraps it in a live region.
+   */
+  role?: 'alert' | 'status' | 'presentation';
   size?: 'sm' | 'md';
   className?: string;
 };

@@ -11,10 +11,8 @@ import type { RootScreenProps } from '../../navigation/types';
 import { spacing } from '../../theme/theme';
 import { useServerConfig } from '../server';
 import { useAuth } from './AuthContext';
-import { loginErrorKey, type AuthErrorKey } from './authApi';
+import { loginErrorKey, SIMPLE_EMAIL, type AuthErrorKey } from './authApi';
 import { useGoogleSignIn } from './google/useGoogleSignIn';
-
-const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type EmailFieldError = 'auth.validation.email' | null;
 type PasswordFieldError = 'auth.validation.passwordRequired' | null;
@@ -45,6 +43,9 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
   };
 
   const onSubmit = async () => {
+    // The keyboard's "Done" still works while the button is busy.
+    if (submitting) return;
+
     const trimmedEmail = email.trim();
     const nextEmailError: EmailFieldError = SIMPLE_EMAIL.test(trimmedEmail)
       ? null
@@ -60,6 +61,7 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
       return;
     }
 
+    // The fields stay enabled: disabling the one in use would move TalkBack away.
     setSubmitting(true);
     try {
       await login(trimmedEmail, password);
@@ -94,7 +96,6 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           error={emailError ? t(emailError) : null}
           value={email}
           onChangeText={onEmailChange}
-          editable={!submitting}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -110,14 +111,15 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
           error={passwordError ? t(passwordError) : null}
           value={password}
           onChangeText={onPasswordChange}
-          editable={!submitting}
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="done"
-          onSubmitEditing={() => onSubmit()}
+          onSubmitEditing={() => {
+            onSubmit();
+          }}
         />
 
         {apiError ? (
@@ -153,6 +155,12 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
             busy={google.busy}
             disabled={submitting}
             onPress={() => google.signIn()}
+          />
+          <Button
+            testID="login-open-register"
+            variant="secondary"
+            label={t('auth.login.register')}
+            onPress={() => navigation.navigate('Register')}
           />
           <Button
             testID="login-open-settings"

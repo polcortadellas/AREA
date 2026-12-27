@@ -92,6 +92,34 @@ describe('JsonBlock', () => {
     expect(screen.getByText(/"channel": "bugs"/)).toBeOnTheScreen();
   });
 
+  it('makes the opened data a stop of its own after the header', async () => {
+    await render(
+      <JsonBlock
+        testID="payload"
+        title="Output"
+        data={{ id: 'msg-1' }}
+        emptyText="No output recorded."
+      />,
+    );
+    expect(screen.getByText('id: "msg-1"')).toHaveProp('accessible', true);
+    await fireEvent.press(screen.getByTestId('payload-toggle'));
+    expect(screen.getByTestId('payload-body')).toHaveProp('accessible', true);
+  });
+
+  it('says which step it belongs to', async () => {
+    await render(
+      <JsonBlock
+        title="Output"
+        context="Step 2"
+        data={{ id: 'msg-1' }}
+        emptyText="No output recorded."
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Output, 1 field, Step 2' }),
+    ).toBeOnTheScreen();
+  });
+
   it('shows the empty text without a toggle', async () => {
     await render(
       <JsonBlock title="Output" data={null} emptyText="No output recorded." />,

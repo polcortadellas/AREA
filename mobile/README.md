@@ -62,6 +62,12 @@ On first launch the app asks for the server address; it is saved on the device a
 
 Plain `http://` is allowed in release builds (`android/app/src/main/res/xml/network_security_config.xml`), because a self-hosted server on a LAN rarely has a certificate. Use `https://` for anything reachable from the internet.
 
+## Create an account
+
+**Create an account** on the login screen asks for an email and a password (8 to 128 characters, typed twice) and calls `POST /auth/register`. The next screen says that a confirmation link was sent. The link opens the web client (`PUBLIC_WEB_URL` in `.env`), so with a phone that address must be one the phone can reach; after confirming, log in from the app. With Docker Compose the email arrives in Mailpit, at `http://localhost:8025`.
+
+The server gives the same answer when the email already has an account, so that nobody can find out who is registered. The app cannot say "email taken" either: it reminds the user to log in if they already have an account, and the server e-mails the owner of that address to say so.
+
 ## Sign in with Google
 
 **Sign in with Google** opens Google in a Custom Tab. The app gets a nonce from the server, which accepts it only once, makes a PKCE verifier (S256) and a `state`, keeps them in memory for that one sign-in, and Google sends the user back to `com.areamobile:/oauth2redirect`. A redirect with another `state`, or one that arrives when no sign-in is waiting, is rejected and nothing is stored. Otherwise the app trades the code for an ID token, sends it to `POST /auth/google/mobile`, and stores the JWT it gets back in the Keystore, like a password login.
@@ -86,8 +92,15 @@ The app shows "Google sign-in failed. Try again." and stays signed out.
 
 - Shared components in `src/components/` set the accessibility role, label, state and hint, and have touch targets of at least 48dp. Colours (light and dark) meet WCAG AA; the contrast ratios are listed in `src/theme/theme.ts`.
 - Errors and connection results are announced by TalkBack (live regions).
+- Do not set `accessibilityLabel` on a text field: it hides the typed text from TalkBack. `TextField` links the visible label instead.
+- Give loose text inside a card `accessible`, or TalkBack reads it before the card's buttons. Use `SelectableText` for text to copy.
+- `./gradlew connectedReleaseAndroidTest` (from `android/`, with an emulator running) opens every screen in both themes and runs the checks of Accessibility Scanner. It uninstalls the app at the end.
+- The audit, its fixes and its limits: [docs/ACCESSIBILITY.md](../docs/ACCESSIBILITY.md).
 - The language follows the device (English or Spanish, English otherwise) until the user picks one in Settings; the choice is saved.
 - Translations live in `src/i18n/locales/{en,es}/common.json`. English is the source of truth: `t('...')` keys are type-checked against it, and type-checking fails if Spanish is missing a key.
+- Text written in a component is a lint error (`shared/eslint/no-literal-text.cjs`), and `src/spanish.test.tsx` fails if any English is left on a screen after a switch.
+- Texts the server writes in English are translated in the app: `useAboutQuery()` for `/about.json` and `useServerMessage()` for run errors (see the Translations section of `web/README.md`).
+- The language switcher also sets Android's language for the app (`AppLocaleModule.kt`), so TalkBack and system dialogs can follow it. This needs Android 13 or later; older versions keep the device language.
 
 ## Folder structure
 
@@ -98,7 +111,7 @@ src/
   api/                HTTP client with Bearer auth and 401 session cleanup
   navigation/         stack navigator, bottom tabs and route param types
   features/<name>/    one folder per feature
-    auth/             login screen, auth context, login API; google/ holds the PKCE flow
+    auth/             login and registration screens, auth context, auth API; google/ holds the PKCE flow
     server/           server address: parsing, persistence, connection check, settings screen
     home/             Workflows tab: connection row and workflow list
     workflows/        workflow list with search and filters
@@ -108,6 +121,6 @@ src/
   components/         accessible building blocks: Button, TextField, StatusBadge, ServiceBadge, ToggleSwitch, Screen, ...
   i18n/               i18next setup and locales/{en,es}/common.json
   theme/              colour, spacing and size tokens
+  specs/              TypeScript specs of our native modules (React Native Codegen); Kotlin side in android/...
   storage/            AsyncStorage helpers and Android Keystore token storage
-  specs/              TurboModule specs (Custom Tabs, Kotlin side in android/.../customtabs/)
 ```

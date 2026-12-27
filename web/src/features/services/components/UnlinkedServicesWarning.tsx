@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { cn } from '@/shared/lib/utils';
 import { Alert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 /**
  * Names the OAuth2 services a workflow needs but the user has not linked.
@@ -21,13 +22,14 @@ export function UnlinkedServicesWarning({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
 
   if (services.length === 0) {
     return null;
   }
 
   const names = formatServiceList(
-    services.map(serviceDisplayName),
+    services.map(service => serviceDisplayName(service, language)),
     t('services.unlinkedWarning.conjunction'),
   );
   const count = services.length;

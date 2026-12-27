@@ -123,7 +123,7 @@ describe('LoginPage', () => {
     const button = await screen.findByRole('button', {
       name: 'Sign in with Google',
     });
-    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('aria-disabled');
     await expectNoA11yViolations(container);
 
     await user.click(button);
@@ -142,15 +142,17 @@ describe('LoginPage', () => {
 
     await user.click(googleButton);
 
-    expect(googleButton).toBeDisabled();
-    expect(localButton).toBeDisabled();
+    expect(googleButton).toHaveAttribute('aria-disabled', 'true');
+    expect(localButton).toHaveAttribute('aria-disabled', 'true');
 
     fireEvent(window, new Event('pageshow'));
 
     expect(
       await screen.findByRole('button', { name: 'Sign in with Google' }),
-    ).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
+    ).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: 'Log in' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
   });
 
   it.each([

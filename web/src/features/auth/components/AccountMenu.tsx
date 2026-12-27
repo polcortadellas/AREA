@@ -71,10 +71,10 @@ export function AccountMenu() {
       >
         <span
           aria-hidden="true"
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm font-extrabold text-primary-foreground uppercase"
-        >
-          {user.email.charAt(0)}
-        </span>
+          // Drawn with CSS: a decorative letter, not text missing from the name.
+          data-initial={user.email.charAt(0)}
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm font-extrabold text-primary-foreground uppercase before:content-[attr(data-initial)]"
+        />
         <span className="hidden truncate sm:inline">{user.email}</span>
         <ChevronDown
           aria-hidden="true"

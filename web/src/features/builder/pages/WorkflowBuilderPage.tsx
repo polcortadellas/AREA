@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, CircleX, Plus, Split, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+} from 'react-router';
 
 import { ConditionStepCard } from '@/features/builder/components/ConditionStepCard';
 import { ReactionStepCard } from '@/features/builder/components/ReactionStepCard';
@@ -46,7 +52,7 @@ import {
 } from '@/features/services';
 import type { About, LinkedService, Workflow } from '@area/shared';
 import { useListServices } from '@/shared/api/generated/services/services';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import {
   getGetWorkflowQueryKey,
   getListWorkflowsQueryKey,
@@ -54,19 +60,22 @@ import {
   useGetWorkflow,
   useReplaceWorkflow,
 } from '@/shared/api/generated/workflows/workflows';
+import { usePageTitle } from '@/shared/a11y/usePageTitle';
 import { stepFillClass } from '@/shared/lib/serviceColor';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { ToggleSwitch } from '@/shared/ui/toggle-switch';
+import { useServerMessage } from '@/shared/i18n/useServerMessage';
 
 type BuilderLocationState = { saved?: boolean } | null;
 
 export function WorkflowBuilderPage() {
   const { t } = useTranslation();
   const { workflowId } = useParams<{ workflowId?: string }>();
+  usePageTitle(workflowId ? t('builder.editTitle') : t('builder.title'));
   const location = useLocation();
   const initialSaved = Boolean((location.state as BuilderLocationState)?.saved);
-  const aboutQuery = useGetAbout();
+  const aboutQuery = useAbout();
   const linkedServicesQuery = useListServices();
   const workflowQuery = useGetWorkflow(workflowId ?? '', {
     query: { enabled: Boolean(workflowId) },
@@ -145,6 +154,7 @@ function WorkflowBuilderForm({
   initialSaved?: boolean;
 }) {
   const { t } = useTranslation();
+  const serverMessage = useServerMessage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<WorkflowDraft>(() =>
@@ -186,6 +196,26 @@ function WorkflowBuilderForm({
     });
   };
 
+  // The step to focus once the change to the draft is on the page. In an effect
+  // and not on a timer, which could take the focus from the user's next action.
+  const nextFocus = useRef<string | undefined>(undefined);
+  /** The step above `id` on the page: it takes the focus when `id` goes away. */
+  const stepBefore = (id: string) => {
+    const ids = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-node-id]'),
+      element => element.dataset.nodeId,
+    );
+    return ids[Math.max(ids.indexOf(id) - 1, 0)];
+  };
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // The first save opens the edit page, without the button that was pressed.
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const justCreated = useNavigationType() === 'REPLACE' && initialSaved;
+  useEffect(() => {
+    if (justCreated) saveRef.current?.focus();
+  }, [justCreated]);
+
   const createMutation = useCreateWorkflow();
   const replaceMutation = useReplaceWorkflow();
   const isSubmitting = createMutation.isPending || replaceMutation.isPending;
@@ -196,7 +226,7 @@ function WorkflowBuilderForm({
     setDraft(updater);
   };
 
-  // Open the steps a change added.
+  // Open the steps a change added, and go to the highest one.
   const knownIds = useRef(activeNodeIds(draft));
   useEffect(() => {
     const ids = activeNodeIds(draft);
@@ -204,6 +234,18 @@ function WorkflowBuilderForm({
     knownIds.current = ids;
     if (added.length > 0) {
       setExpanded(prev => new Set([...prev, ...added]));
+      const steps = document.querySelectorAll<HTMLElement>('[data-node-id]');
+      nextFocus.current = Array.from(
+        steps,
+        step => step.dataset.nodeId ?? '',
+      ).find(id => added.includes(id));
+    }
+    if (nextFocus.current) {
+      document
+        .querySelector(`[data-node-id="${nextFocus.current}"]`)
+        ?.querySelector<HTMLElement>('button[aria-expanded]')
+        ?.focus();
+      nextFocus.current = undefined;
     }
   }, [draft]);
 
@@ -307,7 +349,8 @@ function WorkflowBuilderForm({
     });
   };
 
-  const handleRemoveCondition = (path: ChainPath) => {
+  const handleRemoveCondition = (path: ChainPath, id: string) => {
+    nextFocus.current = stepBefore(id);
     updateDraft(prev => ({
       ...prev,
       chain: updateChainAt(prev.chain, path, chain =>
@@ -348,7 +391,8 @@ function WorkflowBuilderForm({
     });
   };
 
-  const handleRemoveReaction = (path: ChainPath, index: number) => {
+  const handleRemoveReaction = (path: ChainPath, index: number, id: string) => {
+    nextFocus.current = stepBefore(id);
     updateReactions(path, list => list.filter((_, i) => i !== index));
   };
 
@@ -424,6 +468,7 @@ function WorkflowBuilderForm({
 
     if (!draft.name.trim()) {
       setNameError(true);
+      nameRef.current?.focus();
       return;
     }
     setNameError(false);
@@ -560,13 +605,14 @@ function WorkflowBuilderForm({
                     canMoveDown={index < reactions.length - 1}
                     canRemove={canTakeOut}
                     moveTargets={moveTargets}
-                    onMoveTo={value =>
+                    onMoveTo={value => {
+                      nextFocus.current = reaction.id;
                       handleMoveReactionTo(
                         path,
                         index,
                         value === 'top' ? [] : (value.split('-') as Branch[]),
-                      )
-                    }
+                      );
+                    }}
                     onServiceChange={serviceName =>
                       handleReactionServiceChange(path, index, serviceName)
                     }
@@ -578,7 +624,9 @@ function WorkflowBuilderForm({
                     }
                     onMoveUp={() => handleMoveReaction(path, index, -1)}
                     onMoveDown={() => handleMoveReaction(path, index, 1)}
-                    onRemove={() => handleRemoveReaction(path, index)}
+                    onRemove={() =>
+                      handleRemoveReaction(path, index, reaction.id)
+                    }
                   />
                 </SpineRow>
               </li>
@@ -592,6 +640,7 @@ function WorkflowBuilderForm({
               type="button"
               variant="secondary"
               size="sm"
+              className="shrink text-left whitespace-normal"
               onClick={() => handleAddReaction(path)}
             >
               <Plus aria-hidden="true" />
@@ -606,6 +655,7 @@ function WorkflowBuilderForm({
                 type="button"
                 variant="secondary"
                 size="sm"
+                className="shrink text-left whitespace-normal"
                 onClick={() => handleAddCondition(path)}
               >
                 <Split aria-hidden="true" />
@@ -635,7 +685,7 @@ function WorkflowBuilderForm({
                 expanded={isExpanded(condition.id)}
                 onToggle={() => toggleStep(condition.id)}
                 onChange={next => handleConditionChange(path, next)}
-                onRemove={() => handleRemoveCondition(path)}
+                onRemove={() => handleRemoveCondition(path, condition.id)}
               />
 
               {/* Side by side from 1024px, stacked below. */}
@@ -719,7 +769,7 @@ function WorkflowBuilderForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {/* Black, full-bleed sticky bar: the same in both themes. */}
-      <div className="sticky top-[61px] z-20 -mx-[calc(50vw-50%)] -mt-8 border-b-2 border-ink-strong bg-m-ink px-[calc(50vw-50%)] py-3 text-m-paper">
+      <div className="z-20 roomy:sticky roomy:top-[61px] -mx-[calc(50vw-50%)] -mt-8 border-b-2 border-ink-strong bg-m-ink px-[calc(50vw-50%)] py-3 text-m-paper">
         <h1 className="sr-only">{pageTitle}</h1>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex min-w-0 flex-[1_1_360px] items-center gap-2">
@@ -735,6 +785,7 @@ function WorkflowBuilderForm({
               {t('builder.nameLabel')}
             </label>
             <input
+              ref={nameRef}
               id="workflow-name"
               type="text"
               required
@@ -769,7 +820,10 @@ function WorkflowBuilderForm({
             </span>
             <p role="status" className="inline-flex items-center">
               {saved ? (
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap text-m-lime">
+                <span
+                  id="workflow-saved"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap text-m-lime"
+                >
                   <Check aria-hidden="true" className="size-4" />
                   {t('builder.actions.saved')}
                 </span>
@@ -784,7 +838,9 @@ function WorkflowBuilderForm({
               ) : null}
             </p>
             <Button
+              ref={saveRef}
               type="submit"
+              aria-describedby={saved ? 'workflow-saved' : undefined}
               disabled={isSubmitting}
               aria-busy={isSubmitting || undefined}
               className="border-m-lime px-[18px] font-bold shadow-m-pink"
@@ -836,7 +892,7 @@ function WorkflowBuilderForm({
                       <span className="font-semibold text-foreground">
                         {stepLabels[nodeId] ?? nodeId}
                       </span>
-                      : {message}
+                      : {serverMessage(message)}
                     </span>
                     <Button
                       type="button"
@@ -848,9 +904,10 @@ function WorkflowBuilderForm({
                     </Button>
                   </li>
                 ))}
-                {serverErrors.global.map((message, index) => (
+                {serverErrors.global.map(({ node, message }, index) => (
                   <li key={`global-${index}`} className="text-foreground">
-                    {message}
+                    {node && `${node}: `}
+                    {serverMessage(message)}
                   </li>
                 ))}
               </ul>
