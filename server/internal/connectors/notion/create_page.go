@@ -26,7 +26,7 @@ func (CreatePage) InputSchema() node.Schema {
 	return node.Schema{
 		{Key: "database", Type: node.TypeString, Required: true, Description: "Database link (Share > Copy link) or ID. Share it with the AREA integration first."},
 		{Key: "title", Type: node.TypeString, Required: true, Description: "Page title, e.g. {{ trigger.title }}."},
-		{Key: "text", Type: node.TypeString, Description: "Text of the page. Each line becomes a paragraph."},
+		{Key: "text", Type: node.TypeString, Description: "Text of the page. Each line becomes a paragraph. Cut at 100 paragraphs."},
 	}
 }
 
