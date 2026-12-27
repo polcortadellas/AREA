@@ -161,7 +161,7 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
   },
   {
     key: 'minutesRange',
-    pattern: /^(minutes) must be a whole number from 1 to (\d+)$/s,
+    pattern: /^(minutes|hours) must be a whole number from 1 to (\d+)$/s,
     params: ['field', 'max'],
   },
   {
@@ -260,6 +260,33 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
   {
     key: 'notionNotShared',
     pattern: /^notion: database not found: .+$/s,
+    params: [],
+  },
+  {
+    key: 'weatherPlace',
+    pattern:
+      /^give (?:a city, or lat and lon|either city or lat and lon, not both)$/s,
+    params: [],
+  },
+  {
+    key: 'weatherCoordinates',
+    pattern: /^lat must be from -90 to 90 and lon from -180 to 180$/s,
+    params: [],
+  },
+  {
+    key: 'weatherThreshold',
+    pattern: /^(threshold) must be a number of °C from -100 to 100$/s,
+    params: ['field'],
+  },
+  {
+    key: 'weatherNotFound',
+    pattern: /^openweather: location not found.*$/s,
+    params: [],
+  },
+  {
+    key: 'weatherKey',
+    pattern:
+      /^openweather: the server(?: has no OPENWEATHER_API_KEY|'s API key was refused).*$/s,
     params: [],
   },
   {
