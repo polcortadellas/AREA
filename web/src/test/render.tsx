@@ -22,7 +22,9 @@ export function renderRoute(path = '/') {
 
 export function renderWithProviders(ui: ReactElement) {
   const queryClient = createQueryClient();
-  queryClient.setDefaultOptions({ queries: { retry: false } });
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+  });
 
   return {
     user: userEvent.setup(),

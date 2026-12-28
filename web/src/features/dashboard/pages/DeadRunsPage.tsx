@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -42,15 +42,22 @@ export function DeadRunsPage() {
   const deadRunsQuery = useDeadRuns(replayActive);
   const runs = deadRunsQuery.data ?? [];
 
-  const selectedRunId = runId ?? runs[0]?.id;
+  // Keeps the shown run while it is in the list, so a poll that brings a newer
+  // one does not change what Replay acts on.
+  const [shownRunId, setShownRunId] = useState<string>();
+  const listedRunId =
+    runs.find(({ id }) => id === shownRunId)?.id ?? runs[0]?.id;
+  if (listedRunId !== shownRunId) setShownRunId(listedRunId);
+
+  const selectedRunId = runId ?? listedRunId;
   const runDetailQuery = useRunDetail(selectedRunId);
   const run = runDetailQuery.data;
   const workflowQuery = useGetWorkflow(run?.workflow_id ?? '', {
     query: { enabled: Boolean(run?.workflow_id) },
   });
 
-  // The list stops polling when the replay ends: read it once more, so a run
-  // that died again shows up.
+  // Reads the list as soon as the replay ends, so a run that died again shows
+  // up without waiting for the next poll.
   useEffect(() => {
     if (replayedStatus && !isActiveRunStatus(replayedStatus)) {
       void queryClient.invalidateQueries({

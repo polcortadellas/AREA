@@ -20,11 +20,14 @@ import {
   useListWorkflows,
 } from '@/shared/api/generated/workflows/workflows';
 
-/** Polls only while a replayed run is active: a dead run never changes on its own. */
+/** Polls faster while a replayed run is active. Always fetches on mount: the dashboard caches this list too. */
 export function useDeadRuns(replayActive: boolean) {
   return useListDeadRuns({
     query: {
-      refetchInterval: replayActive ? ACTIVE_RUN_POLL_INTERVAL_MS : false,
+      refetchInterval: replayActive
+        ? ACTIVE_RUN_POLL_INTERVAL_MS
+        : WORKFLOWS_POLL_INTERVAL_MS,
+      refetchOnMount: 'always',
     },
   });
 }
