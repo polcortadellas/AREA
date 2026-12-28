@@ -39,11 +39,28 @@ Each note gives the attack scenario, the commands to reproduce it, the results a
 | [Rubric traceability matrix](docs/TRACEABILITY.md) | For each acceptance criterion: where to observe it and the evidence |
 | [Architecture decision records](docs/adr/README.md) | Nine decisions with their alternatives, consequences and the product under the rejected option |
 | [Defense notes](docs/defense/) | Each member's decision, from the need to the observed result |
-| Security evidence: [SEC-CRYPTO](docs/security/SEC-CRYPTO.md), [SEC-DEPS](docs/security/SEC-DEPS.md) | Encryption at rest and the dependency gates, with their verification |
+| Security evidence: [SEC-CRYPTO](docs/security/SEC-CRYPTO.md), [SEC-DEPS](docs/security/SEC-DEPS.md), [SYS-SECRETS](docs/security/SYS-SECRETS.md) | Encryption at rest, the dependency gates and secret handling, with their verification |
+| [Accessibility audit](docs/ACCESSIBILITY.md) | How both clients were checked against WCAG AA, what was fixed and the limits |
+| [Releases and deployment](docs/RELEASE.md) | How to release, redeploy, provoke a rollback and set up staging |
 | [Features and acceptance criteria](docs/FEATURES.md) | The MoSCoW scope, the catalogue features and the Definition of Done |
 | [How to contribute](HOWTOCONTRIBUTE.md) | Adding a service, an Action or a REAction |
 | [Dogfooding](docs/DOGFOODING.md) | The workflows the team uses itself |
 | Demos: [MVP](#mvp-demo-a-bug-report-reaches-discord-and-e-mail), [multi-step](#multi-step-demo-follow-up-of-a-failed-ci-run) | Step by step, with the expected result |
+
+## Services
+
+8 services with 13 Actions and 9 REActions. `/about.json` lists the same ones, generated from the code.
+
+| Service | Account | Actions | REActions |
+|---|---|---|---|
+| GitHub | OAuth2 | `new_issue`, `issue_assigned`, `new_pr`, `review_requested`, `pr_merged`, `ci_failed` | `create_issue`, `create_comment` |
+| Google | OAuth2 | `new_gmail` | `send_gmail`, `create_drive_file` |
+| Spotify | OAuth2 | `new_saved_track` | `add_to_playlist` |
+| Notion | OAuth2 | `new_page` | `create_page` |
+| Discord | Team bot and webhooks | `new_message` | `send_message`, `create_forum_thread` |
+| OpenWeather | API key of the server | `temperature_above`, `rain_forecast` | |
+| Timer | None | `every_interval` | |
+| E-mail | None | | `send` |
 
 ## Repository layout
 

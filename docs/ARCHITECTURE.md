@@ -97,7 +97,7 @@ Once claimed, the run finishes even if the worker is stopping (`context.WithoutC
 `registry.CredentialsFor` ([`registry.go`](../server/internal/node/registry.go)) is the single place a node gets a token:
 
 - A node of a service without `OAuth2` (Discord, timer, email, dummy) gets empty credentials. Discord authenticates with the webhook URL in its config.
-- A node of an OAuth2 service (GitHub, Google, Spotify) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
+- A node of an OAuth2 service (GitHub, Google, Spotify, Notion) gets the workflow owner's access token from `oauth.Service`. It refreshes the token first when it expires within a minute. That read takes the row with `FOR UPDATE`, and the api refresher takes rows with `FOR UPDATE SKIP LOCKED`, so the two never spend the same refresh token: a caller waits for a refresh in progress and then reads the new token, and the refresher skips a row a caller holds.
 - The api also runs a refresher that renews, every minute, tokens expiring in the next 10 minutes.
 - If the service is not linked, or the refresh token is no longer accepted (`ErrRelinkRequired`), the scheduler skips that workflow and logs it once, not on every poll. In the engine the reaction step fails with that error.
 - Tokens are stored encrypted with AES-256-GCM ([SEC-CRYPTO](security/SEC-CRYPTO.md)). A stored token that fails to decrypt (`ErrTokenUnreadable`: altered, copied from another row, or sealed with an unknown key) is never sent: the step fails at once, without retries, and the scheduler skips the workflow as above.
@@ -176,7 +176,7 @@ Outbound calls are guarded:
 - Any `401` clears the cached user and sends the user to login.
 - The dashboard polls a run every 3 s while it is `PENDING` or `RUNNING`, and stops once it ends.
 
-**Android** (React Native 0.88, built in Docker into `AREA.apk`): the user sets the server URL, checked with `GET /ping` (5 s timeout), then signs in with a password or with Google (see Sessions above) and uses the Bearer token. It lists the workflows with a switch to enable or pause each one, shows each workflow's runs and their steps, and lists the services from `/about.json` with the ones already linked. The builder is web only, as planned in [FEATURES.md](FEATURES.md).
+**Android** (React Native 0.88, built in Docker into `AREA.apk`): the user sets the server URL, checked with `GET /ping` (5 s timeout), then creates an account or signs in, with a password or with Google (see Sessions above) and uses the Bearer token. It lists the workflows with a switch to enable or pause each one, shows each workflow's runs and their steps, and lists the services from `/about.json` with the ones already linked. The builder is web only, as planned in [FEATURES.md](FEATURES.md).
 
 ## 6. Persistence
 

@@ -42,10 +42,10 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 
 | # | Criterion | Where observed | Evidence |
 |---|---|---|---|
-| 1 | A dump before encryption shows what was exposed | [SEC-CRYPTO.md](security/SEC-CRYPTO.md), "Observation (before)" | Dump excerpts in that section |
+| 1 | A dump before encryption shows what was exposed | [SEC-CRYPTO.md](security/SEC-CRYPTO.md), "Observed evidence" | Dump excerpts in that section |
 | 2 | Tokens are encrypted with AES-GCM; the evaluator reads ciphertext | `docker compose exec postgres psql -U area -d area -c "select access_token_enc from user_services"` | `TestRoundTrip`, `TestEachSealUsesAFreshNonce` ([seal_test.go](../server/internal/seal/seal_test.go)); [ADR 0007](adr/0007-token-encryption.md) |
-| 3 | The key lives outside source, repository and database | `TOKEN_ENCRYPTION_KEY` in `.env` only | `TestFromEnv` ([seal_test.go](../server/internal/seal/seal_test.go)); SEC-CRYPTO.md, "Mitigation" |
-| 4 | No token appears in the logs of a full run | `make check-logs` ([scripts/check-logs.sh](../scripts/check-logs.sh)) | SEC-CRYPTO.md, "Verification result" |
+| 3 | The key lives outside source, repository and database | `TOKEN_ENCRYPTION_KEY` in `.env` only | `TestFromEnv` ([seal_test.go](../server/internal/seal/seal_test.go)); SEC-CRYPTO.md, "Protection" |
+| 4 | No token appears in the logs of a full run | `make check-logs` ([scripts/check-logs.sh](../scripts/check-logs.sh)) | SEC-CRYPTO.md, "Verification"; [SYS-SECRETS.md](security/SYS-SECRETS.md), "Verification", step 4 |
 | 5 | Key rotation is documented, old data included | `make rotate-token-key` | `TestResealRotatesKeyAndMigratesPlaintext` ([reseal_test.go](../server/internal/oauth/reseal_test.go)), `TestRotation` |
 | 6 | One altered byte is detected and refused | Change a byte with `psql`, then run a workflow of that service | `TestAnyChangedByteIsRejected`, `TestAlteredTokenIsNeverUsed`, `TestTokenCopiedToAnotherUserIsRejected` |
 
@@ -67,17 +67,17 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | 2 | Context, real alternatives, decision, accepted consequences | Every record | Sections "Context", "Alternatives considered", "Decision", "Consequences" |
 | 3 | Rejected options are rejected for this project | "Alternatives considered" tables | e.g. ADR 0007 keeps a secrets manager as the right answer for a real deployment |
 | 4 | Dated, with a status; superseded ones point to their replacement | [adr/README.md](adr/README.md) index | ADR 0003 points to ADR 0009 for its webhook part |
-| 5 | Any member can describe the product under a rejected option | "Under the main alternative" in every record | Defense notes, section 6: [Pol](defense/pol-outbox-redis-streams.md#6-what-if-you-had-chosen-the-rejected-option), [Edu](defense/edu-typed-connector-nodes.md#6-what-if-you-had-chosen-the-rejected-option) |
+| 5 | Any member can describe the product under a rejected option | "Under the main alternative" in every record | Defense notes, section 6: [Pol](defense/pol-outbox-redis-streams.md#6-what-if-you-had-chosen-the-rejected-option), [Edu](defense/edu-typed-connector-nodes.md#6-what-if-you-had-chosen-the-rejected-option), [Achille](defense/achille-token-encryption.md#6-what-if-you-had-chosen-the-rejected-option), [Keigan](defense/keigan-react-react-native.md#6-what-if-you-had-chosen-the-rejected-option) |
 
 ### SEC-DEPS: dependency vulnerability scanning (Edu, with Achille)
 
 | # | Criterion | Where observed | Evidence |
 |---|---|---|---|
 | 1 | Scanning runs on every contribution, server and both clients | [security.yml](../.github/workflows/security.yml): `govulncheck`, `npm audit` (web, mobile), Trivy | GitHub Actions history of any PR |
-| 2 | A stated threshold blocks contributions | `npm audit --audit-level=high`, Trivy `--severity HIGH,CRITICAL --exit-code 1` | [SEC-DEPS.md](security/SEC-DEPS.md), "Threshold" and "Showing the gate fails"; the failing run fixed by PR #194 |
-| 3 | The current report is reachable; the worst open finding is explained | Actions tab, workflow **Security** | SEC-DEPS.md, "Current state" |
-| 4 | Accepted findings record rationale and compensating measures | SEC-DEPS.md, "Accepting a finding" | |
-| 5 | The team explains how a new vulnerability reaches it | Weekly scheduled run (Mondays 06:00 UTC) in `security.yml` | SEC-DEPS.md, "How a new vulnerability reaches us" |
+| 2 | A stated threshold blocks contributions | `npm audit --audit-level=high`, Trivy `--severity HIGH,CRITICAL --exit-code 1` | [SEC-DEPS.md](security/SEC-DEPS.md), "Protection" (threshold) and "Observed evidence" (a failure we provoked, and a real one fixed by PR #194) |
+| 3 | The current report is reachable; the worst open finding is explained | Actions tab, workflow **Security** | SEC-DEPS.md, "Verification" |
+| 4 | Accepted findings record rationale and compensating measures | SEC-DEPS.md, "Protection" (unblocking a pull request) | None is accepted now; the table there says so |
+| 5 | The team explains how a new vulnerability reaches it | Weekly scheduled run (Mondays 06:00 UTC) in `security.yml`; Dependabot alerts in the Security tab | SEC-DEPS.md, "Protection" (how a new vulnerability reaches us) |
 
 ### SYS-HEALTH: dependency health checks (Pol)
 
@@ -93,11 +93,22 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 
 | # | Criterion | Where observed | Evidence |
 |---|---|---|---|
-| 1 | Secret scanning of content and history is clean | `make secrets`; job `secrets` in `ci.yml` (Gitleaks over the full history) | [.gitleaks.toml](../.gitleaks.toml) allowlists, each with a reason |
-| 2 | A complete `.env.example` with descriptions and placeholders | [.env.example](../.env.example) | Every variable `compose.yaml` reads is listed there (checked on 2026-12-26) |
-| 3 | A fresh clone configured from it starts the product | `make env && docker compose up --build` | README, "Installation Process" |
-| 4 | Secrets reach containers through the environment only | `compose.yaml` `x-server-env`; `docker image inspect area-server` | SEC-CRYPTO.md, "Key provisioning" |
-| 5 | No secret in any service log | `make check-logs` | [scripts/check-logs.sh](../scripts/check-logs.sh); connector tests check that tokens and keys stay out of errors |
+| 1 | Secret scanning of content and history is clean | `make secrets`; job `secrets` in `ci.yml` (Gitleaks over the full history) | [SYS-SECRETS.md](security/SYS-SECRETS.md), "Verification", step 1; [.gitleaks.toml](../.gitleaks.toml) allowlists, each with a reason |
+| 2 | A complete `.env.example` with descriptions and placeholders | [.env.example](../.env.example) | Every variable `compose.yaml` reads is listed there (checked on 2026-12-27) |
+| 3 | A fresh clone configured from it starts the product | `make env && docker compose up --build` | README, "Installation Process"; SYS-SECRETS.md, "Verification", step 2 |
+| 4 | Secrets reach containers through the environment only | `compose.yaml` `x-server-env`; `docker image inspect area-server` | SYS-SECRETS.md, "Verification", step 3; SEC-CRYPTO.md, "Protection" (key provisioning) |
+| 5 | No secret in any service log | `make check-logs` | SYS-SECRETS.md, "Verification", step 4; [scripts/check-logs.sh](../scripts/check-logs.sh); connector tests check that tokens and keys stay out of errors |
+
+### SYS-RELEASE: tagged releases, deployment and rollback (Pol)
+
+| # | Criterion | Where observed | Evidence |
+|---|---|---|---|
+| 1 | Every integration into `main` builds the server and web images once, tagged with their commit, and the evaluator pulls one | `docker pull ghcr.io/polcortadellas/area-server:<commit>` | [release.yml](../.github/workflows/release.yml), job `images`. **Pending:** seen so far on tags only, the first push to `main` comes with the final merge (#187) |
+| 2 | A version tag produces a release with its images, the APK and a changelog | [GitHub Releases](https://github.com/polcortadellas/AREA/releases) | `v0.9.0-rc3`, from [this run](https://github.com/polcortadellas/AREA/actions/runs/51835652680) |
+| 3 | Staging runs published images, never builds, and reports its version and commit | `GET /version` on staging, compared with the release page | [compose.release.yaml](../compose.release.yaml), [deploy.sh](../deploy/deploy.sh); `/version` answered `v0.9.0-rc3` and its commit |
+| 4 | A deployment whose check fails is stopped and the previous release comes back by itself | Actions history, or live as in [RELEASE.md](RELEASE.md#provoke-a-rollback) | `v0.9.0-rc2`, broken on purpose: [failed deployment](https://github.com/polcortadellas/AREA/actions/runs/51644664316/job/159642799031), `v0.9.0-rc1` was back; `make test-deploy` in CI |
+| 5 | One documented action redeploys any earlier release | Actions > **Deploy to staging** > Run workflow ([RELEASE.md](RELEASE.md#redeploy-an-earlier-release)) | `make test-deploy` redeploys an earlier release ([test-deploy.sh](../scripts/test-deploy.sh)). **Pending:** the same from GitHub on the staging host (#168) |
+| 6 | A live badge in the README shows the state of `main` and leads to its latest run | Top of the [README](../README.md) | [ci.yml](../.github/workflows/ci.yml) |
 
 ## Common base (FEATURES.md, section 2)
 
@@ -114,8 +125,8 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | Execution history UI | Web: a workflow's **History**; Android: workflow detail, then a run | `TestRunHistoryUsesNodeKeys` ([workflows_test.go](../server/internal/api/workflows_test.go)); [web dashboard](../web/src/features/dashboard), [mobile history](../mobile/src/features/history) |
 | Android client | http://localhost:8081/AREA.apk | [android.yml](../.github/workflows/android.yml) builds the APK; [mobile/src/features](../mobile/src/features) |
 | OpenAPI 3.0 specification | http://localhost:8080/docs | `TestAPIMatchesOpenAPI` ([contract_test.go](../server/cmd/area/contract_test.go)), `TestOpenAPISpec` ([docs_test.go](../server/internal/api/docs_test.go)) |
-| WCAG AA and EN/ES i18n | Language switcher in the web and Android clients | Audit report and translation coverage: PRs #199 and #198 |
-| Docker Compose, CI and deployment | `docker compose up --build`; Actions tab | [ci.yml](../.github/workflows/ci.yml); releases and staging deployment: PR #197 |
+| WCAG AA and EN/ES i18n | Language switcher in the web and Android clients | [ACCESSIBILITY.md](ACCESSIBILITY.md); translation tests for [web](../web/src/test/spanish.test.tsx) and [Android](../mobile/src/spanish.test.tsx) |
+| Docker Compose, CI and deployment | `docker compose up --build`; Actions tab | [ci.yml](../.github/workflows/ci.yml); releases and staging deployment: [RELEASE.md](RELEASE.md) |
 
 ## Demos
 
