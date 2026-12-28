@@ -1,5 +1,7 @@
 # AREA
 
+[![CI](https://github.com/polcortadellas/AREA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/polcortadellas/AREA/actions/workflows/ci.yml?query=branch%3Amain)
+
 AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, React Native Android client).
 
 ## Milestone 1 deliverables
@@ -19,6 +21,14 @@ AREA: an IFTTT/Zapier-style automation platform (Go server, React web client, Re
 - [Updated plan, change analysis and catalogue lock](planning/M-25-plan-update-and-change-analysis.md)
 - [Architecture as built (v2)](docs/ARCHITECTURE.md), with the Milestone 1 version kept in [ARCHITECTURE-v1.md](docs/ARCHITECTURE-v1.md)
 - [MVP demo workflow](#mvp-demo-a-bug-report-reaches-discord-and-e-mail)
+
+## Security evidence
+
+Each note gives the attack scenario, the commands to reproduce it, the results and the limits.
+
+- [SEC-CRYPTO](docs/security/SEC-CRYPTO.md): linked-service tokens encrypted in the database
+- [SEC-DEPS](docs/security/SEC-DEPS.md): known vulnerabilities in dependencies and images
+- [SYS-SECRETS](docs/security/SYS-SECRETS.md): no secret in the repository, the images or the logs
 
 ## Final documentation
 
@@ -101,6 +111,10 @@ make logs      # follow the logs of every container
 make down      # stop the stack (data volumes are kept)
 docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
 ```
+
+## Releases
+
+Every version, with its images, changelog and Android APK, is in the [GitHub Releases of polcortadellas/AREA](https://github.com/polcortadellas/AREA/releases). How to release, redeploy and roll back: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Backup and restore
 

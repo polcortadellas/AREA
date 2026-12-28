@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -45,11 +46,12 @@ export function BrandMark({ className }: { className?: string }) {
 
 /** Mark plus wordmark, used in the header. */
 export function BrandLogo({ className }: { className?: string }) {
+  const { t } = useTranslation();
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <BrandMark className="size-[30px]" />
       <span className="font-display text-xl leading-none font-extrabold">
-        AREA
+        {t('appName')}
       </span>
     </span>
   );

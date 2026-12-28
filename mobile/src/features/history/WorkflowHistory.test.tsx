@@ -132,7 +132,7 @@ const failedRun: Run = {
   workflow_id: WORKFLOW_ID,
   status: 'FAILED',
   trigger_payload: { title: 'Rate limit test', labels: 'bug' },
-  error: 'discord webhook returned HTTP 429',
+  error: 'node discord_alert: discord: 429 You are being rate limited.',
   created_at: '2026-11-30T09:00:00Z',
   started_at: '2026-11-30T09:00:01Z',
   finished_at: '2026-11-30T09:00:01.400Z',
@@ -202,7 +202,7 @@ const failedRunDetail: RunDetail = {
       status: 'FAILED',
       attempt: 1,
       output: null,
-      error: 'HTTP 429 rate limited',
+      error: 'discord: 429 You are being rate limited.',
       next_retry_at: null,
       started_at: '2026-11-30T09:00:01.100Z',
       finished_at: '2026-11-30T09:00:01.400Z',
@@ -365,13 +365,17 @@ describe('WorkflowDetailScreen and RunDetailScreen', () => {
 
     expect(await screen.findByTestId('run-detail-run-error')).toBeOnTheScreen();
     expect(
-      screen.getByText('Run error: discord webhook returned HTTP 429'),
+      screen.getByText(
+        'Run error: Step discord_alert: Discord answered with error 429: You are being rate limited.',
+      ),
     ).toBeOnTheScreen();
     expect(
       screen.getByTestId('run-step-error-discord_alert'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('Step error: HTTP 429 rate limited'),
+      screen.getByText(
+        'Step error: Discord answered with error 429: You are being rate limited.',
+      ),
     ).toBeOnTheScreen();
   });
 

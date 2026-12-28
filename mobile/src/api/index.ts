@@ -14,3 +14,4 @@ export {
   type RequestFailure,
 } from './useApiQuery';
 export { useAutoRefresh } from './useAutoRefresh';
+export { useAboutQuery } from './useAboutQuery';

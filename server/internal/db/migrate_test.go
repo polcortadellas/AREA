@@ -74,3 +74,35 @@ func TestMigrateBadURL(t *testing.T) {
 		t.Fatal("want an error for an unreachable database")
 	}
 }
+
+// A rolled back release must start on the schema its successor left behind.
+func TestMigrateAcceptsANewerSchema(t *testing.T) {
+	url := testURL(t)
+	if err := Migrate(url); err != nil {
+		t.Fatal(err)
+	}
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var current int
+	if err := conn.QueryRowContext(t.Context(), `SELECT version FROM schema_migrations`).Scan(&current); err != nil {
+		t.Fatal(err)
+	}
+	set := func(version int, dirty bool) {
+		if _, err := conn.ExecContext(t.Context(), `UPDATE schema_migrations SET version = $1, dirty = $2`, version, dirty); err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer set(current, false)
+
+	set(current+1, false)
+	if err := Migrate(url); err != nil {
+		t.Errorf("newer schema: %v", err)
+	}
+	set(current+1, true)
+	if err := Migrate(url); err == nil {
+		t.Error("a half-applied newer migration must be refused")
+	}
+}

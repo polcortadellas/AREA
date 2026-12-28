@@ -1,4 +1,5 @@
 import {
+  nodeDisplayName,
   serviceDisplayName,
   type AboutNode as NodeDefinition,
   type AboutService as Service,
@@ -6,6 +7,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Label } from '@/shared/ui/label';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 const SELECT =
   'h-10 w-full rounded-md border border-input bg-card px-3 text-sm';
@@ -31,6 +33,7 @@ export function StepSelects({
   onNodeChange: (type: string) => void;
 }) {
   const { t } = useTranslation();
+  const language = useLanguage();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-1.5">
@@ -52,7 +55,7 @@ export function StepSelects({
         >
           {services.map(service => (
             <option key={service.name} value={service.name}>
-              {serviceDisplayName(service.name)}
+              {serviceDisplayName(service.name, language)}
             </option>
           ))}
         </select>
@@ -75,7 +78,7 @@ export function StepSelects({
         >
           {nodes.map(node => (
             <option key={node.type} value={node.type}>
-              {node.name}
+              {nodeDisplayName(node, language)}
             </option>
           ))}
         </select>

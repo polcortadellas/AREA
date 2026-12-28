@@ -219,7 +219,8 @@ const initialRuns: RunDetail[] = [
       title: 'Webhook timeout on deploy',
       author: 'polcortadellas',
     },
-    error: 'node discord_bug_alert: discord webhook returned HTTP 429',
+    error:
+      'node discord_bug_alert: retries exhausted after 3 attempts: discord: 429 You are being rate limited.',
     created_at: '2026-11-23T12:04:10.000Z',
     started_at: '2026-11-23T12:04:11.000Z',
     finished_at: '2026-11-23T12:04:13.200Z',
@@ -253,7 +254,8 @@ const initialRuns: RunDetail[] = [
         status: 'FAILED',
         attempt: 1,
         output: null,
-        error: 'discord webhook returned HTTP 429: rate limited',
+        error:
+          'retries exhausted after 3 attempts: discord: 429 You are being rate limited.',
         next_retry_at: null,
         started_at: '2026-11-23T12:04:11.070Z',
         finished_at: '2026-11-23T12:04:13.200Z',
@@ -279,7 +281,8 @@ const initialRuns: RunDetail[] = [
       title: 'Login button misaligned on mobile',
       author: 'polcortadellas',
     },
-    error: 'node discord_bug_alert: discord webhook returned HTTP 503',
+    error:
+      'node discord_bug_alert: retries exhausted after 5 attempts: discord: 503 Service Unavailable',
     created_at: '2026-11-21T09:30:00.000Z',
     started_at: '2026-11-21T09:30:01.000Z',
     finished_at: '2026-11-21T09:31:02.000Z',
@@ -313,7 +316,8 @@ const initialRuns: RunDetail[] = [
         status: 'FAILED',
         attempt: 5,
         output: null,
-        error: 'discord webhook returned HTTP 503: service unavailable',
+        error:
+          'retries exhausted after 5 attempts: discord: 503 Service Unavailable',
         next_retry_at: null,
         started_at: '2026-11-21T09:30:01.050Z',
         finished_at: '2026-11-21T09:31:02.000Z',
@@ -474,9 +478,7 @@ function validateSchema(
       problems.push(`"${key}" is not a parameter of this node`);
     }
   }
-  return problems.length > 0
-    ? `invalid node configuration: ${problems.join('; ')}`
-    : null;
+  return problems.length > 0 ? `invalid config: ${problems.join('; ')}` : null;
 }
 
 function isAncestor(

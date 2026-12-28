@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { expectNoA11yViolations } from '@/test/axe';
@@ -84,6 +84,22 @@ describe('RootLayout', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(account).toHaveFocus();
+  });
+
+  it('keeps the same content width when changing tabs', async () => {
+    const { user } = renderRoute('/');
+    const width = (await screen.findByRole('main')).className;
+
+    for (const name of ['Services', 'Failed runs']) {
+      await user.click(await screen.findByRole('link', { name }));
+      await waitFor(() =>
+        expect(screen.getByRole('link', { name })).toHaveAttribute(
+          'aria-current',
+          'page',
+        ),
+      );
+      expect(screen.getByRole('main').className).toBe(width);
+    }
   });
 
   it('has no accessibility violations', async () => {

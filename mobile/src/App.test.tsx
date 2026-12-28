@@ -153,6 +153,37 @@ describe('App', () => {
     await expect(readToken()).resolves.toBeNull();
   });
 
+  it('sends one login when "Done" is pressed twice, and allows a new try after it fails', async () => {
+    await AsyncStorage.setItem('area.serverUrl', SERVER_URL);
+    let answer: (response: unknown) => void = () => {};
+    globalThis.fetch = jest.fn(
+      () =>
+        new Promise(resolve => {
+          answer = resolve;
+        }),
+    ) as jest.Mock;
+
+    await render(<App />);
+    await fireEvent.changeText(
+      await screen.findByLabelText('Email'),
+      'alice@example.com',
+    );
+    const password = screen.getByLabelText('Password');
+    await fireEvent.changeText(password, 'wrong-password');
+
+    await fireEvent(password, 'submitEditing');
+    await fireEvent(password, 'submitEditing');
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    answer(await jsonResponse(401, { error: 'invalid_credentials' }));
+    await screen.findByRole('alert', { name: 'Wrong email or password.' });
+
+    await fireEvent(password, 'submitEditing');
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    answer(await jsonResponse(401, { error: 'invalid_credentials' }));
+    await screen.findByRole('alert', { name: 'Wrong email or password.' });
+  });
+
   it('validates login fields before calling the API', async () => {
     await AsyncStorage.setItem('area.serverUrl', SERVER_URL);
     await render(<App />);

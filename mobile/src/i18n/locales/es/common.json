@@ -13,17 +13,36 @@
   "auth": {
     "email": "Correo electrónico",
     "password": "Contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "passwordHint": "Entre 8 y 128 caracteres.",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "signedInAs": "Sesión iniciada como {{email}}",
     "logout": "Cerrar sesión",
     "login": {
       "title": "Iniciar sesión",
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión…",
-      "serverNotice": "Iniciando sesión en {{url}}"
+      "serverNotice": "Iniciando sesión en {{url}}",
+      "register": "Crear una cuenta"
+    },
+    "register": {
+      "title": "Crea tu cuenta",
+      "submit": "Registrarse",
+      "submitting": "Registrando…",
+      "serverNotice": "Creando tu cuenta en {{url}}"
+    },
+    "checkEmail": {
+      "title": "Revisa tu correo",
+      "description": "Hemos enviado un enlace de confirmación a {{email}}. Ábrelo en las próximas 24 horas para activar tu cuenta.",
+      "existing": "Si ya tienes una cuenta, inicia sesión.",
+      "login": "Ir a iniciar sesión"
     },
     "validation": {
       "email": "Introduce un correo electrónico válido.",
-      "passwordRequired": "Introduce tu contraseña."
+      "passwordRequired": "Introduce tu contraseña.",
+      "passwordLength": "Usa una contraseña de entre 8 y 128 caracteres.",
+      "passwordMismatch": "Las contraseñas no coinciden."
     },
     "errors": {
       "invalidCredentials": "Correo o contraseña incorrectos.",
@@ -48,9 +67,10 @@
     "serverLabel": "Servidor",
     "connected": "Conectado",
     "openServices": "Servicios",
-    "servicesSummary_one": "{{count}} servicio disponible",
-    "servicesSummary_other": "{{count}} servicios disponibles",
-    "servicesLinked": "{{count}} vinculados",
+    "servicesSummary_one": "{{count, number}} servicio disponible",
+    "servicesSummary_other": "{{count, number}} servicios disponibles",
+    "servicesLinked_one": "{{count, number}} vinculado",
+    "servicesLinked_other": "{{count, number}} vinculados",
     "browseServices": "Explorar",
     "openSettings": "Ajustes del servidor",
     "retry": "Volver a comprobar"
@@ -72,16 +92,16 @@
     "resumedFeedback": "“{{name}}” reanudado.",
     "toggleFailed": "No se pudo actualizar “{{name}}”.",
     "stats": {
-      "summary": "{{total}} en total · {{active}} activos · {{paused}} en pausa"
+      "summary": "{{total, number}} en total · {{active, number}} activos · {{paused, number}} en pausa"
     },
     "filters": {
       "label": "Filtrar flujos de trabajo",
       "all": "Todos",
       "active": "Activos",
       "paused": "En pausa",
-      "allCount": "Todos ({{count}})",
-      "activeCount": "Activos ({{count}})",
-      "pausedCount": "En pausa ({{count}})"
+      "allCount": "Todos ({{count, number}})",
+      "activeCount": "Activos ({{count, number}})",
+      "pausedCount": "En pausa ({{count, number}})"
     },
     "unlinkedWarning": {
       "message_one": "Usa {{services}}, que aún no está vinculado. Vincúlalo desde la aplicación web para que pueda ejecutarse.",
@@ -89,7 +109,6 @@
       "conjunction": "y",
       "viewServices": "Ver servicios"
     },
-    "searchPlaceholder": "Buscar flujos",
     "searchLabel": "Buscar flujos por nombre",
     "clearSearch": "Borrar la búsqueda",
     "noNewRuns": "Sin ejecuciones nuevas"
@@ -112,11 +131,11 @@
     "reactionsHeading": "Reacciones",
     "noActions": "Sin acciones disparadoras.",
     "noReactions": "Sin reacciones.",
-    "inputsCount_one": "{{count}} parámetro",
-    "inputsCount_other": "{{count}} parámetros",
+    "inputsCount_one": "{{count, number}} parámetro",
+    "inputsCount_other": "{{count, number}} parámetros",
     "accountsHeading": "Cuentas por vincular",
     "builtInHeading": "Sin cuenta necesaria",
-    "linkedCount": "{{linked}} de {{total}} vinculadas"
+    "linkedCount": "{{linked, number}} de {{total, number}} vinculadas"
   },
   "history": {
     "title": "Historial de ejecuciones",
@@ -130,7 +149,8 @@
     "triggerFailed": "No se pudo encolar la ejecución.",
     "runNowDisabledPaused": "Reanuda este flujo antes de ejecutarlo.",
     "runsHeading": "Ejecuciones recientes",
-    "runsCount": "{{count}} mostradas",
+    "runsCount_one": "{{count, number}} mostrada",
+    "runsCount_other": "{{count, number}} mostradas",
     "loadingRuns": "Cargando historial de ejecuciones…",
     "loadRunsError": "No se pudo cargar el historial de ejecuciones.",
     "emptyRunsTitle": "Sin ejecuciones todavía",
@@ -149,10 +169,11 @@
     "triggerPayload": "Datos del disparador",
     "emptyPayload": "No se registraron datos del disparador.",
     "runStepsHeading": "Pasos",
-    "runStepsCount": "{{count}} pasos",
+    "runStepsCount_one": "{{count, number}} paso",
+    "runStepsCount_other": "{{count, number}} pasos",
     "emptyRunSteps": "Aún no hay pasos registrados para esta ejecución.",
-    "stepNumber": "Paso {{index}}",
-    "attempt": "Intento {{count}}",
+    "stepNumber": "Paso {{index, number}}",
+    "attempt": "Intento {{count, number}}",
     "nextRetryAt": "Próximo intento",
     "notExecuted": "No ejecutado",
     "output": "Salida",
@@ -215,7 +236,7 @@
     "port": "El puerto debe ser un número entre 1 y 65535."
   },
   "common": {
-    "fieldCount_one": "{{count}} campo",
-    "fieldCount_other": "{{count}} campos"
+    "fieldCount_one": "{{count, number}} campo",
+    "fieldCount_other": "{{count, number}} campos"
   }
 }

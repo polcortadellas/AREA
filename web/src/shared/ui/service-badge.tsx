@@ -13,6 +13,7 @@ import {
 import { serviceDisplayName, serviceMonogram } from '@area/shared';
 import { serviceFillClass } from '@/shared/lib/serviceColor';
 import { cn } from '@/shared/lib/utils';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 // Generic glyphs, not third-party logos. A service missing here gets a monogram.
 const SERVICE_ICONS: Partial<Record<string, LucideIcon>> = {
@@ -43,6 +44,7 @@ export function ServiceBadge({
   className?: string;
 }) {
   const Icon = SERVICE_ICONS[service];
+  const language = useLanguage();
 
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
@@ -60,7 +62,7 @@ export function ServiceBadge({
       </span>
       {showName && (
         <span className="text-sm font-semibold">
-          {serviceDisplayName(service)}
+          {serviceDisplayName(service, language)}
         </span>
       )}
     </span>

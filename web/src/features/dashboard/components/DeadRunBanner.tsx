@@ -8,14 +8,16 @@ import {
   type RunDetail,
   type Workflow,
 } from '@area/shared';
-import { useGetAbout } from '@/shared/api/generated/system/system';
+import { useAbout } from '@/shared/api/useAbout';
 import { Button } from '@/shared/ui/button';
+import { useLanguage } from '@/shared/i18n/useLanguage';
 
 /** The first failed step, in execution order, with its position and title. */
 function findFailedStep(
   run: RunDetail,
   workflow: Workflow | null | undefined,
   about: About | undefined,
+  language: string,
 ) {
   const ordered = orderRunSteps(run.steps, workflow);
   const index = ordered.findIndex(step => step.status === 'FAILED');
@@ -25,7 +27,7 @@ function findFailedStep(
   return {
     step,
     index,
-    title: node ? nodeTitle(about, node).title : step.node_id,
+    title: node ? nodeTitle(about, node, language).title : step.node_id,
   };
 }
 
@@ -46,8 +48,9 @@ export function DeadRunBanner({
   onReplay: () => void;
 }) {
   const { t } = useTranslation();
-  const about = useGetAbout().data;
-  const failed = findFailedStep(run, workflow, about);
+  const language = useLanguage();
+  const about = useAbout().data;
+  const failed = findFailedStep(run, workflow, about, language);
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] border-2 border-destructive bg-card px-5 py-[18px] shadow-hero shadow-destructive">

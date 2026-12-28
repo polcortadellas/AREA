@@ -1,5 +1,6 @@
 const { defineConfig, globalIgnores } = require('eslint/config');
 const reactNative = require('@react-native/eslint-config/flat');
+const noLiteralText = require('../shared/eslint/no-literal-text.cjs');
 
 module.exports = defineConfig([
   globalIgnores(['android/', 'coverage/']),
@@ -11,5 +12,10 @@ module.exports = defineConfig([
       'ft-flow/define-flow-type': 'off',
       'ft-flow/use-flow-type': 'off',
     },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    rules: { 'no-restricted-syntax': noLiteralText },
   },
 ]);

@@ -15,6 +15,8 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   ServerSetup: undefined;
   Login: undefined;
+  Register: undefined;
+  CheckEmail: { email: string };
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   WorkflowDetail: { workflowId: string; workflowName: string };
   RunDetail: { workflowId: string; runId: string; workflowName: string };
