@@ -24,6 +24,10 @@
       "name": "Notion",
       "description": "Páginas de bases de datos de Notion."
     },
+    "openweather": {
+      "name": "OpenWeather",
+      "description": "Tiempo actual y previsión de OpenWeather."
+    },
     "spotify": {
       "name": "Spotify",
       "description": "Canciones que te gustan y listas de reproducción de Spotify."
@@ -287,6 +291,39 @@
         "author": "Nombre de la persona que la creó."
       }
     },
+    "openweather.rain_forecast": {
+      "name": "Previsión de lluvia",
+      "description": "Se prevé lluvia en las próximas X horas (se comprueba cada 10 minutos).",
+      "inputs": {
+        "hours": "Con cuánta antelación mirar: un número entero de horas de 1 a 120. La previsión va en pasos de 3 horas.",
+        "city": "Nombre de la ciudad, con el código del país para evitar confusiones, p. ej. Barcelona,ES. Déjalo vacío para usar lat y lon.",
+        "lat": "Latitud, de -90 a 90. Se usa con lon en lugar de city.",
+        "lon": "Longitud, de -180 a 180. Se usa con lat en lugar de city."
+      },
+      "outputs": {
+        "city": "Nombre del lugar, tal como lo da OpenWeather.",
+        "temperature": "Temperatura prevista en °C cuando empieza la lluvia.",
+        "condition": "Tiempo previsto, en inglés, p. ej. light rain.",
+        "time": "Cuándo se espera que empiece la lluvia, RFC 3339 (UTC).",
+        "probability": "Probabilidad de lluvia, de 0 a 100."
+      }
+    },
+    "openweather.temperature_above": {
+      "name": "Temperatura por encima",
+      "description": "La temperatura supera un umbral (se comprueba cada 10 minutos).",
+      "inputs": {
+        "threshold": "Temperatura en °C, de -100 a 100.",
+        "city": "Nombre de la ciudad, con el código del país para evitar confusiones, p. ej. Barcelona,ES. Déjalo vacío para usar lat y lon.",
+        "lat": "Latitud, de -90 a 90. Se usa con lon en lugar de city.",
+        "lon": "Longitud, de -180 a 180. Se usa con lat en lugar de city."
+      },
+      "outputs": {
+        "city": "Nombre del lugar, tal como lo da OpenWeather.",
+        "temperature": "Temperatura en °C.",
+        "condition": "Estado del tiempo en inglés, p. ej. clear sky.",
+        "time": "Hora de la medición, RFC 3339 (UTC)."
+      }
+    },
     "spotify.add_to_playlist": {
       "name": "Añadir a lista de reproducción",
       "description": "Añade una canción a una de tus listas de reproducción.",
@@ -325,10 +362,14 @@
     "body": "Texto",
     "branch": "Rama",
     "channel_id": "ID del canal",
+    "city": "Ciudad",
     "content": "Contenido",
     "database": "Base de datos",
+    "hours": "Horas",
     "issue_number": "Número de la incidencia",
     "labels": "Etiquetas",
+    "lat": "Latitud",
+    "lon": "Longitud",
     "message": "Mensaje",
     "minutes": "Minutos",
     "name": "Nombre",
@@ -338,6 +379,7 @@
     "subject": "Asunto",
     "text": "Texto",
     "thread_name": "Título de la publicación",
+    "threshold": "Umbral",
     "title": "Título",
     "to": "Destinatario",
     "track": "Canción",

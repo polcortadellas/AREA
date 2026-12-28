@@ -146,6 +146,7 @@ A condition can come after reactions, and a branch can hold another condition, s
 | `google` | yes | `new_gmail` (Gmail search; mails you send yourself never fire) | `send_gmail`, `create_drive_file` (text file; `drive.file` only sees files AREA created) |
 | `spotify` | yes | `new_saved_track` (a song added to Liked Songs) | `add_to_playlist` |
 | `notion` | yes | `new_page` (a page added to a database) | `create_page` |
+| `openweather` | no | `temperature_above` (once per crossing), `rain_forecast` (once per spell of rain in the next X hours) | — |
 | `timer` | no | `every_interval` | — |
 | `email` | no | — | `send` |
 
@@ -157,6 +158,7 @@ Outbound calls are guarded:
 - **Google:** `send_gmail` takes one bare `to` address with no `{{ }}`, like Email, and sends from the linked Gmail account. `new_gmail` adds `-in:sent` to the search, so a workflow that mails its owner cannot start itself again. A 401, or a 403 for missing scopes, is not retried: the user must link Google again.
 - **Spotify:** the Spotify app only works while its owner has an active Premium subscription (Spotify answers 403 to every call otherwise, shown as an error that says so), so the team app must belong to a Premium account. Playlist and song accept an ID, a `spotify:` URI or an `open.spotify.com` link, and are reduced to the 22-character ID before going into the URL. While the Spotify app is in Development Mode, only accounts listed in the dashboard can use it: Spotify answers 403 "not registered" for the others, shown as an error that says so. To add one (evaluators included, before the defense): developer.spotify.com/dashboard > the app > User Management > add the name and the e-mail of their Spotify account (at most 5 accounts per app). Spotify also refuses `localhost` in redirect URIs, so a local setup uses `http://127.0.0.1:8080` (see `.env.example`).
 - **Notion:** a database must be shared with the integration, either by selecting it when linking Notion or later in Notion (database menu > Connections); otherwise Notion answers 404, shown as an error that says so. The database accepts its ID (with or without dashes) or its link, reduced to the 32-character ID. Notion rounds `created_time` down to the minute, so the `new_page` cursor keeps that time plus the IDs already seen in that minute. `create_page` looks up the database's title column first, because it can have any name (`Name`, `Nombre`...). Calls use `Notion-Version: 2022-06-28`.
+- **OpenWeather:** uses the server's `OPENWEATHER_API_KEY`, never a node config. The key is kept out of errors and logs. Each workflow calls OpenWeather at most every 10 minutes (its data changes about that often), which keeps many workflows inside the free plan's 60 calls a minute. A location is a city or `lat` and `lon`, with no `{{ }}`. `temperature_above` fires again only after the temperature falls 0.5 °C below the threshold, so it does not fire on every small change around it.
 
 ## 5. Sessions and the clients
 

@@ -88,6 +88,14 @@ const SAMPLES: Record<Exclude<ServerMessageKey, 'unknown'>, string> = {
     'invalid config: database must be a Notion database ID or link',
   notionNotShared:
     'notion: database not found: share it with the AREA integration (in Notion: ... > Connections), or link Notion again and select it',
+  weatherPlace: 'invalid config: give a city, or lat and lon',
+  weatherCoordinates:
+    'invalid config: lat must be from -90 to 90 and lon from -180 to 180',
+  weatherThreshold:
+    'invalid config: threshold must be a number of °C from -100 to 100',
+  weatherNotFound: 'openweather: location not found (city not found)',
+  weatherKey:
+    'openweather: the server has no OPENWEATHER_API_KEY, see .env.example',
   discordBotToken:
     'discord: the bot token was refused, check DISCORD_BOT_TOKEN',
   discordBotPermissions:
