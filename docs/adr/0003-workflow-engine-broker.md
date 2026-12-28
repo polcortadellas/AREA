@@ -1,6 +1,6 @@
 # ADR 0003: Workflow engine and broker (Transactional Outbox + Redis Streams)
 
-**Status:** Accepted
+**Status:** Accepted. Its webhook part is replaced by [ADR 0009](0009-polling-triggers.md): triggers only poll.
 **Date:** 2026-11-15 (evidence added 2026-11-21, updated 2026-11-24)
 
 ## Why a record
