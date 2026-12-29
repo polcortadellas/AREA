@@ -38,7 +38,7 @@ It needs write access to the repository. `v0.1.0` is older than this process and
 
 ## Check and rollback
 
-After starting a release, the host checks for at least a minute that:
+After starting a release, the host retries these checks until they all pass, for at least a minute before giving up:
 
 1. `GET /ping` answers.
 2. `GET /version` answers the version that was asked for.
