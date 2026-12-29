@@ -11,12 +11,12 @@ func TestRegisterBuildsTheCatalogue(t *testing.T) {
 	r := node.NewRegistry()
 	Register(r, nil)
 
-	for _, id := range []string{"discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "notion.new_page", "openweather.temperature_above", "openweather.rain_forecast", "timer.every_interval"} {
+	for _, id := range []string{"discord.new_message", "github.new_issue", "github.new_pr", "github.issue_assigned", "github.review_requested", "github.pr_merged", "github.ci_failed", "google.new_gmail", "spotify.new_saved_track", "notion.new_page", "openweather.temperature_above", "openweather.rain_forecast", "timer.every_interval", "timer.every_day"} {
 		if _, ok := r.Trigger(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
 	}
-	for _, id := range []string{"discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "notion.create_page", "email.send"} {
+	for _, id := range []string{"discord.send_message", "discord.create_forum_thread", "github.create_comment", "github.create_issue", "github.open_issues_summary", "google.send_gmail", "google.create_drive_file", "spotify.add_to_playlist", "notion.create_page", "email.send"} {
 		if _, ok := r.Reaction(id); !ok {
 			t.Errorf("%s is not registered", id)
 		}
