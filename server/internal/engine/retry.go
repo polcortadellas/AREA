@@ -24,9 +24,15 @@ func (p RetryPolicy) ceiling(attempt int) time.Duration {
 	return min(d, p.MaxDelay)
 }
 
-// delay is "full jitter": a random wait in [0, ceiling], so runs that failed
-// together do not all hit the provider again at the same instant. A provider's
-// Retry-After is a minimum.
+// delay is "equal jitter": half fixed, half random, so runs that failed together
+// do not all hit the provider again at the same instant and each wait is at least
+// as long as the one before. A provider's Retry-After is a minimum.
 func (p RetryPolicy) delay(attempt int, retryAfter time.Duration) time.Duration {
-	return max(rand.N(p.ceiling(attempt)+1), retryAfter) //nolint:gosec // jitter needs no secrecy
+	high := p.ceiling(attempt)
+	low := high / 2
+	if attempt > 1 {
+		// Half of the ceiling, except at MaxDelay, where half would let the wait shrink.
+		low = p.ceiling(attempt - 1)
+	}
+	return max(low+rand.N(high-low+1), retryAfter) //nolint:gosec // jitter needs no secrecy
 }

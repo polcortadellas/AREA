@@ -113,7 +113,7 @@ Linking uses the authorization code flow with PKCE. The state lives in Redis for
 - Each step is written to `run_steps` with its status, output and error, keyed `UNIQUE (run_id, node_id)`.
 - When a step fails, the walk stops. Every node not reached, the branch not taken or what came after the failure, is recorded as `SKIPPED`, and the run becomes `FAILED`.
 
-A reaction that fails with a transient error (timeout, network error, 429, 5xx) is retried with exponential backoff and full jitter, up to `RETRY_MAX_ATTEMPTS` (5) attempts. The step waits as `PENDING` with `next_retry_at`, the run goes back to `PENDING` with `runs.retry_at`, and the worker enqueues it again when due. A retry does not execute reactions that already succeeded. A run whose retries run out ends `DEAD` (the dead-letter store, `GET /runs/dead`), and `POST /runs/{runId}/replay` resumes a `DEAD` or `FAILED` run at the failed step. Policy, replay and the residual duplicate window: [ADR 0006](adr/0006-retries.md).
+A reaction that fails with a transient error (timeout, network error, 429, 5xx) is retried with exponential backoff and equal jitter (half of each wait is fixed and half is random, so each wait is at least as long as the one before), up to `RETRY_MAX_ATTEMPTS` (5) attempts. The step waits as `PENDING` with `next_retry_at`, the run goes back to `PENDING` with `runs.retry_at`, and the worker enqueues it again when due. A retry does not execute reactions that already succeeded. A run whose retries run out ends `DEAD` (the dead-letter store, `GET /runs/dead`), and `POST /runs/{runId}/replay` resumes a `DEAD` or `FAILED` run at the failed step. Policy, replay and the residual duplicate window: [ADR 0006](adr/0006-retries.md).
 
 ## 4. Nodes and connectors
 
@@ -220,7 +220,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
 | Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
 | Worker retry tick (`RetryEvery`) | 1 s | Due retries are enqueued within a second of their time |
-| Retry backoff (`RETRY_BASE_DELAY`, `RETRY_MAX_DELAY`, `RETRY_MAX_ATTEMPTS`) | 2 s doubling, capped at 1 min, 5 attempts | A short outage or rate limit is absorbed, a permanent one fails within about 30 s ([ADR 0006](adr/0006-retries.md)) |
+| Retry backoff (`RETRY_BASE_DELAY`, `RETRY_MAX_DELAY`, `RETRY_MAX_ATTEMPTS`) | 2 s doubling, capped at 1 min, 5 attempts: waits of 1–2, 2–4, 4–8 and 8–16 s | A short outage or rate limit is absorbed, a permanent one fails after 15 to 30 s of waiting ([ADR 0006](adr/0006-retries.md)) |
 | Worker run execution (`RUN_TIMEOUT`) | 5 min (`WithoutCancel`, then this deadline) | A claimed run finishes even while the worker stops, but cannot run forever. A run still `RUNNING` 30 s past it lost its worker and the sweep marks it `FAILED` |
 | Saving refreshed tokens (`persistTimeout`) | 5 s, `WithoutCancel` | The provider has already rotated the token, so the save must not be cancelled with the request, but it cannot hang either |
 | Token refresher tick / window | 1 min / 10 min | Tokens are renewed before they expire, with margin for a missed tick |

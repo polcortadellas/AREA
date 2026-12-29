@@ -1,7 +1,7 @@
 # ADR 0006: Bounded retries, dead-letter store and replay, kept in PostgreSQL
 
 **Status:** Accepted
-**Date:** 2026-12-04 (dead-letter store and replay added 2026-12-08, F-05)
+**Date:** 2026-12-04 (dead-letter store and replay added 2026-12-08, F-05; equal jitter instead of full jitter 2026-12-29, #212)
 
 ## Why a record
 
@@ -13,15 +13,15 @@ A REAction calls a third-party API (Discord, GitHub, SMTP). Such calls fail for 
 
 ## Decision
 
-**Policy.** A reaction that fails with a transient error is tried at most `RETRY_MAX_ATTEMPTS` times in total, the first try included. The wait after attempt *n* is "full jitter": a random value in `[0, min(RETRY_MAX_DELAY, RETRY_BASE_DELAY × 2^(n-1))]`. When the provider sends `Retry-After` (seconds or an HTTP date) and it is longer, it wins.
+**Policy.** A reaction that fails with a transient error is tried at most `RETRY_MAX_ATTEMPTS` times in total, the first try included. The longest wait after attempt *n* is `min(RETRY_MAX_DELAY, RETRY_BASE_DELAY × 2^(n-1))`, and the wait is "equal jitter": half of that is fixed and half is random. The half is the longest wait of the attempt before, so **each wait is at least as long as the previous one**. Once two waits in a row reach `RETRY_MAX_DELAY`, half of it would let a wait shrink, so from there the wait is exactly `RETRY_MAX_DELAY`. When the provider sends `Retry-After` (seconds or an HTTP date) and it is longer, it wins.
 
 | Variable | Default | With the defaults |
 |---|---|---|
 | `RETRY_MAX_ATTEMPTS` | 5 | 1 try + 4 retries |
-| `RETRY_BASE_DELAY` | 2s | waits at most 2 s, 4 s, 8 s, 16 s |
+| `RETRY_BASE_DELAY` | 2s | waits of 1–2 s, 2–4 s, 4–8 s, 8–16 s |
 | `RETRY_MAX_DELAY` | 1m | cap on each wait |
 
-So with the defaults a step that always answers 503 is tried 5 times and fails after at most 30 s of waiting (2 + 4 + 8 + 16), plus the 1 s granularity of the retry tick per attempt.
+So with the defaults a step that always answers 503 is tried 5 times and fails after 15 to 30 s of waiting (from 1 + 2 + 4 + 8 to 2 + 4 + 8 + 16), plus the 1 s granularity of the retry tick per attempt.
 
 **Transient** ([`node/retry.go`](../../server/internal/node/retry.go)): network errors and timeouts (`net.Error`, `context.DeadlineExceeded`), HTTP 429 and 5xx. Everything else fails at once: other 4xx, an invalid config, a missing `{{ }}` key, an unlinked account. A connector opts in by wrapping its non-2xx error with `node.HTTPError(resp, err)`.
 
@@ -44,6 +44,7 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 ## Alternatives considered
 
 - **Sleep in the worker goroutine between attempts:** the simplest code, but a worker with `WORKER_CONCURRENCY=4` and four rate-limited runs would do nothing for a minute, and a stop would lose the wait. Rejected for this project because the issue requires that waiting does not hold a worker.
+- **Full jitter (a random wait from 0 to the maximum), used until 2026-12-29:** it spreads the retries more, but only the maximum grows. With the defaults, 65 % of the failed steps had a wait shorter than the one before, and ENG-RETRY asks for growing delays.
 - **A Redis sorted set as a delay queue (`ZADD` with the due time):** precise and cheap, but it puts the retry time in Redis, which ADR 0003 keeps as a signal only, so a lost Redis would lose the schedule. PostgreSQL already holds the run, so the due time sits next to it.
 - **A retry library (e.g. `cenkalti/backoff`):** it sleeps in-process, so it has the first problem, and the formula is four lines.
 - **Retry the whole run from the start:** repeats every side effect before the failing step (a second Discord message), so steps that succeeded are skipped instead.
@@ -52,16 +53,17 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 
 - **Positive:** no extra broker or container, the wait survives a worker restart, the attempt count and next retry time are visible in the run history (`attempt`, `error`, `next_retry_at` of each step) on web and mobile.
 - **Negative (accepted):**
-  - Delays have a 1 s granularity (the retry tick), and a run waits more if every worker is busy.
+  - Delays have a 1 s granularity (the retry tick), and a run waits more if every worker is busy. So the growth is exact in `next_retry_at`, and the start of an attempt can come up to about 1 s later.
+  - At `RETRY_MAX_DELAY` there is no random part, so runs that failed together retry together. The defaults never reach it (the longest wait is 16 s).
   - Only the last attempt's error is kept per step, earlier ones are in the worker log (`worker: run will be retried`).
   - At-least-once still applies: the residual duplicate window above.
   - A replayed run keeps the outputs of its earlier `SUCCEEDED` steps even if their config changed since.
-  - Retry-After is not capped by `RETRY_MAX_DELAY`, a provider asking for an hour delays the run for an hour.
+  - Retry-After is not capped by `RETRY_MAX_DELAY`, a provider asking for an hour delays the run for an hour, and the next wait can be shorter than that one.
 
 ## Evidence
 
 - [`engine/retry_db_test.go`](../../server/internal/engine/retry_db_test.go): with a fake Discord, 503 twice then 200 succeeds on attempt 3; 429 once succeeds on attempt 2; always 503 makes exactly `MaxAttempts` calls then `FAILED`; 400 and 404 make one call. The reaction before the failing one is called once in every case.
-- [`engine/retry_test.go`](../../server/internal/engine/retry_test.go): every delay stays in `[0, ceiling]`, ceilings double and stop at the cap, `Retry-After` wins.
+- [`engine/retry_test.go`](../../server/internal/engine/retry_test.go): `TestRetryDelaysGrow`: each wait is at least as long as the one before, also at the cap. Every delay stays between the maximum before it and its own, maximums double and stop at the cap, `Retry-After` wins.
 - [`node/retry_test.go`](../../server/internal/node/retry_test.go): which statuses and errors are transient, both `Retry-After` formats.
 - [`worker/worker_test.go`](../../server/internal/worker/worker_test.go) `TestRetryLaterRunsAgainWhenDue`: a run postponed twice is executed three times, never before its retry time. `TestExhaustedRunsAreDeadLettered`: exhausted → `DEAD`, permanent → `FAILED`. `TestSweepFailsRunsWhoseWorkerDied`: a run left `RUNNING` by a dead worker becomes `FAILED`.
 - [`engine/replay_db_test.go`](../../server/internal/engine/replay_db_test.go) `TestReplayResumesAtTheFailedStep`: 4 reactions, reaction 2 dead-lettered, cause removed, replay → reaction 1 executed once in total and 2 to 4 `SUCCEEDED`. Replaying again answers 409, another user gets 404.
