@@ -30,7 +30,7 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 
 | # | Criterion | Where observed | Evidence |
 |---|---|---|---|
-| 1 | Bounded retries with growing delays, stated in advance | [ADR 0006](adr/0006-retries.md), "Policy": 5 attempts, 2 s doubling, capped at 1 min | `TestEngineRetriesTransientFailures` ([retry_db_test.go](../server/internal/engine/retry_db_test.go)), `TestRetryDelayStaysWithinJitterBounds` ([retry_test.go](../server/internal/engine/retry_test.go)) |
+| 1 | Bounded retries with growing delays, stated in advance | [ADR 0006](adr/0006-retries.md), "Policy": 5 attempts, waits of 1–2, 2–4, 4–8 and 8–16 s, capped at 1 min | `TestEngineRetriesTransientFailures` ([retry_db_test.go](../server/internal/engine/retry_db_test.go)), `TestRetryDelaysGrow` and `TestRetryDelayStaysWithinJitterBounds` ([retry_test.go](../server/internal/engine/retry_test.go)) |
 | 2 | Retries do not need a broker | The wait is `runs.retry_at` in PostgreSQL, re-enqueued by the worker | `TestRetryLaterRunsAgainWhenDue` ([worker_test.go](../server/internal/worker/worker_test.go)) |
 | 3 | Side effects are protected during retry, and the limit is explained | `run_steps.idempotency_key`; a `SUCCEEDED` step is not executed again | `TestReplayResumesAtTheFailedStep` ([replay_db_test.go](../server/internal/engine/replay_db_test.go)); the duplicate window is in ADR 0006 and case D of Pol's note |
 | 4 | Exhausted work lands in an inspectable, replayable store | Web client, dead runs page (`/runs/dead`); `GET /runs/dead` | `TestExhaustedRunsAreDeadLettered` ([worker_test.go](../server/internal/worker/worker_test.go)) |

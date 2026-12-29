@@ -7,8 +7,8 @@ import (
 
 func TestRetryDelayStaysWithinJitterBounds(t *testing.T) {
 	p := RetryPolicy{MaxAttempts: 6, BaseDelay: time.Second, MaxDelay: 10 * time.Second}
-	ceilings := []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second}
-	for i, want := range ceilings {
+	floor := 500 * time.Millisecond
+	for i, want := range []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second} {
 		attempt := i + 1
 		if got := p.ceiling(attempt); got != want {
 			t.Errorf("ceiling(%d) = %v, want %v", attempt, got, want)
@@ -16,13 +16,33 @@ func TestRetryDelayStaysWithinJitterBounds(t *testing.T) {
 		var spread bool
 		for range 200 {
 			d := p.delay(attempt, 0)
-			if d < 0 || d > want {
-				t.Fatalf("delay(%d) = %v, outside [0, %v]", attempt, d, want)
+			if d < floor || d > want {
+				t.Fatalf("delay(%d) = %v, outside [%v, %v]", attempt, d, floor, want)
 			}
 			spread = spread || d != p.delay(attempt, 0)
 		}
 		if !spread {
 			t.Errorf("delay(%d) is not random", attempt)
+		}
+		floor = want
+	}
+}
+
+// ENG-RETRY criterion 1. The second policy reaches its cap at attempt 3 of 8.
+func TestRetryDelaysGrow(t *testing.T) {
+	for _, p := range []RetryPolicy{
+		DefaultRetry,
+		{MaxAttempts: 8, BaseDelay: 2 * time.Second, MaxDelay: 5 * time.Second},
+	} {
+		for range 1000 {
+			var previous time.Duration
+			for attempt := 1; attempt < p.MaxAttempts; attempt++ {
+				d := p.delay(attempt, 0)
+				if d < previous {
+					t.Fatalf("%+v: the wait after attempt %d is %v, shorter than the %v before it", p, attempt, d, previous)
+				}
+				previous = d
+			}
 		}
 	}
 }
