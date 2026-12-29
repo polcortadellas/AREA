@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { DeadRun } from '@area/shared';
 import { server } from '@/mocks/node';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
@@ -43,6 +44,63 @@ describe('DeadRunsPage', () => {
       screen.queryByRole('button', { name: 'Replay' }),
     ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('shows a run that dies while the page is open, and keeps the shown one', async () => {
+    const [dead] = (await (
+      await fetch('http://localhost/runs/dead')
+    ).json()) as DeadRun[];
+    const newer = { ...dead, id: 'bbbb4444-4444-4444-8444-444444444444' };
+    let listed: DeadRun[] = [];
+    server.use(http.get('*/runs/dead', () => HttpResponse.json(listed)));
+    renderRoute('/runs/dead');
+    await screen.findByText('No failed runs');
+
+    listed = [dead];
+    const shown = await screen.findByRole(
+      'link',
+      { name: /#aaaa3333/ },
+      { timeout: 7_000 },
+    );
+    expect(shown).toHaveAttribute('aria-current');
+
+    listed = [newer, dead];
+    await screen.findByRole('link', { name: /#bbbb4444/ }, { timeout: 7_000 });
+    expect(screen.getByRole('link', { name: /#aaaa3333/ })).toHaveAttribute(
+      'aria-current',
+    );
+  }, 20_000);
+
+  it('does not show the older list that the dashboard loaded', async () => {
+    const [dead] = (await (
+      await fetch('http://localhost/runs/dead')
+    ).json()) as DeadRun[];
+    let listed: DeadRun[] = [];
+    let requests = 0;
+    server.use(
+      http.get('*/runs/dead', () => {
+        requests += 1;
+        return HttpResponse.json(listed);
+      }),
+    );
+    const { user } = renderRoute('/');
+    const link = await screen.findByRole('link', { name: 'Failed runs' });
+    await screen.findAllByRole('button', { name: 'Run now' });
+    await waitFor(() => expect(requests).toBe(1));
+    // Lets the dashboard store that answer.
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    listed = [dead];
+    await user.click(link);
+
+    // Shorter than the poll: it must come from opening the page.
+    expect(
+      await screen.findByRole(
+        'link',
+        { name: /#aaaa3333/ },
+        { timeout: 2_000 },
+      ),
+    ).toBeInTheDocument();
   });
 
   it('replays a run, waits for its result and drops it from the list', async () => {
