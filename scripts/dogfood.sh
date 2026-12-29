@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Creates the team notification workflows (F-20) on a running AREA server:
-# PR opened, review requested and CI failed on our repository -> Discord #area-avisos.
+# PR opened, review requested, CI failed and a daily list of the open issues of our
+# repository -> Discord #area-avisos.
 #
 # Before running it, log in to AREA with the account that will own them and link
-# GitHub on the Services page (the triggers use that account's GitHub token).
+# GitHub on the Services page (the workflows use that account's GitHub token).
 #
 # Usage: AREA_EMAIL=... AREA_PASSWORD=... scripts/dogfood.sh
 #   AREA_URL                     API address, default http://localhost:8080
@@ -29,23 +30,15 @@ token=$(jq -n --arg e "$AREA_EMAIL" --arg p "$AREA_PASSWORD" '{email: $e, passwo
   curl -fsS "$api/auth/login" -H 'Content-Type: application/json' -d @- | jq -r .access_token)
 existing=$(curl -fsS "$api/workflows" -H "Authorization: Bearer $token" | jq -r '.[].name')
 
-# create NAME TRIGGER MESSAGE: one trigger on $repo -> one Discord message.
-create() {
+# save NAME WORKFLOW: creates it, unless one with that name exists.
+save() {
   if grep -qxF "$1" <<<"$existing"; then
     echo "exists:  $1"
     return
   fi
-  local body code
-  body=$(jq -n --arg name "$1" --arg type "$2" --arg repo "$repo" --arg hook "$webhook" --arg msg "$3" '{
-    name: $name, enabled: true,
-    nodes: [
-      {id: "event", kind: "trigger", type: $type, config: {repo: $repo}},
-      {id: "notify", kind: "reaction", type: "discord.send_message", config: {webhook_url: $hook, content: $msg}}
-    ],
-    edges: [{from: "event", to: "notify"}]
-  }')
+  local code
   code=$(curl -sS -o /tmp/dogfood.$$ -w '%{http_code}' "$api/workflows" \
-    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$body")
+    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2")
   if [ "$code" = 201 ]; then
     echo "created: $1"
   else
@@ -55,6 +48,18 @@ create() {
     exit 1
   fi
   rm -f /tmp/dogfood.$$
+}
+
+# create NAME TRIGGER MESSAGE: one trigger on $repo -> one Discord message.
+create() {
+  save "$1" "$(jq -n --arg name "$1" --arg type "$2" --arg repo "$repo" --arg hook "$webhook" --arg msg "$3" '{
+    name: $name, enabled: true,
+    nodes: [
+      {id: "event", kind: "trigger", type: $type, config: {repo: $repo}},
+      {id: "notify", kind: "reaction", type: "discord.send_message", config: {webhook_url: $hook, content: $msg}}
+    ],
+    edges: [{from: "event", to: "notify"}]
+  }')"
 }
 
 # Message format agreed for #area-avisos: who, what, link.
@@ -67,3 +72,15 @@ create "Avisos: review requested" github.review_requested \
 create "Avisos: CI failed" github.ci_failed \
   '❌ **{{ trigger.workflow }}** failed on `{{ trigger.branch }}` (pushed by {{ trigger.actor }})
 {{ trigger.url }}'
+
+name="Avisos: open issues, every day"
+save "$name" "$(jq -n --arg name "$name" --arg repo "$repo" --arg hook "$webhook" '{
+  name: $name, enabled: true,
+  nodes: [
+    {id: "morning", kind: "trigger", type: "timer.every_day", config: {time: "09:00", timezone: "Europe/Paris"}},
+    {id: "issues", kind: "reaction", type: "github.open_issues_summary", config: {repo: $repo}},
+    {id: "notify", kind: "reaction", type: "discord.send_message",
+      config: {webhook_url: $hook, title: "Open issues", content: "{{ issues.summary }}"}}
+  ],
+  edges: [{from: "morning", to: "issues"}, {from: "issues", to: "notify"}]
+}')"

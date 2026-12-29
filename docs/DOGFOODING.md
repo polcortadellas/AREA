@@ -9,8 +9,9 @@ We use AREA ourselves to post the activity of our repository in the `#area-aviso
 | Avisos: PR opened | `github.new_pr` | 🔀 **author** opened PR #n: title (`head` → `base`) + link |
 | Avisos: review requested | `github.review_requested` | 👀 **reviewer**, your review is requested on #n: title + link |
 | Avisos: CI failed | `github.ci_failed` | ❌ **workflow** failed on `branch` (pushed by actor) + link |
+| Avisos: open issues, every day | `timer.every_day`, 09:00 Europe/Paris | The list from `github.open_issues_summary`: how many, and one line per issue with title and link |
 
-Every message says who, what, and gives the link. All three watch `polcortadellas/AREA`.
+The first three say who, what, and give the link. All four read `polcortadellas/AREA`.
 
 ## Setting them up
 
