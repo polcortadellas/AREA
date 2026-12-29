@@ -196,6 +196,17 @@
         "head": "Rama de la que procede."
       }
     },
+    "github.open_issues_summary": {
+      "name": "Resumen de incidencias abiertas",
+      "description": "Lista como texto las incidencias abiertas de un repositorio, para enviarla en un paso posterior.",
+      "inputs": {
+        "repo": "Repositorio, como propietario/nombre."
+      },
+      "outputs": {
+        "count": "Número de incidencias abiertas, sin contar pull requests.",
+        "summary": "El número y una línea por incidencia, de la más nueva a la más antigua, con su título y su enlace. Como máximo 1900 caracteres: las que no caben se cuentan al final."
+      }
+    },
     "github.pr_merged": {
       "name": "PR fusionada",
       "description": "Se fusiona una pull request.",
@@ -347,6 +358,17 @@
         "url": "Enlace a la canción en Spotify."
       }
     },
+    "timer.every_day": {
+      "name": "Cada día",
+      "description": "Se activa cada día a la misma hora.",
+      "inputs": {
+        "time": "Hora del día como HH:MM, de 00:00 a 23:59, p. ej. 09:00.",
+        "timezone": "Zona horaria de esa hora, p. ej. Europe/Paris o UTC. Tiene en cuenta el horario de verano."
+      },
+      "outputs": {
+        "fired_at": "Hora de la activación, en RFC 3339 (UTC)."
+      }
+    },
     "timer.every_interval": {
       "name": "Cada intervalo",
       "description": "Se activa cada X minutos.",
@@ -380,6 +402,8 @@
     "text": "Texto",
     "thread_name": "Título de la publicación",
     "threshold": "Umbral",
+    "time": "Hora",
+    "timezone": "Zona horaria",
     "title": "Título",
     "to": "Destinatario",
     "track": "Canción",

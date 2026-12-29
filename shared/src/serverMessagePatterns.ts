@@ -165,6 +165,17 @@ export const SERVER_MESSAGE_PATTERNS: ReadonlyArray<{
     params: ['field', 'max'],
   },
   {
+    key: 'timeFormat',
+    pattern: /^(time) must look like HH:MM, from 00:00 to 23:59$/s,
+    params: ['field'],
+  },
+  {
+    key: 'timezoneName',
+    pattern:
+      /^(timezone) must be a time zone name, like Europe\/Paris or UTC$/s,
+    params: ['field'],
+  },
+  {
     key: 'ownEmail',
     pattern: /^(to) must be your own verified e-mail address$/s,
     params: ['field'],
