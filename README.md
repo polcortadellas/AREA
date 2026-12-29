@@ -49,17 +49,17 @@ Each note gives the attack scenario, the commands to reproduce it, the results a
 
 ## Services
 
-8 services with 13 Actions and 9 REActions. `/about.json` lists the same ones, generated from the code.
+8 services with 14 Actions and 10 REActions. `/about.json` lists the same ones, generated from the code.
 
 | Service | Account | Actions | REActions |
 |---|---|---|---|
-| GitHub | OAuth2 | `new_issue`, `issue_assigned`, `new_pr`, `review_requested`, `pr_merged`, `ci_failed` | `create_issue`, `create_comment` |
+| GitHub | OAuth2 | `new_issue`, `issue_assigned`, `new_pr`, `review_requested`, `pr_merged`, `ci_failed` | `create_issue`, `create_comment`, `open_issues_summary` |
 | Google | OAuth2 | `new_gmail` | `send_gmail`, `create_drive_file` |
 | Spotify | OAuth2 | `new_saved_track` | `add_to_playlist` |
 | Notion | OAuth2 | `new_page` | `create_page` |
 | Discord | Team bot and webhooks | `new_message` | `send_message`, `create_forum_thread` |
 | OpenWeather | API key of the server | `temperature_above`, `rain_forecast` | |
-| Timer | None | `every_interval` | |
+| Timer | None | `every_interval`, `every_day` | |
 | E-mail | None | | `send` |
 
 ## Repository layout

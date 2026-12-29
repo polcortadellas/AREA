@@ -36,6 +36,7 @@ func Register(r *node.Registry, mailer mail.Sender) {
 	r.RegisterTrigger(github.CIFailed{})
 	r.RegisterReaction(github.CreateComment{})
 	r.RegisterReaction(github.CreateIssue{})
+	r.RegisterReaction(github.OpenIssuesSummary{})
 
 	r.RegisterService(google.Service)
 	r.RegisterTrigger(google.NewGmail{})
@@ -57,6 +58,7 @@ func Register(r *node.Registry, mailer mail.Sender) {
 
 	r.RegisterService(timer.Service)
 	r.RegisterTrigger(timer.EveryInterval{})
+	r.RegisterTrigger(timer.EveryDay{})
 
 	r.RegisterService(email.Service)
 	r.RegisterReaction(email.Send{Sender: mailer})

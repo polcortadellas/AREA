@@ -58,6 +58,9 @@ const SAMPLES: Record<Exclude<ServerMessageKey, 'unknown'>, string> = {
   issueNumber: 'invalid config: issue_number must be a positive whole number',
   minutesRange:
     'invalid config: minutes must be a whole number from 1 to 10080',
+  timeFormat: 'invalid config: time must look like HH:MM, from 00:00 to 23:59',
+  timezoneName:
+    'invalid config: timezone must be a time zone name, like Europe/Paris or UTC',
   ownEmail: 'invalid config: to must be your own verified e-mail address',
   oneEmail:
     'invalid config: to must be one e-mail address, like name@example.com',
