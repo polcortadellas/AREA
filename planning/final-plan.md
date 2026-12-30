@@ -117,7 +117,7 @@ M-24 stayed open for 15 days after the MVP defense.
 | [#184](https://github.com/polcortadellas/AREA/issues/184) | Discord: new message in a channel | Achille | 19 Dec | 23 Dec | [#192](https://github.com/polcortadellas/AREA/pull/192) |
 | [#186](https://github.com/polcortadellas/AREA/issues/186) | Notion connector | Edu | 19 Dec | 27 Dec | [#203](https://github.com/polcortadellas/AREA/pull/203) |
 | [#193](https://github.com/polcortadellas/AREA/issues/193) | Fix: `npm audit` on Android | Achille | 23 Dec | 23 Dec | [#194](https://github.com/polcortadellas/AREA/pull/194) |
-| [#207](https://github.com/polcortadellas/AREA/issues/207) | Fix: failed runs page refresh | Pol | 28 Dec | open | — |
+| [#207](https://github.com/polcortadellas/AREA/issues/207) | Fix: failed runs page refresh | Pol | 28 Dec | 29 Dec | [#208](https://github.com/polcortadellas/AREA/pull/208) |
 | [#212](https://github.com/polcortadellas/AREA/issues/212) | Fix: growing retry delays | Pol | 29 Dec | 29 Dec | [#213](https://github.com/polcortadellas/AREA/pull/213) |
 
 Also added on 19 December: one defense note per member (#173 to #176), the split of F-19 into five deliverables (#177 to #181), the demo rehearsal (#185) and the delivery close (#187).
