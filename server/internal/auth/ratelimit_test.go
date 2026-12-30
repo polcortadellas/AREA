@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -87,6 +88,43 @@ func TestLoginIsLimitedPerAccount(t *testing.T) {
 	limiter.reset() // the window ended
 	if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "bob@example.com", "password": "right-password"}); rec.Code != http.StatusOK {
 		t.Errorf("after the window: %d, want 200: the user is never locked out for good", rec.Code)
+	}
+}
+
+// Every spelling the login accepts for one account shares its counter.
+func TestAccountLimitCoversEverySpelling(t *testing.T) {
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: Limit{1, time.Minute}, RegisterPerIP: wide, RegisterPerAccount: Limit{1, time.Minute}})
+	registeredUser(t, s, "bob@example.com", "right-password")
+	s.post("/auth/login", "198.51.100.7", map[string]string{"email": "bob@example.com", "password": "guess"})
+
+	for _, email := range []string{"<bob@example.com>", "<  bob@example.com>", `"bob"@example.com`, "<BOB@example.com> ()"} {
+		for _, path := range []string{"/auth/login", "/auth/register"} {
+			if rec := s.post(path, "198.51.100.7", map[string]string{"email": email, "password": "right-password"}); rec.Code != http.StatusTooManyRequests {
+				t.Errorf("%s as %q: %d, want 429", path, email, rec.Code)
+			}
+		}
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	s := &Service{limits: Limits{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("172.19.0.0/16")}}}
+	for _, c := range []struct{ name, remote, forwarded, want string }{
+		{"no proxy", "198.51.100.7:4000", "", "198.51.100.7"},
+		{"header from an untrusted client", "198.51.100.7:4000", "203.0.113.9", "198.51.100.7"},
+		{"behind the proxy", "172.19.0.5:4000", "203.0.113.9", "203.0.113.9"},
+		{"address invented by the client", "172.19.0.5:4000", "10.0.0.1, 203.0.113.9", "203.0.113.9"},
+		{"two proxies", "172.19.0.5:4000", "203.0.113.9, 172.19.0.6", "203.0.113.9"},
+		{"proxy without the header", "172.19.0.5:4000", "", "172.19.0.5"},
+		{"broken header", "172.19.0.5:4000", "nonsense", "172.19.0.5"},
+	} {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/auth/login", nil)
+		r.RemoteAddr = c.remote
+		if c.forwarded != "" {
+			r.Header.Set("X-Forwarded-For", c.forwarded)
+		}
+		if got := s.clientIP(r); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
 	}
 }
 
@@ -170,13 +208,16 @@ func TestAttemptsAreLoggedWithoutSecrets(t *testing.T) {
 }
 
 func TestLimitsFromEnv(t *testing.T) {
-	env := map[string]string{"AUTH_LIMIT_LOGIN_ACCOUNT": "5/10m", "AUTH_LIMIT_REGISTER_IP": "2/30s"}
+	env := map[string]string{"AUTH_LIMIT_LOGIN_ACCOUNT": "5/10m", "AUTH_LIMIT_REGISTER_IP": "2/30s", "TRUSTED_PROXIES": "172.19.0.0/16, 127.0.0.1/32"}
 	l, err := LimitsFromEnv(func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if l.LoginPerAccount != (Limit{5, 10 * time.Minute}) || l.RegisterPerIP != (Limit{2, 30 * time.Second}) {
 		t.Errorf("limits = %+v", l)
+	}
+	if len(l.TrustedProxies) != 2 || l.TrustedProxies[1].String() != "127.0.0.1/32" {
+		t.Errorf("trusted proxies = %v", l.TrustedProxies)
 	}
 	if l.LoginPerIP != DefaultLimits.LoginPerIP || l.RegisterPerAccount != DefaultLimits.RegisterPerAccount {
 		t.Errorf("unset limits should keep their defaults: %+v", l)
@@ -191,5 +232,8 @@ func TestLimitsFromEnv(t *testing.T) {
 		}); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+	if _, err := LimitsFromEnv(func(k string) string { return map[string]string{"TRUSTED_PROXIES": "proxy"}[k] }); err == nil {
+		t.Error("TRUSTED_PROXIES=proxy accepted")
 	}
 }

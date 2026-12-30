@@ -234,7 +234,8 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	}
 	authSvc.SetRateLimit(ratelimit.New(redisClient), limits)
 	slog.Info("auth rate limits", "login_ip", limits.LoginPerIP, "login_account", limits.LoginPerAccount,
-		"register_ip", limits.RegisterPerIP, "register_account", limits.RegisterPerAccount)
+		"register_ip", limits.RegisterPerIP, "register_account", limits.RegisterPerAccount,
+		"trusted_proxies", limits.TrustedProxies)
 
 	apiBaseURL := envOr("API_BASE_URL", "http://localhost:8080")
 	linker := oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), keys, webBaseURL, apiBaseURL)

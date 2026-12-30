@@ -9,6 +9,8 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +35,8 @@ type Limits struct {
 	LoginPerAccount    Limit
 	RegisterPerIP      Limit
 	RegisterPerAccount Limit
+	// Only these may name the client in X-Forwarded-For, anyone else could invent an address per attempt.
+	TrustedProxies []netip.Prefix
 }
 
 var DefaultLimits = Limits{
@@ -42,7 +46,8 @@ var DefaultLimits = Limits{
 	RegisterPerAccount: Limit{3, time.Hour},
 }
 
-// LimitsFromEnv reads AUTH_LIMIT_* as "<attempts>/<window>", e.g. "10/15m".
+// LimitsFromEnv reads AUTH_LIMIT_* as "<attempts>/<window>", e.g. "10/15m",
+// and TRUSTED_PROXIES as comma-separated CIDR ranges.
 func LimitsFromEnv(getenv func(string) string) (Limits, error) {
 	l := DefaultLimits
 	for name, dst := range map[string]*Limit{
@@ -62,6 +67,15 @@ func LimitsFromEnv(getenv func(string) string) (Limits, error) {
 			return Limits{}, fmt.Errorf("%s must look like 10/15m, got %q", name, v)
 		}
 		*dst = Limit{attempts, window}
+	}
+	if v := getenv("TRUSTED_PROXIES"); v != "" {
+		for _, raw := range strings.Split(v, ",") {
+			p, err := netip.ParsePrefix(strings.TrimSpace(raw))
+			if err != nil {
+				return Limits{}, fmt.Errorf("TRUSTED_PROXIES must look like 172.19.0.0/16, got %q", raw)
+			}
+			l.TrustedProxies = append(l.TrustedProxies, p)
+		}
 	}
 	return l, nil
 }
@@ -84,7 +98,7 @@ func (s *Service) allowed(w http.ResponseWriter, r *http.Request, action string,
 	if s.limiter == nil {
 		return true
 	}
-	ip := clientIP(r)
+	ip := s.clientIP(r)
 	var wait time.Duration
 	refused := ""
 	for _, c := range checks {
@@ -107,21 +121,40 @@ func (s *Service) allowed(w http.ResponseWriter, r *http.Request, action string,
 	return false
 }
 
-func ipCheck(r *http.Request, l Limit) check {
-	return check{name: "ip", key: "ip:" + clientIP(r), limit: l}
+func ipCheck(ip string, l Limit) check {
+	return check{name: "ip", key: "ip:" + ip, limit: l}
 }
 
 // The address is hashed so Redis never holds e-mail addresses.
 func accountCheck(email string, l Limit) check {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
+	// Same form as Login and Register, or "<bob@example.com>" would get its own counter.
+	account, err := normalizeEmail(email)
+	if err != nil {
+		account = email
+	}
+	sum := sha256.Sum256([]byte(account))
 	return check{name: "account", key: "account:" + hex.EncodeToString(sum[:16]), limit: l}
 }
 
-// The api is reached directly, without a proxy in front, so RemoteAddr is the client.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+// clientIP reads X-Forwarded-For from the right, where our proxies write, and
+// stops at the first address that is not one of them.
+func (s *Service) clientIP(r *http.Request) string {
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
-	return host
+	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(hops) - 1; i >= 0 && s.trustedProxy(ip); i-- {
+		hop, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if err != nil {
+			break
+		}
+		ip = hop.Unmap().String()
+	}
+	return ip
+}
+
+func (s *Service) trustedProxy(ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	return err == nil && slices.ContainsFunc(s.limits.TrustedProxies, func(p netip.Prefix) bool { return p.Contains(addr) })
 }
