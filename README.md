@@ -44,6 +44,7 @@ Each note gives the attack scenario, the commands to reproduce it, the results a
 | [Releases and deployment](docs/RELEASE.md) | How to release, redeploy, provoke a rollback and set up staging |
 | [Features and acceptance criteria](docs/FEATURES.md) | The MoSCoW scope, the catalogue features and the Definition of Done |
 | [How to contribute](HOWTOCONTRIBUTE.md) | Adding a service, an Action or a REAction |
+| [Final plan](planning/final-plan.md) and [post-mortem](docs/POST_MORTEM.md) | What was planned, what actually happened, why, and what we would do differently |
 | [Dogfooding](docs/DOGFOODING.md) | The workflows the team uses itself |
 | Demos: [MVP](#mvp-demo-a-bug-report-reaches-discord-and-e-mail), [multi-step](#multi-step-demo-follow-up-of-a-failed-ci-run) | Step by step, with the expected result |
 
