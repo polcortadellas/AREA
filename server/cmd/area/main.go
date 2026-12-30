@@ -34,6 +34,7 @@ import (
 	"github.com/polcortadellas/AREA/server/internal/node"
 	"github.com/polcortadellas/AREA/server/internal/oauth"
 	"github.com/polcortadellas/AREA/server/internal/queue"
+	"github.com/polcortadellas/AREA/server/internal/ratelimit"
 	"github.com/polcortadellas/AREA/server/internal/scheduler"
 	"github.com/polcortadellas/AREA/server/internal/seal"
 	"github.com/polcortadellas/AREA/server/internal/sso"
@@ -226,6 +227,14 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	redisClient := redis.NewClient(redisOpt)
 	defer func() { _ = redisClient.Close() }()
 	runQueue := queue.NewStreams(redisClient)
+
+	limits, err := auth.LimitsFromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
+	authSvc.SetRateLimit(ratelimit.New(redisClient), limits)
+	slog.Info("auth rate limits", "login_ip", limits.LoginPerIP, "login_account", limits.LoginPerAccount,
+		"register_ip", limits.RegisterPerIP, "register_account", limits.RegisterPerAccount)
 
 	apiBaseURL := envOr("API_BASE_URL", "http://localhost:8080")
 	linker := oauth.New(pool, redisClient, oauth.ProvidersFromEnv(os.Getenv, apiBaseURL), keys, webBaseURL, apiBaseURL)

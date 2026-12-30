@@ -47,6 +47,7 @@ type testServer struct {
 	t    *testing.T
 	mux  *http.ServeMux
 	mail *fakeMailer
+	svc  *Service
 }
 
 func newTestServer(t *testing.T) *testServer {
@@ -57,7 +58,7 @@ func newTestServer(t *testing.T) *testServer {
 	}
 	mux := http.NewServeMux()
 	svc.Routes(mux)
-	return &testServer{t: t, mux: mux, mail: mail}
+	return &testServer{t: t, mux: mux, mail: mail, svc: svc}
 }
 
 func (s *testServer) send(req *http.Request) *httptest.ResponseRecorder {

@@ -1,0 +1,195 @@
+package auth
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// fakeLimiter counts like ratelimit.Redis, but its windows only end on reset.
+type fakeLimiter struct {
+	counts map[string]int
+	err    error
+}
+
+func (f *fakeLimiter) Hit(_ context.Context, key string, limit int, window time.Duration) (bool, time.Duration, error) {
+	if f.err != nil {
+		return true, 0, f.err
+	}
+	f.counts[key]++
+	if f.counts[key] > limit {
+		return false, window, nil
+	}
+	return true, 0, nil
+}
+
+func (f *fakeLimiter) reset() { f.counts = map[string]int{} }
+
+// newLimitedServer is newTestServer with the limits turned on.
+func newLimitedServer(t *testing.T, limits Limits) (*testServer, *fakeLimiter) {
+	t.Helper()
+	s := newTestServer(t)
+	limiter := &fakeLimiter{counts: map[string]int{}}
+	s.svc.SetRateLimit(limiter, limits)
+	return s, limiter
+}
+
+func (s *testServer) post(path, ip string, body any) *httptest.ResponseRecorder {
+	s.t.Helper()
+	data, _ := json.Marshal(body)
+	req := httptest.NewRequestWithContext(s.t.Context(), http.MethodPost, path, bytes.NewReader(data))
+	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = ip + ":40000"
+	return s.send(req)
+}
+
+func errorCode(rec *httptest.ResponseRecorder) string {
+	var body struct {
+		Error string `json:"error"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &body)
+	return body.Error
+}
+
+var wide = Limit{1000, time.Hour}
+
+func registeredUser(t *testing.T, s *testServer, email, password string) {
+	t.Helper()
+	s.do("POST", "/auth/register", "", map[string]string{"email": email, "password": password})
+	s.do("POST", "/auth/verify-email", "", map[string]string{"token": s.mail.lastToken(t)})
+}
+
+func TestLoginIsLimitedPerAccount(t *testing.T) {
+	s, limiter := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: Limit{3, 15 * time.Minute}, RegisterPerIP: wide, RegisterPerAccount: wide})
+	registeredUser(t, s, "bob@example.com", "right-password")
+
+	for i := 1; i <= 3; i++ {
+		if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "bob@example.com", "password": "guess"}); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: %d, want 401", i, rec.Code)
+		}
+	}
+	// Even the right password is refused until the window ends, and from another address too.
+	rec := s.post("/auth/login", "203.0.113.9", map[string]string{"email": "BOB@example.com", "password": "right-password"})
+	if rec.Code != http.StatusTooManyRequests || errorCode(rec) != "too_many_attempts" {
+		t.Fatalf("over the limit: %d %s, want 429 too_many_attempts", rec.Code, rec.Body)
+	}
+	if got := rec.Header().Get("Retry-After"); got != "900" {
+		t.Errorf("Retry-After = %q, want 900", got)
+	}
+
+	limiter.reset() // the window ended
+	if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "bob@example.com", "password": "right-password"}); rec.Code != http.StatusOK {
+		t.Errorf("after the window: %d, want 200: the user is never locked out for good", rec.Code)
+	}
+}
+
+func TestLoginIsLimitedPerAddress(t *testing.T) {
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: Limit{2, time.Minute}, LoginPerAccount: wide, RegisterPerIP: wide, RegisterPerAccount: wide})
+
+	for _, email := range []string{"a@example.com", "b@example.com"} {
+		if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": email, "password": "x"}); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s: %d, want 401", email, rec.Code)
+		}
+	}
+	if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "c@example.com", "password": "x"}); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("third account from the same address: %d, want 429", rec.Code)
+	}
+	if rec := s.post("/auth/login", "203.0.113.9", map[string]string{"email": "c@example.com", "password": "x"}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("another address: %d, want 401", rec.Code)
+	}
+}
+
+// Registering an address again e-mails its owner, so the limit also stops mail flooding.
+func TestRegisterIsLimitedPerAccount(t *testing.T) {
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: wide, RegisterPerIP: wide, RegisterPerAccount: Limit{1, time.Hour}})
+	body := map[string]string{"email": "carol@example.com", "password": "s3cret-password"}
+
+	if rec := s.post("/auth/register", "198.51.100.7", body); rec.Code != http.StatusAccepted {
+		t.Fatalf("first: %d, want 202", rec.Code)
+	}
+	rec := s.post("/auth/register", "198.51.100.8", body)
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "3600" {
+		t.Errorf("second: %d Retry-After %q, want 429 and 3600", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if n := len(s.mail.sent); n != 1 {
+		t.Errorf("%d e-mails sent, want 1", n)
+	}
+}
+
+func TestRegisterIsLimitedPerAddress(t *testing.T) {
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: wide, RegisterPerIP: Limit{1, time.Hour}, RegisterPerAccount: wide})
+
+	s.post("/auth/register", "198.51.100.7", map[string]string{"email": "d@example.com", "password": "s3cret-password"})
+	if rec := s.post("/auth/register", "198.51.100.7", map[string]string{"email": "e@example.com", "password": "s3cret-password"}); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("second account from the same address: %d, want 429", rec.Code)
+	}
+}
+
+func TestLoginStillWorksWhenTheLimiterIsDown(t *testing.T) {
+	s, limiter := newLimitedServer(t, Limits{LoginPerIP: Limit{1, time.Minute}, LoginPerAccount: Limit{1, time.Minute}, RegisterPerIP: wide, RegisterPerAccount: wide})
+	registeredUser(t, s, "dave@example.com", "right-password")
+	limiter.err = errors.New("redis down")
+
+	for i := 0; i < 3; i++ {
+		if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "dave@example.com", "password": "right-password"}); rec.Code != http.StatusOK {
+			t.Fatalf("attempt %d: %d, want 200", i, rec.Code)
+		}
+	}
+}
+
+// Limited and failed attempts are logged with the address, never the e-mail or the password.
+func TestAttemptsAreLoggedWithoutSecrets(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: Limit{1, time.Minute}, RegisterPerIP: wide, RegisterPerAccount: wide})
+	for i := 0; i < 2; i++ {
+		s.post("/auth/login", "198.51.100.7", map[string]string{"email": "eve@example.com", "password": "hunter2-secret"})
+	}
+
+	out := logs.String()
+	for _, want := range []string{"auth: login failed", "auth: rate limited", "ip=198.51.100.7", "limit=account", "retry_after_s=60"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("logs lack %q:\n%s", want, out)
+		}
+	}
+	for _, secret := range []string{"hunter2-secret", "eve@example.com"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("logs contain %q:\n%s", secret, out)
+		}
+	}
+}
+
+func TestLimitsFromEnv(t *testing.T) {
+	env := map[string]string{"AUTH_LIMIT_LOGIN_ACCOUNT": "5/10m", "AUTH_LIMIT_REGISTER_IP": "2/30s"}
+	l, err := LimitsFromEnv(func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.LoginPerAccount != (Limit{5, 10 * time.Minute}) || l.RegisterPerIP != (Limit{2, 30 * time.Second}) {
+		t.Errorf("limits = %+v", l)
+	}
+	if l.LoginPerIP != DefaultLimits.LoginPerIP || l.RegisterPerAccount != DefaultLimits.RegisterPerAccount {
+		t.Errorf("unset limits should keep their defaults: %+v", l)
+	}
+
+	for _, bad := range []string{"5", "x/10m", "5/x", "0/10m", "5/-1m"} {
+		if _, err := LimitsFromEnv(func(k string) string {
+			if k == "AUTH_LIMIT_LOGIN_IP" {
+				return bad
+			}
+			return ""
+		}); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
