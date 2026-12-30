@@ -42,6 +42,10 @@ describe('registerErrorKey', () => {
       new ApiError(400, { error: 'weak_password' }),
       'auth.validation.passwordLength',
     ],
+    [
+      new ApiError(429, { error: 'too_many_attempts' }),
+      'auth.errors.tooManyAttempts',
+    ],
     [new ApiError(500, { error: 'internal_error' }), 'auth.errors.unknown'],
     [new NetworkError('timeout'), 'auth.errors.timeout'],
     [new NetworkError('network'), 'auth.errors.network'],

@@ -24,7 +24,10 @@ export class TokenStorageError extends Error {
 }
 
 type RequestErrorKey =
-  'auth.errors.timeout' | 'auth.errors.network' | 'auth.errors.unknown';
+  | 'auth.errors.timeout'
+  | 'auth.errors.network'
+  | 'auth.errors.tooManyAttempts'
+  | 'auth.errors.unknown';
 
 export type AuthErrorKey =
   | 'auth.errors.invalidCredentials'
@@ -75,6 +78,9 @@ function requestErrorKey(error: unknown): RequestErrorKey {
     return error.reason === 'timeout'
       ? 'auth.errors.timeout'
       : 'auth.errors.network';
+  }
+  if (error instanceof ApiError && error.status === 429) {
+    return 'auth.errors.tooManyAttempts';
   }
   return 'auth.errors.unknown';
 }
