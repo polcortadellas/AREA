@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { DeadRun } from '@area/shared';
+import type { DeadRun, RunDetail } from '@area/shared';
 import { server } from '@/mocks/node';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute, signIn } from '@/test/render';
@@ -109,13 +109,12 @@ describe('DeadRunsPage', () => {
 
     await user.click(replay);
 
-    expect(
-      await screen.findByRole('button', { name: 'Replaying…' }),
-    ).toHaveAttribute('aria-disabled', 'true');
     expect(router.state.location.pathname).toBe(`/runs/dead/${DEAD_RUN_ID}`);
     expect(
       await screen.findByText('Replay started. Waiting for the result…'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Dead-lettered/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
     expect(await screen.findByText('No failed runs')).toBeInTheDocument();
 
     // The next poll of the run reads it finished.
@@ -126,9 +125,42 @@ describe('DeadRunsPage', () => {
         { timeout: 5_000 },
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replay' })).toHaveAttribute(
+    expect(screen.queryByText(/Dead-lettered/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Replay/ }),
+    ).not.toBeInTheDocument();
+  }, 10_000);
+
+  it('offers Replay again when the replayed run dies again', async () => {
+    const dead = (await (
+      await fetch(`http://localhost/runs/${DEAD_RUN_ID}`)
+    ).json()) as RunDetail;
+    let current = dead;
+    server.use(
+      http.get(`*/runs/${DEAD_RUN_ID}`, () => HttpResponse.json(current)),
+      http.post('*/runs/:runId/replay', () => {
+        current = { ...dead, status: 'PENDING', steps: [] };
+        return HttpResponse.json({ id: DEAD_RUN_ID }, { status: 202 });
+      }),
+    );
+    const { user } = renderRoute(`/runs/dead/${DEAD_RUN_ID}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Replay' }));
+    await screen.findByText('Replay started. Waiting for the result…');
+    expect(
+      screen.queryByRole('button', { name: /Replay/ }),
+    ).not.toBeInTheDocument();
+
+    current = dead;
+    expect(
+      await screen.findByText(
+        'The replay failed again. Check the step error below.',
+        {},
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Replay' })).not.toHaveAttribute(
       'aria-disabled',
-      'true',
     );
   }, 10_000);
 
