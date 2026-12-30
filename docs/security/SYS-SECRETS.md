@@ -10,7 +10,7 @@ Owner: Achille (#67). Gitleaks was set up in #115, the log check in #59.
 ## Attack scenario
 
 - **Attacker:** anyone who can read the repository, pull an image or read the container logs. No AREA account is needed.
-- **Target:** the database and Redis passwords, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, the OAuth client secrets, the Discord bot token and the tokens of the users.
+- **Target:** the database and Redis passwords, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, the OAuth client secrets, the Discord bot token, the SMTP password and the tokens of the users.
 - **Action:** search the Git history, the image configuration and the logs. A secret deleted in a later commit is still in the history.
 - **Impact without the protection:** with `JWT_SECRET` the attacker signs a session for any user. With `TOKEN_ENCRYPTION_KEY` and a database dump they read every linked account's token.
 

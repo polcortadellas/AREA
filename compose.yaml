@@ -12,8 +12,10 @@ x-server: &server
   environment: &server-env
     DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/${POSTGRES_DB:?copy .env.example to .env}?sslmode=disable
     REDIS_URL: redis://:${REDIS_PASSWORD:?copy .env.example to .env}@redis:6379/0
-    SMTP_HOST: mailpit
-    SMTP_PORT: "1025"
+    SMTP_HOST: ${SMTP_HOST:-mailpit}
+    SMTP_PORT: ${SMTP_PORT:-1025}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     SMTP_FROM: ${SMTP_FROM:-AREA <no-reply@area.local>}
     TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?add TOKEN_ENCRYPTION_KEY to .env, see .env.example}
     TOKEN_ENCRYPTION_OLD_KEY: ${TOKEN_ENCRYPTION_OLD_KEY:-}
