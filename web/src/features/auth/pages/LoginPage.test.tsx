@@ -98,6 +98,24 @@ describe('LoginPage', () => {
     expect(alert).not.toHaveTextContent('Google');
   });
 
+  it('asks to wait when the server refuses too many attempts', async () => {
+    server.use(
+      http.post('*/auth/login', () =>
+        HttpResponse.json(
+          { error: 'too_many_attempts' },
+          { status: 429, headers: { 'Retry-After': '900' } },
+        ),
+      ),
+    );
+    const { user } = renderRoute('/login');
+
+    await logIn(user, mockUser.email, mockPassword);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many attempts. Wait a few minutes and try again.',
+    );
+  });
+
   it('returns to the requested page after logging in', async () => {
     const { user } = renderRoute('/login?next=%2Fdoes-not-exist');
 
