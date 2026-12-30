@@ -110,6 +110,23 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | 5 | One documented action redeploys any earlier release | Actions > **Deploy to staging** > Run workflow ([RELEASE.md](RELEASE.md#redeploy-an-earlier-release)) | `make test-deploy` redeploys an earlier release ([test-deploy.sh](../scripts/test-deploy.sh)). On staging, from GitHub: `v0.9.0-rc4` was running, [`v0.9.0-rc3` was put back](https://github.com/polcortadellas/AREA/actions/runs/52406350532) and then [`v0.9.0-rc4` again](https://github.com/polcortadellas/AREA/actions/runs/52406518390) |
 | 6 | A live badge in the README shows the state of `main` and leads to its latest run | Top of the [README](../README.md) | [ci.yml](../.github/workflows/ci.yml) |
 
+## Outside the catalogue selection
+
+### SEC-AUTH: registration and login resist abuse (Edu)
+
+Additional work, pending the evaluator's acceptance, so it is not in FEATURES.md.
+
+| # | Criterion | Where to observe | Evidence |
+|---|---|---|---|
+| 1 | Exact redirect allow list, a close but invalid target is rejected | Google Cloud and GitHub consoles hold the list | [SEC-AUTH.md, section 1](security/SEC-AUTH.md#1-exact-redirect-targets): Google answers `redirect_uri_mismatch` to four close targets |
+| 2 | An unsolicited or replayed callback is rejected | `/auth/google/callback?state=madeup` | `TestCallbackStateWorksOnce`, `TestCallbackStateIsSingleUse`; [section 2](security/SEC-AUTH.md#2-unsolicited-or-replayed-callbacks) |
+| 3 | Code interception is mitigated and explained | `code_challenge_method=S256` in the Google URL | `TestStartRedirectsToGoogleWithPKCEAndNonce`; [section 3](security/SEC-AUTH.md#3-authorization-code-interception) |
+| 4 | The same protections on mobile | Android login and Google sign-in | `TestMobileSignInNonceWorksOnce`, [googleFlow.test.ts](../mobile/src/features/auth/google/googleFlow.test.ts); [section 4](security/SEC-AUTH.md#4-the-same-protections-on-mobile) |
+| 5 | Registration and login are rate limited with documented limits | `AUTH_LIMIT_*` in `.env.example` | `TestLoginIsLimitedPerAccount`, `TestRegisterIsLimitedPerAccount` ([ratelimit_test.go](../server/internal/auth/ratelimit_test.go)) |
+| 6 | 429 and `Retry-After`, seen by replaying the attack loop | `scripts/attack-login.sh someone@example.com 15` | Before and after outputs in [section 5](security/SEC-AUTH.md#5-rate-limits-on-registration-and-login) |
+| 7 | No permanent lockout, recovery stated | Wait for `Retry-After`, then log in | `TestTheWindowExpiresOnItsOwn`; [section 6](security/SEC-AUTH.md#6-nobody-is-locked-out-for-good) |
+| 8 | Attempts logged with address and time, never the password; two indicators | `docker compose logs api \| grep 'auth:'` | `TestAttemptsAreLoggedWithoutSecrets`; [section 7](security/SEC-AUTH.md#7-what-is-recorded-and-attack-indicators) |
+
 ## Common base (FEATURES.md, section 2)
 
 | Feature | Where observed | Evidence |
