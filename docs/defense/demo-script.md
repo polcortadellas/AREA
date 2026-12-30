@@ -78,10 +78,8 @@ docker compose start worker
 
 ```bash
 docker compose stop mailpit     # then press Run now once
-docker compose start mailpit    # when the run is DEAD, then Failed runs, F5, Replay
+docker compose start mailpit    # when the run is DEAD, then Failed runs, Replay
 ```
-
-**Refresh "Failed runs" with F5.** The page can show an old list for 30 s and say "No failed runs" when the run is already DEAD in the history.
 
 **Expected:** DEAD after 5 attempts, in 15 to 34 s, usually about 25 s (part of each wait is random). Each wait is longer than the one before: 1–2, 2–4, 4–8 and 8–16 s. The replay ends in 1 s. **Discord has only one message**: the step that worked is not done again.
 
