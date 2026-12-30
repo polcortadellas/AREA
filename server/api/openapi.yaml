@@ -137,6 +137,8 @@ paths:
                 $ref: "#/components/schemas/RegisterAccepted"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
 
   /auth/verify-email:
     post:
@@ -189,6 +191,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/TooManyAttempts"
 
   /auth/me:
     get:
@@ -865,6 +869,21 @@ components:
           schema:
             type: string
             example: Bearer realm="area"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyAttempts:
+      description: |
+        Too many attempts from this address or for this e-mail
+        (`too_many_attempts`). Even a correct password is refused until the
+        window ends; Retry-After says when.
+      headers:
+        Retry-After:
+          description: Seconds until the next attempt can succeed.
+          schema:
+            type: integer
+            example: 900
       content:
         application/json:
           schema:
