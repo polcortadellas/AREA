@@ -94,7 +94,7 @@ Each of us:
 | Achille | I would restart right after the MVP: my first three final tasks finished 1, 6 and 7 days late. | Sooner |
 | Edu | *to write* | |
 | Keigan | *to write* | |
-| Pol | *to write* | |
+| Pol | I would aim higher in the MVP, to have a more developed product in the final. | Ambition |
 
 ## 7. What was left out
 
