@@ -347,7 +347,7 @@
     },
     "errors": {
       "invalidCredentials": "Correo o contraseña incorrectos.",
-      "tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "tooManyAttempts": "Demasiados intentos. Vuelve a intentarlo más tarde, puede tardar hasta una hora.",
       "emailNotVerified": "Primero confirma tu correo con el enlace que te enviamos. Si ha caducado, regístrate de nuevo para recibir otro.",
       "invalidToken": "Este enlace no es válido, ya se ha usado o ha caducado. Regístrate de nuevo para recibir otro.",
       "invalidEmail": "Introduce un correo electrónico válido.",

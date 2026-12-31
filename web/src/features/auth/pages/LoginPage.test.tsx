@@ -112,7 +112,7 @@ describe('LoginPage', () => {
     await logIn(user, mockUser.email, mockPassword);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Too many attempts. Wait a few minutes and try again.',
+      'Too many attempts. Try again later, it can take up to an hour.',
     );
   });
 

@@ -133,9 +133,10 @@ summary: 401 x30
 - On registration, the per-account limit also stops someone from flooding a victim's inbox, because registering an address again e-mails its owner.
 - The account key is a hash of the e-mail in the same normalized form the login uses, so `<bob@example.com>` and `bob@example.com` share one counter and Redis never holds e-mail addresses.
 - Behind the HTTPS proxy of staging, the address comes from `X-Forwarded-For`. The API reads it only when the request comes from a network in `TRUSTED_PROXIES`, and takes the last address that is not a proxy, so a client cannot invent one.
-- Every attempt counts, successful or not. The API checks the limit before the password, so the answer does not tell whether a guess was right.
+- The address is always checked first. Once it is over its limit, its attempts no longer count against any account, so a blocked address cannot use up the attempts of other users.
+- Every attempt that passes the address check counts, successful or not. The API checks the limit before the password, so the answer does not tell whether a guess was right.
 
-**Over the limit** the API answers `429 Too Many Requests` with `{"error": "too_many_attempts"}` and `Retry-After: <seconds until the window ends>` (documented in `openapi.yaml`). The web and Android clients show "Too many attempts. Wait a few minutes and try again."
+**Over the limit** the API answers `429 Too Many Requests` with `{"error": "too_many_attempts"}` and `Retry-After: <seconds until the window ends>` (documented in `openapi.yaml`). The web and Android clients show "Too many attempts. Try again later, it can take up to an hour."
 
 **After.** The same loop, against the rebuilt API, for an address with no account:
 
@@ -165,7 +166,7 @@ Observed with the account window shortened to 1 minute (`AUTH_LIMIT_LOGIN_ACCOUN
 16:56:58 real password: HTTP/1.1 200 OK
 ```
 
-**Recovery for the user:** wait for the time in the message, at most 15 minutes for login and 1 hour for registration. Signing in with Google does not use these counters.
+**Recovery for the user:** wait until the window ends, at most 15 minutes for login and 1 hour for registration. Signing in with Google does not use these counters.
 
 ## 7. What is recorded, and attack indicators
 
@@ -194,7 +195,9 @@ Tests, in `server/` with the test database and Redis of the [README](../../READM
 | `TestLoginIsLimitedPerAccount` ([auth/ratelimit_test.go](../../server/internal/auth/ratelimit_test.go)) | 429 with `Retry-After` after the limit, even with the right password and from another address; 200 once the window ends |
 | `TestLoginIsLimitedPerAddress` | one address trying many accounts is limited; another address is not |
 | `TestRegisterIsLimitedPerAccount`, `TestRegisterIsLimitedPerAddress` | the same for registration; no extra e-mail is sent |
+| `TestBlockedAddressDoesNotUseUpAccounts` | an address over its limit cannot block other accounts |
 | `TestLoginStillWorksWhenTheLimiterIsDown` | if Redis fails, users can still log in |
+| `TestLoginDoesNotWaitForAHungLimiter` | if Redis does not answer, the login goes on after about 1 second |
 | `TestAttemptsAreLoggedWithoutSecrets` | the logs have the address and the limit, never the e-mail or the password |
 | `TestAccountLimitCoversEverySpelling` | other spellings of the same e-mail do not get a new counter |
 | `TestClientIP` | the client's address is read from a trusted proxy only, and an invented one is ignored |
@@ -212,8 +215,8 @@ docker compose logs api | grep 'auth:'
 
 - **Shared address behind Docker Desktop.** On a laptop with Docker Desktop, the API sees every client as the Docker gateway (`172.19.0.1` above), so the per-address limit is shared by everyone on that machine. On a Linux server the API sees the real address.
 - **The proxy must be configured.** Behind a proxy, `TRUSTED_PROXIES` must hold its network. If it is empty or wrong, every client shares the proxy's address: 30 logins per 15 minutes for all of them together. Check it with the `ip` in the logs after a failed login.
-- **Fails open.** If Redis is down, nothing is limited. We chose this because a login outage hurts every user; it is logged (indicator 4).
-- **Lockout of one account.** Anyone who knows an e-mail address can keep its login window full and stop the real user from logging in with a password. Each window ends on its own, and Google sign-in still works.
+- **Fails open.** If Redis is down or does not answer within 1 second, nothing is limited. We chose this because a login outage hurts every user; it is logged (indicator 4).
+- **Lockout of one account.** Anyone who knows an e-mail address can keep its login window full and stop the real user from logging in with a password. Each window ends on its own, and Google sign-in still works. With its 30 attempts, one address can still block about 3 accounts (10 attempts each) for 15 minutes.
 - **Fixed windows.** An attacker can send the full limit at the end of one window and again at the start of the next: at most 20 guesses per account in a short burst, then 10 per 15 minutes.
 - **Other endpoints.** Only `/auth/login` and `/auth/register` are limited. `/auth/verify-email` takes a 32-byte random token, which cannot be guessed.
 - **GitHub's rule is looser.** GitHub accepts any `redirect_uri` on the registered host and port whose path is under the registered callback. The target stays on our API, which has no open redirect.

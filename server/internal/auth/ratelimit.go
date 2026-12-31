@@ -80,6 +80,9 @@ func LimitsFromEnv(getenv func(string) string) (Limits, error) {
 	return l, nil
 }
 
+// limiterTimeout is how long a login may wait for Redis before it goes through unlimited.
+const limiterTimeout = time.Second
+
 // SetRateLimit turns the limits on. Without it nothing is limited, as in tests.
 func (s *Service) SetRateLimit(limiter Limiter, limits Limits) {
 	s.limiter, s.limits = limiter, limits
@@ -91,34 +94,33 @@ type check struct {
 	limit Limit
 }
 
-// allowed counts the attempt against every check and answers 429 when one is
-// exceeded. If Redis is down the attempt goes through: a login outage would
-// hurt every user, a missing limit only helps an attacker for that time.
+// allowed counts the attempt against each check in order and answers 429 at the
+// first one exceeded. The address goes first, so once it is blocked it can no
+// longer use up the attempts of other accounts. If Redis is down the attempt
+// goes through: a login outage would hurt every user, a missing limit only
+// helps an attacker for that time.
 func (s *Service) allowed(w http.ResponseWriter, r *http.Request, action string, checks ...check) bool {
 	if s.limiter == nil {
 		return true
 	}
 	ip := s.clientIP(r)
-	var wait time.Duration
-	refused := ""
+	ctx, cancel := context.WithTimeout(r.Context(), limiterTimeout)
+	defer cancel()
 	for _, c := range checks {
-		ok, retry, err := s.limiter.Hit(r.Context(), action+":"+c.key, c.limit.Max, c.limit.Window)
+		ok, wait, err := s.limiter.Hit(ctx, action+":"+c.key, c.limit.Max, c.limit.Window)
 		if err != nil {
 			slog.Warn("auth: rate limit unavailable, attempt allowed", "action", action, "err", err)
 			return true
 		}
-		if !ok && retry > wait {
-			wait, refused = retry, c.name
+		if !ok {
+			seconds := int(math.Ceil(wait.Seconds()))
+			slog.Warn("auth: rate limited", "action", action, "limit", c.name, "ip", ip, "retry_after_s", seconds)
+			w.Header().Set("Retry-After", strconv.Itoa(seconds))
+			httpjson.Error(w, http.StatusTooManyRequests, "too_many_attempts")
+			return false
 		}
 	}
-	if refused == "" {
-		return true
-	}
-	seconds := int(math.Ceil(wait.Seconds()))
-	slog.Warn("auth: rate limited", "action", action, "limit", refused, "ip", ip, "retry_after_s", seconds)
-	w.Header().Set("Retry-After", strconv.Itoa(seconds))
-	httpjson.Error(w, http.StatusTooManyRequests, "too_many_attempts")
-	return false
+	return true
 }
 
 func ipCheck(ip string, l Limit) check {

@@ -18,9 +18,18 @@ import (
 type fakeLimiter struct {
 	counts map[string]int
 	err    error
+	hang   bool // answers only when the caller gives up
 }
 
-func (f *fakeLimiter) Hit(_ context.Context, key string, limit int, window time.Duration) (bool, time.Duration, error) {
+func (f *fakeLimiter) Hit(ctx context.Context, key string, limit int, window time.Duration) (bool, time.Duration, error) {
+	if f.hang {
+		select {
+		case <-ctx.Done():
+			return true, 0, ctx.Err()
+		case <-time.After(10 * time.Second):
+			return true, 0, errors.New("nobody gave up")
+		}
+	}
 	if f.err != nil {
 		return true, 0, f.err
 	}
@@ -144,6 +153,22 @@ func TestLoginIsLimitedPerAddress(t *testing.T) {
 	}
 }
 
+// Or one address could block the login of any number of accounts.
+func TestBlockedAddressDoesNotUseUpAccounts(t *testing.T) {
+	s, _ := newLimitedServer(t, Limits{LoginPerIP: Limit{1, time.Minute}, LoginPerAccount: Limit{2, time.Minute}, RegisterPerIP: wide, RegisterPerAccount: wide})
+	registeredUser(t, s, "bob@example.com", "right-password")
+
+	s.post("/auth/login", "198.51.100.7", map[string]string{"email": "a@example.com", "password": "x"})
+	for i := 0; i < 3; i++ {
+		if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "bob@example.com", "password": "x"}); rec.Code != http.StatusTooManyRequests {
+			t.Fatalf("blocked address: %d, want 429", rec.Code)
+		}
+	}
+	if rec := s.post("/auth/login", "203.0.113.9", map[string]string{"email": "bob@example.com", "password": "right-password"}); rec.Code != http.StatusOK {
+		t.Errorf("the user from another address: %d, want 200", rec.Code)
+	}
+}
+
 // Registering an address again e-mails its owner, so the limit also stops mail flooding.
 func TestRegisterIsLimitedPerAccount(t *testing.T) {
 	s, _ := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: wide, RegisterPerIP: wide, RegisterPerAccount: Limit{1, time.Hour}})
@@ -179,6 +204,18 @@ func TestLoginStillWorksWhenTheLimiterIsDown(t *testing.T) {
 		if rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "dave@example.com", "password": "right-password"}); rec.Code != http.StatusOK {
 			t.Fatalf("attempt %d: %d, want 200", i, rec.Code)
 		}
+	}
+}
+
+func TestLoginDoesNotWaitForAHungLimiter(t *testing.T) {
+	s, limiter := newLimitedServer(t, Limits{LoginPerIP: wide, LoginPerAccount: wide, RegisterPerIP: wide, RegisterPerAccount: wide})
+	registeredUser(t, s, "frank@example.com", "right-password")
+	limiter.hang = true
+
+	start := time.Now()
+	rec := s.post("/auth/login", "198.51.100.7", map[string]string{"email": "frank@example.com", "password": "right-password"})
+	if took := time.Since(start); rec.Code != http.StatusOK || took > 5*time.Second {
+		t.Errorf("%d after %v, want 200 in about %v", rec.Code, took, limiterTimeout)
 	}
 }
 

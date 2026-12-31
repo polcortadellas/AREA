@@ -224,6 +224,8 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	if err != nil {
 		return fmt.Errorf("REDIS_URL: %w", err)
 	}
+	// Without it go-redis ignores the deadline of the login limits, and a hung Redis blocks the login.
+	redisOpt.ContextTimeoutEnabled = true
 	redisClient := redis.NewClient(redisOpt)
 	defer func() { _ = redisClient.Close() }()
 	runQueue := queue.NewStreams(redisClient)
