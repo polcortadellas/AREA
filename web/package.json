@@ -68,5 +68,8 @@
     "typescript-eslint": "^8.30.1",
     "vite": "^6.4.6",
     "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "js-yaml": "^4.3.3"
   }
 }
