@@ -50,7 +50,7 @@ Categories and point values match the official rubric index (Cat. 1 = 1 pt, Cat.
 | Dependency Health Checks<br>[SYS-HEALTH] | Cat. 1<br>(1 pt) | Strictly bounded (< 1s, 800ms timeout) GET /healthz probe checking PostgreSQL, Redis, worker heartbeat, and OIDC providers without leaking secrets. | Design multi-dependency readiness probes that fail fast under network stalls and expose backend observability. | Stopping PostgreSQL, Redis, or workers returns HTTP 503 naming the failing component in < 1s; restarting restores HTTP 200. | Pol<br>(1 pt) |
 | Secrets Management & Scanning<br>[SYS-SECRETS] | Cat. 1<br>(1 pt) | Clean Git history enforced by Gitleaks, complete .env.example, environment-based secret injection, and automated log redaction. | Enforce zero-trust credential hygiene across Git history, runtime configuration, and structured application logs. | Full execution log grep and Gitleaks history scan during defense confirm zero leaked secrets. | Achille<br>(1 pt) |
 
-Added on December 19, on top of these 15 points: **SYS-RELEASE** (2 pts, Pol, #168), tagged images, automatic releases and a staging deployment that rolls back by itself. Its criteria are in section 4.
+SYS-RELEASE and SEC-AUTH are additional work, outside this selection and its 15 points: see the end of section 4.
 
 ## 4. Definition of Done & Feature Acceptance Criteria
 
@@ -83,6 +83,16 @@ Feature acceptance criteria (condensed from the catalogue; the full wording is c
 | SEC-DEPS | GitHub Actions history; docs/security/SEC-DEPS.md | (1) Scanning runs automatically on every contribution across server and both clients. (2) A stated severity threshold blocks contributions, shown in history or provoked live with a known-vulnerable dependency. (3) The current report is reachable and the most severe open finding is explained. (4) Accepted findings record rationale and compensating measures. (5) The team explains how a newly disclosed vulnerability reaches its attention (scheduled scan and repository alerts). | Edu (evidence with Achille) |
 | SYS-HEALTH | GET /healthz | (1) A machine-readable endpoint reports each dependency separately: PostgreSQL, Redis, the OIDC provider and the hook runner (scheduler/worker heartbeat). (2) A required dependency failure turns the answer into a failing status. (3) The evaluator stops the database container and sees it identified. (4) Checks are bounded so the endpoint answers within one second. (5) No secret, connection string or stack trace is exposed. | Pol |
 | SYS-SECRETS | Gitleaks CI; .env.example; log grep of a full run | (1) Secret scanning over current content and history is clean, or every historical secret is documented as revoked with proof. (2) A complete .env.example documents every variable with a description and harmless placeholder. (3) A fresh clone configured from it starts the product, done by the evaluator. (4) Secrets reach containers through the environment, never committed files or baked images. (5) No secret appears in any service log. | Achille |
+
+### Additional work, outside the selection
+
+Added on December 19, 2026, after the selection was locked, so neither counts in the 15 points:
+
+- **SYS-RELEASE** (Pol, #168): tagged images, automatic releases and a staging deployment that rolls back by itself. Its criteria are in the table below.
+- **SEC-AUTH** (Edu, #182): login and registration resist abuse. Its criteria and evidence are in the [traceability matrix](TRACEABILITY.md#outside-the-catalogue-selection) and in [SEC-AUTH.md](security/SEC-AUTH.md).
+
+| Feature | Where Observed | Acceptance Criteria (Definition of Done) | Owner |
+|---|---|---|---|
 | SYS-RELEASE | GitHub Releases and Actions; `GET /version`; docs/RELEASE.md | (1) Every integration into main builds the server and web images once, tags them with their commit and publishes them, and the evaluator pulls one by its tag. (2) A version tag produces a release by automation, with its images, the installable Android application and a changelog since the previous release. (3) The deployment runs published images, never builds on its target, and the running version matches a release and its commit. (4) A deployment whose check fails is stopped and the previous release is put back without human action. (5) One documented command or action redeploys any earlier release, done by the evaluator. (6) A live badge in the README shows the state of main and leads to its latest run. | Pol |
 
 ## 5. Priority 3: Should Have & Priority 4: Could Have / Won't Have

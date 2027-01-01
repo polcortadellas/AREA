@@ -1,6 +1,6 @@
 # Rubric traceability matrix
 
-For each acceptance criterion in [FEATURES.md](FEATURES.md) (section 4 for the catalogue, section 2 for the common base): where an evaluator can observe it, and the evidence that it holds. Tests named here run in CI (`ci.yml`, job `server`) against a real PostgreSQL and Redis unless marked otherwise.
+For each acceptance criterion in [FEATURES.md](FEATURES.md) (section 4 for the catalogue and SYS-RELEASE, section 2 for the common base): where an evaluator can observe it, and the evidence that it holds. Tests named here run in CI (`ci.yml`, job `server`) against a real PostgreSQL and Redis unless marked otherwise.
 
 Paths are from the repository root. `make up` starts the stack; the web client is on http://localhost:8081.
 
@@ -99,6 +99,10 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | 4 | Secrets reach containers through the environment only | `compose.yaml` `x-server-env`; `docker image inspect area-server` | SYS-SECRETS.md, "Verification", step 3; SEC-CRYPTO.md, "Protection" (key provisioning) |
 | 5 | No secret in any service log | `make check-logs` | SYS-SECRETS.md, "Verification", step 4; [scripts/check-logs.sh](../scripts/check-logs.sh); connector tests check that tokens and keys stay out of errors |
 
+## Outside the catalogue selection
+
+Additional work: it is not part of the 9 selected features or their 15 points.
+
 ### SYS-RELEASE: tagged releases, deployment and rollback (Pol)
 
 | # | Criterion | Where observed | Evidence |
@@ -110,11 +114,9 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | 5 | One documented action redeploys any earlier release | Actions > **Deploy to staging** > Run workflow ([RELEASE.md](RELEASE.md#redeploy-an-earlier-release)) | `make test-deploy` redeploys an earlier release ([test-deploy.sh](../scripts/test-deploy.sh)). On staging, from GitHub: `v0.9.0-rc4` was running, [`v0.9.0-rc3` was put back](https://github.com/polcortadellas/AREA/actions/runs/52406350532) and then [`v0.9.0-rc4` again](https://github.com/polcortadellas/AREA/actions/runs/52406518390) |
 | 6 | A live badge in the README shows the state of `main` and leads to its latest run | Top of the [README](../README.md) | [ci.yml](../.github/workflows/ci.yml) |
 
-## Outside the catalogue selection
-
 ### SEC-AUTH: registration and login resist abuse (Edu)
 
-Additional work, pending the evaluator's acceptance, so it is not in FEATURES.md.
+Pending the evaluator's acceptance. Its criteria are the ones below, not in FEATURES.md.
 
 | # | Criterion | Where to observe | Evidence |
 |---|---|---|---|
