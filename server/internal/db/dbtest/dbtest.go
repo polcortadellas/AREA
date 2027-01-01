@@ -1,3 +1,4 @@
+// Package dbtest gives each test its own PostgreSQL database.
 package dbtest
 
 import (

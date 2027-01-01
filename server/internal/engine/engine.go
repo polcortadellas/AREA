@@ -1,3 +1,6 @@
+// Package engine executes one run: it walks the workflow tree from the trigger
+// and records every step in run_steps, which is what makes retries and replays
+// resume instead of starting over.
 package engine
 
 import (

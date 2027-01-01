@@ -2,6 +2,31 @@
 
 This guide adds a node to the server. A node is an Action (a trigger, which detects events) or a REAction (which does something). You write one Go file per node and add one line to `server/internal/connectors/connectors.go`. The engine, the API, `/about.json`, the web builder and the mobile client need no change. The design is in [`docs/adr/0004-typed-nodes.md`](docs/adr/0004-typed-nodes.md).
 
+This diagram shows what you touch to add a node (solid boxes) and what picks it up without any change (dashed boxes).
+
+```mermaid
+flowchart TD
+    subgraph touch["You touch"]
+        file["connectors/service/node.go<br/>and its test"]
+        reg["connectors.go: one line"]
+        oauth["Only for a new OAuth2 service:<br/>providers.go, compose.yaml,<br/>.env.example,<br/>.env.prod.example"]
+    end
+    subgraph same["You do not touch"]
+        registry["node.Registry"]
+        run["scheduler, worker, engine"]
+        about["api: /about.json and validation"]
+        clients["Web builder and Android"]
+    end
+    file --> reg
+    reg --> registry
+    oauth -.->|"user's token"| run
+    registry --> run
+    registry --> about
+    about --> clients
+    classDef untouched stroke-dasharray: 5 5
+    class registry,run,about,clients untouched
+```
+
 ## How a node reaches the user
 
 1. At start-up, `connectors.Register` adds every service and node to the registry (`server/internal/node/registry.go`). The registry checks names and schemas and panics on a mistake, so the server never starts with a broken catalogue.
@@ -128,7 +153,7 @@ Register it with `r.RegisterTrigger(...)`.
 Set `OAuth2: true`. The web client then offers to link the account, and nodes receive the user's token in `creds.AccessToken`. You also need:
 
 - a provider entry in `providerSpecs` (`server/internal/oauth/providers.go`) with its endpoint and scopes;
-- `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET` in `.env.example` and in the shared `x-server` environment of `compose.yaml`, which the `api`, `scheduler` and `worker` roles all read, since any of them may refresh a token;
+- `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET` in `.env.example`, in `.env.prod.example` and in the shared `x-server` environment of `compose.yaml`, which the `api`, `scheduler` and `worker` roles all read, since any of them may refresh a token;
 - the callback URL `<API_URL>/services/<service>/callback` registered in the provider's developer console.
 
 A service without OAuth2 gets empty credentials. If it needs a secret per user (like a Discord webhook URL), take it as an input and never put it in an error message or a log.
@@ -167,5 +192,5 @@ make lint-server
 - [ ] No change to the engine, scheduler, worker, API handlers or clients.
 - [ ] The node appears in `/about.json` and in the web builder.
 - [ ] Tests for validation, success and one failure.
-- [ ] A new OAuth2 service: `providers.go`, `.env.example`, `compose.yaml`.
+- [ ] A new OAuth2 service: `providers.go`, `.env.example`, `.env.prod.example`, `compose.yaml`.
 - [ ] `make lint` passes.

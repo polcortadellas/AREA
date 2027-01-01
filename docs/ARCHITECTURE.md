@@ -6,50 +6,44 @@ The decision from v1 holds: a modular monolith with the run table as an outbox a
 
 ## 1. Overview
 
-```
- Web (React, nginx)          Android (React Native)
-        |  HttpOnly cookie            |  Bearer token
-        +--------------+--------------+
-                       v  REST, OpenAPI 3 (/openapi.yaml, /docs)
- +---------------------------------------------------------+
- | api role                                                |
- |  auth (register, verify email, login, logout, me)       |
- |  services (link with OAuth2 + PKCE, unlink, list)       |
- |  workflows (CRUD, save-time validation, manual trigger) |
- |  runs (list, detail with steps)   /about.json           |
- |  token refresher (goroutine, every minute)              |
- +-----------+---------------------------------+-----------+
-             | INSERT runs (PENDING)           | XADD after commit
-             v                                 v
- +-----------------------+         +-----------------------+   XADD after    +-----------------------+
- | PostgreSQL            |         | Redis (AOF everysec)  |<----------------+ scheduler role        |
- | users, user_services, |         | stream + group        |     commit      |  advisory-lock leader |
- | workflows, nodes,     |         | "workers"             |                 |  polls every 30 s     |
- | edges, runs, run_steps|         +-----------+-----------+                 +-----+-----------+-----+
- +---^---------------^---+                     | XREADGROUP / XAUTOCLAIM           |           |
-     |               |                         v                                   |           |
-     |               |  claim, steps   +-----------------------+                   |           |
-     |               +-----------------+ worker role           |                   |           |
-     |                                 |  N consumers, engine, |                   |           |
-     |                                 |  sweep + reclaim      |                   |           |
-     |                                 +-----------+-----------+                   |           |
-     |  runs + cursor (1 tx)                       |                               |           |
-     +---------------------------------------------|-------------------------------+           |
-                                                   | Execute (HTTPS)                Poll (HTTPS)|
-                                                   v                                           v
-                                     +---------------------------------------------------------------+
-                                     |                     GitHub, Discord, ...                      |
-                                     +---------------------------------------------------------------+
+This diagram shows the containers a run passes through and what travels between them (`backup`, `mailpit` and `android-builder` are left out).
+
+```mermaid
+flowchart TD
+    web["Web: React, served by nginx"]
+    android["Android: React Native"]
+    api["api"]
+    scheduler["scheduler"]
+    worker["worker"]
+    pg[("PostgreSQL")]
+    redis[("Redis")]
+    ext["External services: GitHub, Google, Discord..."]
+
+    web -->|"REST, session cookie"| api
+    android -->|"REST, Bearer token"| api
+    api -->|"accounts, workflows, manual runs"| pg
+    api -->|"run IDs, sign-in state, attempt counters"| redis
+    api -->|"OAuth codes, token refresh"| ext
+    scheduler -->|"new runs and cursor"| pg
+    scheduler -->|"run IDs"| redis
+    scheduler -->|"Poll"| ext
+    redis -->|"run IDs"| worker
+    worker -->|"claim, steps, result"| pg
+    worker -->|"Execute"| ext
 ```
 
 One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts in one of three roles chosen by `ROLE`: `api`, `scheduler` or `worker`. `compose.yaml` runs one container per role plus `postgres`, `backup`, `redis`, `mailpit`, `web` and `android-builder`, which writes `dist/AREA.apk` and exits.
+
+The api serves accounts and sessions, linked services, workflows, runs and `/about.json`. It publishes its OpenAPI 3 contract at `/openapi.yaml`, with a readable version at `/docs`. Redis saves to disk once per second (AOF, `everysec`), and the workers read the `runs` stream as one consumer group, `workers`.
 
 ## 2. Server modules
 
 | Package | Owns |
 |---|---|
 | `auth` | Accounts, Argon2id passwords, email verification, JWT sessions, `RequireAuth` |
+| `sso` | Google sign-in, on the web and on Android |
 | `oauth` | Linking third-party accounts, token storage and refresh, `CredentialSource` |
+| `seal` | Encrypting stored tokens with AES-256-GCM |
 | `node` | The node interfaces, the registry, schemas and workflow validation |
 | `connectors/*` | One package per service; `connectors.Register` is the only list of them |
 | `api` | Workflow and run HTTP handlers, `/about.json`, OpenAPI, CORS |
@@ -59,10 +53,37 @@ One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts i
 | `queue` | `Enqueue` on the Redis stream |
 | `db` | Migrations (run by the api at start) and sqlc queries |
 | `mail` | SMTP sender (Mailpit locally) |
+| `ratelimit` | Attempt counters in Redis, for the login and registration limits |
+| `health` | `GET /healthz` |
+| `httpjson` | JSON answers and the `{"error": code}` form |
 
 Modules only meet through these packages' exported functions. `internal/` keeps them private to the server; boundaries between modules are kept by code review. Nothing outside `engine` knows how a run is walked.
 
 ## 3. How a run happens
+
+This diagram shows a run from the event the scheduler detects to the reaction, and why the commit comes before the `XADD`.
+
+```mermaid
+sequenceDiagram
+    participant S as scheduler
+    participant X as External service
+    participant P as PostgreSQL
+    participant R as Redis
+    participant W as worker
+
+    S->>P: enabled workflows and their poll_cursor
+    S->>X: Poll(config, cursor, creds)
+    X-->>S: new events
+    S->>P: one transaction: INSERT runs (PENDING) + new cursor
+    S->>R: after the commit: XADD runs, run_id
+    Note over P,R: If the XADD is lost,<br/>the worker sweep publishes<br/>the PENDING run again
+    W->>R: XREADGROUP
+    R-->>W: run_id
+    W->>P: claim: UPDATE to RUNNING if still PENDING
+    W->>X: Execute the reaction
+    W->>P: step SUCCEEDED, then run SUCCEEDED
+    W->>R: XACK
+```
 
 ### 3.1 Triggers poll, nothing listens for webhooks
 
@@ -80,17 +101,33 @@ The scheduler is the only process that calls `Poll` ([`scheduler.go`](../server/
 
 ### 3.2 The runs table is the outbox
 
-The run is committed as `PENDING` before it is published, so PostgreSQL is the source of truth and Redis only carries IDs. Three things close the gaps ([`worker.go`](../server/internal/worker/worker.go)):
+The run is committed as `PENDING` before it is published, so PostgreSQL is the source of truth. Redis carries the run IDs, plus short-lived data that has nothing to do with runs: the temporary state of an OAuth link or a Google sign-in (10 minutes) and the attempt counters of the login and registration limits. Losing any of it loses no run: the runs are in PostgreSQL, a link or sign-in in progress is started again, and the counters restart from zero. These mechanisms close the gaps between the two ([`worker.go`](../server/internal/worker/worker.go)):
 
 | Gap | What closes it |
 |---|---|
 | The process dies after the commit, before `XADD` | The sweep (every 30 s) publishes again every `PENDING` run older than 30 s, 100 per pass |
-| A worker dies after reading a message, before `XACK` | The reclaim (same tick) takes messages idle for more than 30 s with `XAUTOCLAIM` |
+| A worker dies after reading a message, before the claim | The reclaim (same tick) takes messages idle for more than 30 s with `XAUTOCLAIM`, and the run is executed |
+| A worker dies after the claim, in the middle of the run | The run stays `RUNNING`. Once 5 min 30 s have passed since the claim (`RUN_TIMEOUT` plus 30 s), the same tick marks it `FAILED`, and its owner replays it by hand. It is not run again on its own, because we cannot know whether the reaction was already sent |
 | The sweep and the stream deliver the same run twice | The claim `UPDATE runs SET status='RUNNING' ... WHERE id=$1 AND status='PENDING'`; 0 rows means a duplicate, which is acknowledged and dropped |
 
 A message that cannot be parsed is acknowledged and logged, so it cannot block the group. A claim that fails on the database is not acknowledged, so reclaim delivers it again.
 
 Once claimed, the run finishes even if the worker is stopping (`context.WithoutCancel`), then it is marked `SUCCEEDED`, `FAILED` or `DEAD` (retries exhausted), or put back to `PENDING` until its next retry, and acknowledged. `WORKER_CONCURRENCY` (4) consumers run per container.
+
+This diagram shows every status a run can have in `runs.status` and what moves it from one to the next.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: new event or manual trigger
+    PENDING --> RUNNING: claim
+    RUNNING --> SUCCEEDED: no errors
+    RUNNING --> PENDING: retry,<br/>at retry_at
+    RUNNING --> DEAD: retries<br/>exhausted
+    RUNNING --> FAILED: permanent error<br/>or dead worker
+    DEAD --> PENDING: replay
+    FAILED --> PENDING: replay
+    SUCCEEDED --> [*]
+```
 
 ### 3.3 Credentials
 
@@ -167,8 +204,33 @@ Outbound calls are guarded:
 - Login returns a JWT (`JWT_TTL`: 1 h by default, 12 h in `.env.example`) in two places: the body, as a Bearer token for the mobile client, and an `area_session` HttpOnly cookie for the web.
 - Cookie-authenticated requests that change state must carry the CSRF header, otherwise `403`. A browser cannot add that header cross-site without a CORS preflight, and CORS only allows `CORS_ORIGINS`.
 - There is no refresh token for the session: when the JWT expires, the user logs in again.
-- **Google sign-in** ([`sso/google.go`](../server/internal/sso/google.go)): the browser goes to `GET /auth/google/start` and comes back from Google to `GET /auth/google/callback`, which checks `state`, the binding cookie, PKCE and the ID token (signature, issuer, audience, expiry, nonce), then sets the same `area_session` cookie and redirects to the web client's `/auth/google/callback` (with `?error=<code>` on failure). The account is found by `google_sub`, else by an e-mail Google says is verified, else created; an unverified Google e-mail never creates nor links an account, and linking an account that was never confirmed drops its password. GitHub is never a sign-in identity: it offers OAuth2 but not OIDC.
+- **Google sign-in** ([`sso/google.go`](../server/internal/sso/google.go)): the browser goes to `GET /auth/google/start` and comes back from Google to `GET /auth/google/callback`, which checks `state`, the binding cookie, PKCE and the ID token (signature, issuer, audience, expiry, nonce), then sets the same `area_session` cookie and redirects to the web client's `/auth/google/callback` (with `?error=<code>` on failure). The account is found by `google_sub`, else by an e-mail Google says is verified, else created; an e-mail Google has not verified is always refused, even for an account that is already linked, and linking an account that was never confirmed drops its password. GitHub is never a sign-in identity: it offers OAuth2 but not OIDC.
 - **Google sign-in on Android** ([`sso/mobile.go`](../server/internal/sso/mobile.go)): the app gets the Android client ID and a nonce from `GET /auth/google/mobile` and runs the code flow itself in a Custom Tab, with PKCE S256, `state` and that nonce kept in memory for that one sign-in. Google redirects to `com.areamobile:/oauth2redirect`; the app rejects a redirect with another `state` or with no sign-in waiting, trades the code for an ID token, and sends it with the nonce to `POST /auth/google/mobile`. The server only accepts a nonce it issued, in Redis for 10 minutes and deleted as it is used, so a leaked ID token cannot sign in again. It checks the token like the web callback does, with the Android client (`GOOGLE_ANDROID_CLIENT_ID`) as audience, applies the same account rules, and answers with the JWT in the body (`409 unverified_email` for an unverified e-mail).
+
+This diagram shows the Google sign-in of the web client with PKCE, and what Redis keeps between the two requests.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as api
+    participant R as Redis
+    participant G as Google
+    participant P as PostgreSQL
+
+    B->>A: GET /auth/google/start
+    A->>R: SET sso:state:sha256(state), 10 min
+    Note over R: verifier, nonce,<br/>hash of the<br/>binding cookie
+    A-->>B: redirect: state, nonce, code_challenge<br/>+ binding cookie
+    B->>G: the user signs in
+    G-->>B: redirect with code and state
+    B->>A: GET /auth/google/callback<br/>+ binding cookie
+    A->>R: GETDEL the state, so it works once
+    A->>G: code + code_verifier
+    G-->>A: ID token
+    Note over A: checks signature,<br/>issuer, audience,<br/>expiry and nonce
+    A->>P: find, link or create the user
+    A-->>B: redirect to the web client<br/>+ area_session cookie
+```
 
 **Web** (React, TypeScript, Vite, TanStack Query, served by nginx with an SPA fallback and `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy` headers):
 
@@ -200,7 +262,7 @@ Two more guards are not unique keys:
 
 Every row hangs from `users` with `ON DELETE CASCADE`, so deleting an account or a workflow removes its runs and steps.
 
-**Backups.** The `backup` container ([`scripts/backup.sh`](../scripts/backup.sh)) runs `pg_dump` every `BACKUP_INTERVAL` into a folder of the host and keeps the newest `BACKUP_RETENTION` files. `./restore.sh <file>` replaces the database with one of them ([README](../README.md#backup-and-restore)). The worst-case data loss is one interval. Redis is not backed up: it only carries run IDs, and after a restore the sweep publishes the `PENDING` runs again. The container does not receive the server's keys, so a backup never contains them.
+**Backups.** The `backup` container ([`scripts/backup.sh`](../scripts/backup.sh)) runs `pg_dump` every `BACKUP_INTERVAL` into a folder of the host and keeps the newest `BACKUP_RETENTION` files. `./restore.sh <file>` replaces the database with one of them ([README](../README.md#backup-and-restore)). The worst-case data loss is one interval. Redis is not backed up, because losing it loses no run: after a restore the sweep publishes the `PENDING` runs again. Besides the run IDs it only holds the temporary OAuth and sign-in state and the attempt counters (3.2), so at worst a user starts a link or sign-in again and the limits count from zero. The container does not receive the server's keys, so a backup never contains them.
 
 ## 7. Timeouts
 

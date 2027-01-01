@@ -1,3 +1,5 @@
+// Package auth owns accounts and sessions: registration, e-mail confirmation,
+// login with its attempt limits, and the JWT that RequireAuth checks.
 package auth
 
 import (

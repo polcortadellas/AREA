@@ -1,3 +1,5 @@
+// Package connectors is the only list of the services and nodes AREA offers.
+// Each service has its own package below this one.
 package connectors
 
 import (

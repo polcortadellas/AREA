@@ -1,3 +1,6 @@
+// Package worker takes run IDs from the Redis stream, claims each run in
+// PostgreSQL so only one worker executes it, and recovers the ones left behind
+// by a crash.
 package worker
 
 import (

@@ -1,3 +1,5 @@
+// Package api holds the HTTP handlers for workflows, runs, /about.json and the
+// API documentation. Accounts and linked services have theirs in auth, sso and oauth.
 package api
 
 import (

@@ -1,9 +1,24 @@
 # Releases and deployment (SYS-RELEASE)
 
+This diagram shows the way from a tag to staging, and what the host does when the check fails.
+
+```mermaid
+flowchart TD
+    tag["git push of tag vX.Y.Z"] --> valid["Check the tag"]
+    valid --> images["Images on GHCR,<br/>built once per commit"]
+    valid --> apk["AREA.apk"]
+    images --> release["GitHub release"]
+    apk --> release
+    release -->|"deploy.yml: signed request"| hook["Host: webhook.py"]
+    hook --> start["deploy.sh: pull and start vX.Y.Z"]
+    start --> ok{{"Started, and /ping, /version<br/>and the web answer?"}}
+    ok -->|"yes"| done["Deployed (0)"]
+    ok -->|"no"| back{{"Previous release starts<br/>and passes the check?"}}
+    back -->|"yes"| rolled["Rolled back (1), job in red"]
+    back -->|"no, or there is none"| failed["Failed (4 or 5), job in red"]
 ```
-push to main ─► images tagged with the commit ─► GHCR
-push a tag   ─► same images, tagged vX.Y.Z ─► GitHub release (APK, changelog) ─► staging ─► check ─► keep, or roll back
-```
+
+A push to `main` only publishes the images on GHCR, tagged with the commit. The GitHub release carries the APK and the changelog.
 
 | File | Role |
 |---|---|

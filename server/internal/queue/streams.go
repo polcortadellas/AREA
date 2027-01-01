@@ -1,3 +1,5 @@
+// Package queue publishes run IDs to the Redis stream the workers read. The runs
+// themselves are in PostgreSQL.
 package queue
 
 import (

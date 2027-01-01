@@ -1,3 +1,5 @@
+// Package mail sends plain-text e-mail over SMTP, for account confirmation and
+// for the email connector.
 package mail
 
 import (
