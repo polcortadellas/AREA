@@ -278,7 +278,7 @@ Every network wait that can hang has a bound. `context.WithoutCancel` is used on
 | Scheduler poll interval (`SCHEDULER_POLL_EVERY`) | 30 s | Fresh enough for a demo, well under GitHub's rate limit |
 | One `Poll` call (`pollTimeout`) | 30 s | One slow service cannot hold up every other workflow |
 | `/healthz` checks, OIDC provider included (`health.timeout`) | 800 ms, all in parallel | The endpoint answers in under 1 s even when Google or a dependency hangs. Google down only makes the status `degraded` (200): local login and runs keep working |
-| GitHub, Discord and OAuth provider HTTP clients | 10 s | An external API that does not answer fails the step instead of blocking a worker |
+| HTTP clients of the GitHub, Google, Spotify, Notion, Discord and OpenWeather connectors, of the OAuth providers and of Google sign-in | 10 s each | An external API that does not answer fails the step instead of blocking a worker |
 | SMTP send (`mail`), for register, verify-email and `email.send` | 10 s | A hung mail server cannot block a request, and fails the workflow step instead of blocking a worker |
 | Worker `XREADGROUP` block | 1 s | Consumers notice a stop within a second |
 | Worker sweep and reclaim (`SweepEvery`, `StaleAfter`) | 30 s | Longer than a normal run's wait in the queue, so healthy runs are not republished |
