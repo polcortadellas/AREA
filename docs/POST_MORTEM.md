@@ -8,7 +8,7 @@ AREA does what we planned: all 9 selected catalogue features (15 points) are bui
 
 | | MVP (25 tasks) | Final (25 tasks) |
 |---|---|---|
-| Finished | 25 | 21, plus 2 dropped and 2 still open on 29 December |
+| Finished | 25 | 21, plus 2 dropped and 2 still open on 1 January |
 | Late | 24 of 25 | 16 of 21 |
 | Median delay | 2 days | 5 days |
 
@@ -96,9 +96,10 @@ Each of us:
 | Keigan | *to write* | |
 | Pol | I would aim higher in the MVP, to have a more developed product in the final. | Ambition |
 
-## 7. What was left out
+## 7. What was left out or finished late
 
 - **SEC-GDPR** ([#183](https://github.com/polcortadellas/AREA/issues/183)): dropped on 19 December to protect the required work.
 - **MCP server** ([#167](https://github.com/polcortadellas/AREA/issues/167)): extra, not built.
-- **SEC-AUTH** ([#182](https://github.com/polcortadellas/AREA/issues/182)): extra, rate limiting of login and registration. *To update before merging.*
+- **SEC-AUTH** ([#182](https://github.com/polcortadellas/AREA/issues/182)): extra, limits on login and registration. Finished after 29 December, the last day we had set for it ([#216](https://github.com/polcortadellas/AREA/pull/216)).
+- **Real SMTP provider** ([#218](https://github.com/polcortadellas/AREA/issues/218)): added on 30 December, the day of the feature freeze, because people who signed up on staging never received the confirmation e-mail ([#219](https://github.com/polcortadellas/AREA/pull/219)).
 - **Known limits of what we built** are in each [decision record](adr/README.md) and [security note](security/).
