@@ -108,6 +108,7 @@ The run is committed as `PENDING` before it is published, so PostgreSQL is the s
 | The process dies after the commit, before `XADD` | The sweep (every 30 s) publishes again every `PENDING` run older than 30 s, 100 per pass |
 | A worker dies after reading a message, before the claim | The reclaim (same tick) takes messages idle for more than 30 s with `XAUTOCLAIM`, and the run is executed |
 | A worker dies after the claim, in the middle of the run | The run stays `RUNNING`. Once 5 min 30 s have passed since the claim (`RUN_TIMEOUT` plus 30 s), the same tick marks it `FAILED`, and its owner replays it by hand. It is not run again on its own, because we cannot know whether the reaction was already sent |
+| Redis loses its data while the workers run | `XREADGROUP` answers `NOGROUP`, the worker creates the group again from `0`, and the sweep publishes the `PENDING` runs |
 | The sweep and the stream deliver the same run twice | The claim `UPDATE runs SET status='RUNNING' ... WHERE id=$1 AND status='PENDING'`; 0 rows means a duplicate, which is acknowledged and dropped |
 
 A message that cannot be parsed is acknowledged and logged, so it cannot block the group. A claim that fails on the database is not acknowledged, so reclaim delivers it again.

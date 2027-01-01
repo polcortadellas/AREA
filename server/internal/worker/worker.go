@@ -82,9 +82,8 @@ func (w *Worker) Run(ctx context.Context, concurrency int) error {
 	if concurrency < 1 {
 		return fmt.Errorf("concurrency must be at least 1, got %d", concurrency)
 	}
-	err := w.redis.XGroupCreateMkStream(ctx, queue.Stream, Group, "0").Err()
-	if err != nil && !strings.HasPrefix(err.Error(), "BUSYGROUP") {
-		return fmt.Errorf("create consumer group: %w", err)
+	if err := w.createGroup(ctx); err != nil {
+		return err
 	}
 
 	var wg sync.WaitGroup
@@ -104,6 +103,15 @@ func (w *Worker) Run(ctx context.Context, concurrency int) error {
 	return nil
 }
 
+// createGroup starts at "0", so runs published before the group existed are read too.
+func (w *Worker) createGroup(ctx context.Context) error {
+	err := w.redis.XGroupCreateMkStream(ctx, queue.Stream, Group, "0").Err()
+	if err != nil && !strings.HasPrefix(err.Error(), "BUSYGROUP") {
+		return fmt.Errorf("create consumer group: %w", err)
+	}
+	return nil
+}
+
 func (w *Worker) consume(ctx context.Context, consumer string) {
 	for ctx.Err() == nil {
 		streams, err := w.redis.XReadGroup(ctx, &redis.XReadGroupArgs{
@@ -115,6 +123,13 @@ func (w *Worker) consume(ctx context.Context, consumer string) {
 		}).Result()
 		if errors.Is(err, redis.Nil) {
 			continue
+		}
+		if err != nil && strings.HasPrefix(err.Error(), "NOGROUP") {
+			// Redis lost its data. The sweep publishes the PENDING runs again.
+			slog.Warn("worker: consumer group lost, creating it again", "consumer", consumer)
+			if err = w.createGroup(ctx); err == nil {
+				continue
+			}
 		}
 		if err != nil {
 			if ctx.Err() == nil {
