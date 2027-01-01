@@ -50,6 +50,20 @@ Severity: high
 
 `react-native-svg` had no fixed release. We opened #193, and #194 forced the patched `domutils` with an `overrides` entry. It was merged the same day.
 
+**Real, again.** On 30 December 2026 at 21:02 UTC a HIGH advisory was published for `js-yaml` ([GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j), denial of service), and minutes later two for `ws`. At 22:40 `npm audit (web)` failed on #219, which changes no dependency ([failing job](https://github.com/polcortadellas/AREA/actions/runs/52854948018/job/163621702505)):
+
+```text
+js-yaml  4.0.0 - 4.3.2
+Severity: high
+js-yaml: Uncontrolled Resource Consumption
+3 vulnerabilities (1 moderate, 2 high)
+```
+
+It blocked every pull request. We opened #220, and #221 fixed it, merged on 1 January 2027:
+
+- **Web:** `orval`, which generates the API client, asks for exactly `js-yaml` 4.3.2, so an `overrides` entry forces 4.3.3. It can go once `orval` uses a patched version.
+- **Mobile:** `js-yaml` and `ws` were updated in the lockfile, inside the ranges already allowed.
+
 ## Protection
 
 | Tool | Scans | CI job (`.github/workflows/security.yml`) |
@@ -72,7 +86,7 @@ Severity: high
 **Unblocking a pull request.** The security jobs are required on `dev`, so a vulnerability published outside the repository can block every pull request, even one that changes no dependency. Admins do not use their bypass for this: it would merge without a reason, an expiry date or a record. Instead:
 
 1. Open an issue labelled `security` with the advisory ID.
-2. Fix it if a fixed version exists: update the package, or force the version with `overrides` in `package.json`, as #194 did for `domutils`.
+2. Fix it if a fixed version exists: update the package, or force the version with `overrides` in `package.json`, as #194 did for `domutils` and #221 for `js-yaml`.
 3. If there is no fix, accept the finding in the scanner's configuration, for that advisory only, with a reason, a compensating measure and an expiry date of 30 days at most. Never lower the threshold or remove the job.
 4. Add the row to the table below in the same pull request. Another member reviews it like any other change.
 5. Once it is merged into `dev`, press "Update branch" on the blocked pull requests. Re-running the old job is not enough: it tests the old merge.
@@ -121,13 +135,13 @@ Accepted now:
 
 ## Verification
 
-Run on 25 December 2026 on `dev` (`73e4dd0`). `make audit` runs the first three scans:
+Run on 1 January 2027, with the dependencies of `dev` at `7d4dd4e`. `make audit` runs the first three scans:
 
 | Scan | Result |
 |---|---|
 | govulncheck, Go 1.27.5 as in CI and the image | No vulnerabilities |
-| npm audit, web | 0 vulnerabilities |
-| npm audit, mobile | 4 moderate, 0 high, 0 critical |
+| npm audit, web | 2 moderate, 0 high, 0 critical |
+| npm audit, mobile | 6 moderate, 0 high, 0 critical |
 | Trivy, server image | 0 high or critical |
 | Trivy, web image | 0 high or critical |
 
@@ -141,9 +155,15 @@ for image in area-server area-web; do
 done
 ```
 
-The current report is the latest run of the [Security workflow](https://github.com/polcortadellas/AREA/actions/workflows/security.yml). The last Monday scan passed on [21 December](https://github.com/polcortadellas/AREA/actions/runs/50822371130).
+The current report is the latest run of the [Security workflow](https://github.com/polcortadellas/AREA/actions/workflows/security.yml). The last Monday scan passed on [28 December](https://github.com/polcortadellas/AREA/actions/runs/52329183942).
 
-**Most severe open finding:** three moderate advisories in `css-what` (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), which npm counts as 4 findings along `react-native-svg` → `css-select` → `css-what`. They concern unusual CSS selectors. The app only draws its own icons with this library, never an SVG from a user. No fixed version exists yet.
+**Most severe open finding:** `minimatch` 11.0.12, moderate, CVSS 5.9, the highest score of the open ones. Three advisories published on 30 and 31 December ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g), [GHSA-x3pc-7mcg-p4r2](https://github.com/advisories/GHSA-x3pc-7mcg-p4r2)) let a crafted file pattern use up the CPU or the memory.
+
+- **Where it is:** in both clients, through `typescript-eslint`, with its dependency `@isaacs/nonrecursive-glob-match`. Those are the 2 findings of web and 2 of the 6 of mobile.
+- **Why it does not reach users:** it is a linter dependency. It runs on our machines and in CI, with the patterns of our own configuration, and it is not in the web image or the APK.
+- **Fix:** 11.0.25 or newer, inside the range already allowed, with `npm audit fix`. It is below the threshold, so it blocks nothing, and it is still to be done.
+
+The other 4 of mobile are `css-what` (CVSS 5.3: GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) and the packages that bring it: `css-select`, `react-native-svg` and `lucide-react-native`. They concern unusual CSS selectors, and the app only draws its own icons with this library, never an SVG from a user. `css-what` 8.1.0 fixes them, but `react-native-svg` does not accept it yet.
 
 ## Limits
 

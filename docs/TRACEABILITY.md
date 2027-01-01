@@ -74,7 +74,7 @@ Paths are from the repository root. `make up` starts the stack; the web client i
 | # | Criterion | Where observed | Evidence |
 |---|---|---|---|
 | 1 | Scanning runs on every contribution, server and both clients | [security.yml](../.github/workflows/security.yml): `govulncheck`, `npm audit` (web, mobile), Trivy | GitHub Actions history of any PR |
-| 2 | A stated threshold blocks contributions | `npm audit --audit-level=high`, Trivy `--severity HIGH,CRITICAL --exit-code 1` | [SEC-DEPS.md](security/SEC-DEPS.md), "Protection" (threshold) and "Observed evidence" (a failure we provoked, and a real one fixed by PR #194) |
+| 2 | A stated threshold blocks contributions | `npm audit --audit-level=high`, Trivy `--severity HIGH,CRITICAL --exit-code 1` | [SEC-DEPS.md](security/SEC-DEPS.md), "Protection" (threshold) and "Observed evidence" (a failure we provoked, and two real ones fixed by PRs #194 and #221) |
 | 3 | The current report is reachable; the worst open finding is explained | Actions tab, workflow **Security** | SEC-DEPS.md, "Verification" |
 | 4 | Accepted findings record rationale and compensating measures | SEC-DEPS.md, "Protection" (unblocking a pull request) | None is accepted now; the table there says so |
 | 5 | The team explains how a new vulnerability reaches it | Weekly scheduled run (Mondays 06:00 UTC) in `security.yml`; Dependabot alerts in the Security tab | SEC-DEPS.md, "Protection" (how a new vulnerability reaches us) |
