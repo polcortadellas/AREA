@@ -1,6 +1,6 @@
 # Final plan: what actually happened
 
-State on 29 December 2026. It compares the [plan of 16 November](project-wbs.md), kept unchanged, with the GitHub issues. The causes and lessons are in the [post-mortem](../docs/POST_MORTEM.md). The changes made at the MVP are in the [change analysis](M-25-plan-update-and-change-analysis.md).
+State on 1 January 2027. It compares the [plan of 16 November](project-wbs.md), kept unchanged, with the GitHub issues. The causes and lessons are in the [post-mortem](../docs/POST_MORTEM.md). The changes made at the MVP are in the [change analysis](M-25-plan-update-and-change-analysis.md).
 
 **How to read the tables**
 
@@ -15,9 +15,9 @@ State on 29 December 2026. It compares the [plan of 16 November](project-wbs.md)
 | MVP feature freeze | 24 November | Missed: 4 of the 24 MVP tasks were closed later. The buffer week absorbed them |
 | MVP defense | 1 December | 1 December |
 | New plan for the final | Not planned | 19 December |
-| Feature freeze | 30 December | *to update* |
-| Delivery | 3 January | *to update* |
-| Final defense | 5 January | *to update* |
+| Feature freeze | 30 December | Two late features were still in review on 1 January: SEC-AUTH ([#216](https://github.com/polcortadellas/AREA/pull/216)) and the SMTP provider ([#219](https://github.com/polcortadellas/AREA/pull/219)) |
+| Delivery | 3 January | After this document |
+| Final defense | 5 January | After this document |
 
 ## 2. MVP: 25 planned tasks
 
@@ -114,13 +114,16 @@ M-24 stayed open for 15 days after the MVP defense.
 | [#169](https://github.com/polcortadellas/AREA/issues/169) | Google in `/healthz` | Pol | 19 Dec | 20 Dec | [#189](https://github.com/polcortadellas/AREA/pull/189) |
 | [#170](https://github.com/polcortadellas/AREA/issues/170) | Registration on Android | Keigan | 19 Dec | 27 Dec | [#202](https://github.com/polcortadellas/AREA/pull/202) |
 | [#171](https://github.com/polcortadellas/AREA/issues/171) | Dummy service hidden in production | Pol | 19 Dec | 25 Dec | [#195](https://github.com/polcortadellas/AREA/pull/195) |
+| [#182](https://github.com/polcortadellas/AREA/issues/182) | Limits on login and registration (SEC-AUTH, extra) | Edu | 19 Dec | open | [#216](https://github.com/polcortadellas/AREA/pull/216) |
 | [#184](https://github.com/polcortadellas/AREA/issues/184) | Discord: new message in a channel | Achille | 19 Dec | 23 Dec | [#192](https://github.com/polcortadellas/AREA/pull/192) |
 | [#186](https://github.com/polcortadellas/AREA/issues/186) | Notion connector | Edu | 19 Dec | 27 Dec | [#203](https://github.com/polcortadellas/AREA/pull/203) |
 | [#193](https://github.com/polcortadellas/AREA/issues/193) | Fix: `npm audit` on Android | Achille | 23 Dec | 23 Dec | [#194](https://github.com/polcortadellas/AREA/pull/194) |
 | [#207](https://github.com/polcortadellas/AREA/issues/207) | Fix: failed runs page refresh | Pol | 28 Dec | 29 Dec | [#208](https://github.com/polcortadellas/AREA/pull/208) |
 | [#212](https://github.com/polcortadellas/AREA/issues/212) | Fix: growing retry delays | Pol | 29 Dec | 29 Dec | [#213](https://github.com/polcortadellas/AREA/pull/213) |
+| [#218](https://github.com/polcortadellas/AREA/issues/218) | Real SMTP provider for the system e-mail | Pol | 30 Dec | open | [#219](https://github.com/polcortadellas/AREA/pull/219) |
+| [#220](https://github.com/polcortadellas/AREA/issues/220) | Fix: `npm audit` on web and Android | Pol | 31 Dec | 1 Jan | [#221](https://github.com/polcortadellas/AREA/pull/221) |
 
-Also added on 19 December: one defense note per member (#173 to #176), the split of F-19 into five deliverables (#177 to #181), the demo rehearsal (#185) and the delivery close (#187).
+Also added on 19 December: one defense note per member (#173 to #176), the split of F-19 into five deliverables (#177 to #181), the demo rehearsal (#185) and the delivery close (#187). The MCP server ([#167](https://github.com/polcortadellas/AREA/issues/167)), an extra added on 18 December, was not built.
 
 ## 5. The new plan of 19 December
 
@@ -159,4 +162,4 @@ Several tasks of the final were late, so we planned the rest again:
 | SYS-SECRETS | 1 | Achille |
 | SYS-BACKUP | 2 | Keigan |
 
-SYS-RELEASE was added on 19 December, after the lock. We present it as extra work, outside these 15 points. The evidence for each criterion is in the [traceability matrix](../docs/TRACEABILITY.md).
+SYS-RELEASE was added on 19 December, after the lock. We present it as extra work, outside these 15 points. So is SEC-AUTH ([#182](https://github.com/polcortadellas/AREA/issues/182)). The evidence for each criterion is in the [traceability matrix](../docs/TRACEABILITY.md).
