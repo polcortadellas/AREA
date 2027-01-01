@@ -44,6 +44,9 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
+	if !s.allowed(w, r, "register", ipCheck(s.clientIP(r), s.limits.RegisterPerIP), accountCheck(req.Email, s.limits.RegisterPerAccount)) {
+		return
+	}
 	switch err := s.Register(r.Context(), req.Email, req.Password); {
 	case errors.Is(err, ErrInvalidEmail):
 		httpjson.Error(w, http.StatusBadRequest, "invalid_email")
@@ -79,9 +82,14 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
+	if !s.allowed(w, r, "login", ipCheck(s.clientIP(r), s.limits.LoginPerIP), accountCheck(req.Email, s.limits.LoginPerAccount)) {
+		return
+	}
 	token, ttl, err := s.Login(r.Context(), req.Email, req.Password)
 	switch {
 	case errors.Is(err, ErrInvalidCredentials):
+		// Address and time, never the e-mail or the password: many of these from one address is a guessing attack.
+		slog.Info("auth: login failed", "ip", s.clientIP(r))
 		httpjson.Error(w, http.StatusUnauthorized, "invalid_credentials")
 	case errors.Is(err, ErrEmailNotVerified):
 		httpjson.Error(w, http.StatusForbidden, "email_not_verified")

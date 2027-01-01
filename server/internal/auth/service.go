@@ -46,6 +46,8 @@ type Service struct {
 	dummyHash string
 	// The session cookie is Secure whenever the web client is served over HTTPS.
 	secureCookie bool
+	limiter      Limiter
+	limits       Limits
 }
 
 func NewService(pool *pgxpool.Pool, tokens *Tokens, mail mailer.Sender, webBaseURL string) (*Service, error) {

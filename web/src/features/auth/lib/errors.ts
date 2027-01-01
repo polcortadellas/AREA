@@ -23,6 +23,8 @@ export function authErrorKey(error: unknown) {
       return 'auth.errors.invalidEmail' as const;
     case 'weak_password':
       return 'auth.errors.weakPassword' as const;
+    case 'too_many_attempts':
+      return 'auth.errors.tooManyAttempts' as const;
     default:
       return 'auth.errors.unknown' as const;
   }

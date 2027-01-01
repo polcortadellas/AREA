@@ -351,6 +351,7 @@
       "invalidToken": "This link is invalid, already used or expired. Sign up again to get a new one.",
       "invalidEmail": "Enter a valid email address.",
       "weakPassword": "Use 8 to 128 characters.",
+      "tooManyAttempts": "Too many attempts. Try again later, it can take up to an hour.",
       "googleCancelled": "Google sign-in was cancelled. Try again or log in with email and password.",
       "googleUnverifiedEmail": "This Google account cannot be linked automatically because its email address is not verified. Verify it with Google or log in with email and password.",
       "googleInvalidState": "The Google sign-in link expired or was started in another browser. Try again.",

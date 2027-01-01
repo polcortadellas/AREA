@@ -122,6 +122,8 @@ docker inspect nginx-proxy-manager --format '{{range .NetworkSettings.Networks}}
 
 Open only ports 80 and 443 to the Internet. PostgreSQL and Redis publish no port. Mailpit shows every confirmation e-mail, so it is only reachable from the host: `ssh -L 8025:127.0.0.1:8025 <host>`.
 
+The API limits logins per client address, which it reads from the proxy's `X-Forwarded-For` header. Nginx Proxy Manager sends it by default. Set `TRUSTED_PROXIES` in `.env` to the network those requests come from. When the proxy uses the published port, that is AREA's own Docker network, not the proxy's. `172.16.0.0/12` covers most Docker networks, but Docker can also pick `192.168.x.x`. Check it after a failed login: `docker compose logs api | grep 'login failed'` must show your public address. If it shows a private one, add its network.
+
 ### OAuth apps
 
 | Provider | Redirect URI |

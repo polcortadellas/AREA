@@ -29,6 +29,7 @@ Each note gives the attack scenario, the commands to reproduce it, the results a
 - [SEC-CRYPTO](docs/security/SEC-CRYPTO.md): linked-service tokens encrypted in the database
 - [SEC-DEPS](docs/security/SEC-DEPS.md): known vulnerabilities in dependencies and images
 - [SYS-SECRETS](docs/security/SYS-SECRETS.md): no secret in the repository, the images or the logs
+- [SEC-AUTH](docs/security/SEC-AUTH.md): login and registration rate limits, redirect, callback and code protections (outside the catalogue selection)
 
 ## Final documentation
 
@@ -40,7 +41,7 @@ Each note gives the attack scenario, the commands to reproduce it, the results a
 | [Architecture decision records](docs/adr/README.md) | Nine decisions with their alternatives, consequences and the product under the rejected option |
 | [Defense notes](docs/defense/) | Each member's decision, from the need to the observed result |
 | [Demo script](docs/defense/demo-script.md) | The live demos: order, accounts, expected result and what to do if one fails |
-| Security evidence: [SEC-CRYPTO](docs/security/SEC-CRYPTO.md), [SEC-DEPS](docs/security/SEC-DEPS.md), [SYS-SECRETS](docs/security/SYS-SECRETS.md) | Encryption at rest, the dependency gates and secret handling, with their verification |
+| Security evidence: [SEC-CRYPTO](docs/security/SEC-CRYPTO.md), [SEC-DEPS](docs/security/SEC-DEPS.md), [SYS-SECRETS](docs/security/SYS-SECRETS.md), [SEC-AUTH](docs/security/SEC-AUTH.md) | Encryption at rest, the dependency gates, secret handling and login abuse, with their verification |
 | [Accessibility audit](docs/ACCESSIBILITY.md) | How both clients were checked against WCAG AA, what was fixed and the limits |
 | [Releases and deployment](docs/RELEASE.md) | How to release, redeploy, provoke a rollback and set up staging |
 | [Features and acceptance criteria](docs/FEATURES.md) | The MoSCoW scope, the catalogue features and the Definition of Done |
