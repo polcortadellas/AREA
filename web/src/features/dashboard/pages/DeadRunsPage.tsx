@@ -8,8 +8,9 @@ import { getListDeadRunsQueryKey } from '@/shared/api/generated/runs/runs';
 import { useGetWorkflow } from '@/shared/api/generated/workflows/workflows';
 import { CircleCheck } from 'lucide-react';
 
+import { focusMain } from '@/shared/a11y/focusMain';
 import { usePageTitle } from '@/shared/a11y/usePageTitle';
-import { Alert } from '@/shared/ui/alert';
+import { Alert, type AlertTone } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { DeadRunBanner } from '../components/DeadRunBanner';
@@ -69,24 +70,32 @@ export function DeadRunsPage() {
   const handleReplay = (id: string) => {
     // Pin the run in the URL: it leaves the list as soon as it is PENDING.
     if (!runId) void navigate(`/runs/dead/${id}`, { replace: true });
-    replay.mutate({ runId: id });
+    // The banner with the button goes away.
+    replay.mutate({ runId: id }, { onSuccess: () => focusMain() });
   };
 
   const isThisRun = replay.variables?.runId === selectedRunId;
   const replayError =
     isThisRun && replay.isError ? t(dashboardErrorKey(replay.error)) : null;
-  let replayFeedback: string | null = null;
+  let replayFeedback: { tone: AlertTone; text: string } | null = null;
   if (isThisRun && replay.isSuccess && run) {
     if (isActiveRunStatus(run.status)) {
-      replayFeedback = t('dashboard.dead.replayPending');
+      replayFeedback = {
+        tone: 'info',
+        text: t('dashboard.dead.replayPending'),
+      };
     } else if (run.status === 'SUCCEEDED') {
-      replayFeedback = t('dashboard.dead.replaySucceeded');
+      replayFeedback = {
+        tone: 'success',
+        text: t('dashboard.dead.replaySucceeded'),
+      };
     } else {
-      replayFeedback = t('dashboard.dead.replayFailedAgain');
+      replayFeedback = {
+        tone: 'danger',
+        text: t('dashboard.dead.replayFailedAgain'),
+      };
     }
   }
-  const isReplaying =
-    replay.isPending || (run !== undefined && isActiveRunStatus(run.status));
 
   const hasContent = runs.length > 0 || runId !== undefined;
 
@@ -182,20 +191,21 @@ export function DeadRunsPage() {
               </Alert>
             ) : run ? (
               <>
-                <DeadRunBanner
-                  run={run}
-                  workflow={workflowQuery.data}
-                  actionLabel={t('dashboard.dead.replay')}
-                  replaying={isReplaying}
-                  disabled={!isReplayable(run.status)}
-                  onReplay={() => handleReplay(run.id)}
-                />
+                {isReplayable(run.status) && (
+                  <DeadRunBanner
+                    run={run}
+                    workflow={workflowQuery.data}
+                    actionLabel={t('dashboard.dead.replay')}
+                    replaying={replay.isPending}
+                    onReplay={() => handleReplay(run.id)}
+                  />
+                )}
 
                 <div role="status" aria-live="polite">
                   {replayFeedback && (
-                    <p className="rounded-[10px] border-2 border-info bg-card px-4 py-3 text-sm shadow-card shadow-info">
-                      {replayFeedback}
-                    </p>
+                    <Alert tone={replayFeedback.tone} role="presentation">
+                      {replayFeedback.text}
+                    </Alert>
                   )}
                 </div>
                 {replayError && <Alert tone="danger">{replayError}</Alert>}

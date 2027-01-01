@@ -113,7 +113,7 @@ test('sign up, log in, link, build, view history and replay by keyboard', async 
   await expect(
     page.getByText('Replay succeeded: the run finished.'),
   ).toBeVisible();
-  await expect(button(page, 'Replay')).toBeFocused();
+  await expect(main(page)).toBeFocused();
 });
 
 test.describe('keeps the focus', () => {

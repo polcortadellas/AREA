@@ -37,14 +37,12 @@ export function DeadRunBanner({
   workflow,
   actionLabel,
   replaying,
-  disabled,
   onReplay,
 }: {
   run: RunDetail;
   workflow?: Workflow | null;
   actionLabel: string;
   replaying: boolean;
-  disabled?: boolean;
   onReplay: () => void;
 }) {
   const { t } = useTranslation();
@@ -78,7 +76,7 @@ export function DeadRunBanner({
       </div>
       <Button
         type="button"
-        disabled={replaying || disabled}
+        disabled={replaying}
         aria-busy={replaying || undefined}
         onClick={onReplay}
       >
