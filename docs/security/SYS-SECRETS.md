@@ -65,7 +65,7 @@ The token works once, for 24 hours, and confirming also logs the user in. The pa
 | Images | They contain no secret. Compose passes secrets to the containers as environment variables | `compose.yaml` |
 | Default passwords | `make env` replaces every `change-me` in `.env.example` with a random value | `Makefile` |
 | Logs | Errors name the service, never the value. The web server logs neither query strings nor referers | `server/`, `web/nginx.conf` |
-| Logs, as a check | `make check-logs` looks for JWTs, Bearer, GitHub and Google tokens, Discord webhooks, confirmation links, passwords in URLs, every secret value in `.env` and fragments of the stored tokens. It prints the kind of secret and the service, never the text | `scripts/check-logs.sh` |
+| Logs, as a check | `make check-logs` looks for JWTs, Bearer, GitHub, Google, Spotify and Notion tokens, Discord webhooks, confirmation links, passwords in URLs, every secret value in `.env` and fragments of the stored tokens. It prints the kind of secret and the service, never the text | `scripts/check-logs.sh` |
 
 `.env.example` describes every variable. The secrets in it are empty or start with `change-me`.
 
