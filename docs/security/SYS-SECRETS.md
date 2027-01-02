@@ -131,4 +131,4 @@ The password and the JWT of the test account were also searched for by value: 0 
 - Gitleaks and `check-logs` search for known patterns. A password in plain words can go unnoticed, and Go test files are not scanned.
 - `check-logs` is run by hand after a demo, not in CI. It does not know the secrets of the users, such as their passwords.
 - Anyone who controls the host can read the secrets, in `.env` or with `docker inspect`.
-- `mobile/android/app/debug.keystore` is in the repository and also signs the release APK. It is React Native's public debug key, so the signature does not prove that an APK comes from us. An app published on a store would need a private key.
+- `mobile/android/app/debug.keystore` is in the repository and also signs the release APK. We made it for AREA, but anyone can read it, with its password, so the signature does not prove that an APK comes from us. An app published on a store would need a private key.
