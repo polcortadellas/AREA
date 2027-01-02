@@ -1,12 +1,16 @@
 # Features (MoSCoW)
 
-Milestone 1 Deliverable | Stack: Go, PostgreSQL, Redis Streams, React (Web) & React Native (Android) | Team Size: M = 4
+First written for Milestone 1 (November 2026), updated on January 1, 2027 to what was delivered | Stack: Go, PostgreSQL, Redis Streams, React (Web) & React Native (Android) | Team Size: M = 4
+
+**How to read it:** the text describes the product as delivered. Where the plan was different, it says so after *November plan*. The selected catalogue features (section 3) and the acceptance criteria (section 4) are the ones of November.
 
 ## 1. Quantitative Project Rules & Balanced Scoring Strategy
 
-- **Services (S):** S >= 1 + M = 5 services (3 OAuth2 services: GitHub, Google Workspace, Spotify; 2 API/Webhook services: Discord, OpenWeather = 60% OAuth2, exceeding the >= 50% requirement). Plus a pre-scoped 6th OAuth2 fallback (GitLab, owned by Edu, task F-08c) if Spotify's dev-mode allowlist restricts external testing.
+- **Services (S):** S >= 1 + M = 5, at least half of them OAuth2. Delivered: 8. Seven have two or more components: GitHub, Google, Spotify and Notion with OAuth2 (4 of 7), and Discord, OpenWeather and Timer. The eighth, E-mail, only has `send`.
+  - *November plan:* 5 services (GitHub, Google Workspace, Spotify, Discord, OpenWeather), with GitLab as a fallback if Spotify's allowlist blocked external testing. It was not needed and was not built. Timer, E-mail and Notion were added.
 
-- **Actions + REActions (A + R):** A + R >= 2M + 2 = 10 minimum. Every service provides at least 2 components, totaling 13 distinct Actions/REActions (GitHub: 4, Google Workspace: 3, Spotify: 2, Discord: 2 REActions, OpenWeather: 2). Discord exposes two REActions rather than an Action: Discord channel webhooks only accept outgoing messages, and its app-level Webhook Events (app authorisation, entitlements, Social SDK lobbies) carry no channel activity that could serve as a meaningful trigger.
+- **Actions + REActions (A + R):** A + R >= 2M + 2 = 10. Delivered: 24, which are 14 Actions and 10 REActions (GitHub: 6 + 3, Google: 1 + 2, Spotify: 1 + 1, Notion: 1 + 1, Discord: 1 + 2, OpenWeather: 2, Timer: 2, E-mail: 0 + 1). The names are in the [README](../README.md#services).
+  - *November plan:* 13 in total (GitHub: 4, Google: 3, Spotify: 2, Discord: 2, OpenWeather: 2). Discord had no Action, because its channel webhooks only accept outgoing messages. The delivered `new_message` reads the channel with the team bot.
 
 - **Additional Catalogue Difficulty (D):** D >= 2M = 8 points. We commit to 9 official catalogue features totaling exactly 15 points according to the official rubric index: 4 x Category 1 (1 pt) + 4 x Category 2 (2 pts) + 1 x Category 3 (3 pts) = 15 pts (7-point safety buffer).
 
@@ -23,11 +27,11 @@ All mandatory common-base requirements from the project specification—includin
 | Local Auth, Email Confirmation & OIDC | Register with Argon2id + email confirmation link (tested via Mailpit SMTP in Docker Compose), JWT login, and verified-email Google OIDC SSO (GitHub is OAuth2-only and is used for delegated service access, not identity). | Back, Web, Mobile | Medium | Subject PDF | Achille (Back) & Keigan/Achille (Clients) |
 | Delegated Service Auth & Auto-Refresh | Connect third-party services via OAuth2, persist encrypted tokens, and proactively refresh expiring access tokens in background. | Back, Web | Medium | Subject PDF | Achille (Back) & Edu (Web UI M-19) |
 | Service Discovery (/about.json) | Dynamic endpoint generated from Go TriggerNode/ReactionNode registries exposing Services, Actions, REActions, inputs, and output keys. | Back | Low | Subject PDF | Edu |
-| Dynamic Schema-Driven Workflow Builder | React builder dynamically generating parameter forms and condition selectors from /about.json (1 trigger, <=1 if/else with 2 non-empty branches, >=4 reactions). | Back, Web | High | Subject PDF | Keigan (React UI) & Pol (Graph API) |
-| Deterministic Conditional Logic | Condition node evaluating comparison operators (>, <, ==, contains) on upstream outputs to route execution into one of two non-merging branches. | Back, Web | Medium | Subject PDF | Pol (Engine) & Keigan (React UI) |
+| Dynamic Schema-Driven Workflow Builder | React builder dynamically generating parameter forms from /about.json: 1 trigger, a chain of reactions with no limit on their number, and conditions that can come after reactions and nest, each with 2 non-empty branches. *November plan:* at most one if/else. | Back, Web | High | Subject PDF | Keigan (React UI) & Pol (Graph API) |
+| Deterministic Conditional Logic | Condition node comparing two values, upstream outputs included, with `equal`, `not_equal`, `greater_than`, `less_than`, `contains`, `contains_all` or `contains_any`, to route execution into one of two non-merging branches. A branch can hold another condition. *November plan:* four operators (>, <, ==, contains) and no nesting. | Back, Web | Medium | Subject PDF | Pol (Engine) & Keigan (React UI) |
 | Typed Key-Path Data Mapping | Pass declared upstream keys ({{ trigger.field }}, {{ node_1.id }}) with save-time OutputSchema validation (HTTP 422) and defined missing-value semantics. | Back, Web | Medium | Subject PDF | Pol (Engine) & Edu (Node Schemas) |
-| Autonomous Hook Engine | Single-leader polling scheduler (pg_try_advisory_lock) and webhook receiver with DB-level event deduplication running without active clients. | Back | High | Subject PDF | Pol |
-| Service & Action Quota (5 S, 13 A+R) | Deliver 5 services (>=2 components each, 3 OAuth2): GitHub (4), Google (3), Spotify (2), Discord (2 REActions: send message, create forum thread; SSRF-validated), OpenWeather (2). | Back | Medium | Subject PDF | Edu |
+| Autonomous Hook Engine | Single-leader scheduler (pg_try_advisory_lock) that polls every trigger every 30 s with a cursor, and DB-level event deduplication, running without active clients. *November plan:* polling and a webhook receiver. Only polling was built, because a webhook needs a public address ([ADR 0009](adr/0009-polling-triggers.md)). | Back | High | Subject PDF | Pol |
+| Service & Action Quota (8 S, 24 A+R) | 8 services, 4 of them OAuth2, with 14 Actions and 10 REActions (section 1). The Discord webhook URL is SSRF-validated. *November plan:* 5 services, 3 of them OAuth2, and 13 Actions/REActions. | Back | Medium | Subject PDF | Edu |
 | Workflow Execution History UI | Detailed run history across React Web and React Native Android showing timestamps, executed branch, per-step status, and sanitized errors. | Back, Web, Mobile | Medium | Subject PDF | Keigan (UI) & Pol (API) |
 | Android Mobile Client (React Native) | Installable React Native Android APK with runtime server URL config to list, enable/disable, and inspect workflow execution history (builder excluded). | Mobile | High | Subject PDF | Keigan |
 | OpenAPI 3.0 Specification | Browsable OpenAPI 3.0 contract (openapi.yaml at /docs) covering all endpoints and error responses, verified against live routes in CI. | Back | Low | Subject PDF | Edu |
@@ -50,7 +54,7 @@ Categories and point values match the official rubric index (Cat. 1 = 1 pt, Cat.
 | Dependency Health Checks<br>[SYS-HEALTH] | Cat. 1<br>(1 pt) | Strictly bounded (< 1s, 800ms timeout) GET /healthz probe checking PostgreSQL, Redis, worker heartbeat, and OIDC providers without leaking secrets. | Design multi-dependency readiness probes that fail fast under network stalls and expose backend observability. | Stopping PostgreSQL, Redis, or workers returns HTTP 503 naming the failing component in < 1s; restarting restores HTTP 200. | Pol<br>(1 pt) |
 | Secrets Management & Scanning<br>[SYS-SECRETS] | Cat. 1<br>(1 pt) | Clean Git history enforced by Gitleaks, complete .env.example, environment-based secret injection, and automated log redaction. | Enforce zero-trust credential hygiene across Git history, runtime configuration, and structured application logs. | Full execution log grep and Gitleaks history scan during defense confirm zero leaked secrets. | Achille<br>(1 pt) |
 
-Added on December 19, on top of these 15 points: **SYS-RELEASE** (2 pts, Pol, #168), tagged images, automatic releases and a staging deployment that rolls back by itself. Its criteria are in section 4.
+SYS-RELEASE and SEC-AUTH are additional work, outside this selection and its 15 points: see the end of section 4.
 
 ## 4. Definition of Done & Feature Acceptance Criteria
 
@@ -83,16 +87,26 @@ Feature acceptance criteria (condensed from the catalogue; the full wording is c
 | SEC-DEPS | GitHub Actions history; docs/security/SEC-DEPS.md | (1) Scanning runs automatically on every contribution across server and both clients. (2) A stated severity threshold blocks contributions, shown in history or provoked live with a known-vulnerable dependency. (3) The current report is reachable and the most severe open finding is explained. (4) Accepted findings record rationale and compensating measures. (5) The team explains how a newly disclosed vulnerability reaches its attention (scheduled scan and repository alerts). | Edu (evidence with Achille) |
 | SYS-HEALTH | GET /healthz | (1) A machine-readable endpoint reports each dependency separately: PostgreSQL, Redis, the OIDC provider and the hook runner (scheduler/worker heartbeat). (2) A required dependency failure turns the answer into a failing status. (3) The evaluator stops the database container and sees it identified. (4) Checks are bounded so the endpoint answers within one second. (5) No secret, connection string or stack trace is exposed. | Pol |
 | SYS-SECRETS | Gitleaks CI; .env.example; log grep of a full run | (1) Secret scanning over current content and history is clean, or every historical secret is documented as revoked with proof. (2) A complete .env.example documents every variable with a description and harmless placeholder. (3) A fresh clone configured from it starts the product, done by the evaluator. (4) Secrets reach containers through the environment, never committed files or baked images. (5) No secret appears in any service log. | Achille |
+
+### Additional work, outside the selection
+
+Added on December 19, 2026, after the selection was locked, so neither counts in the 15 points:
+
+- **SYS-RELEASE** (Pol, #168): tagged images, automatic releases and a staging deployment that rolls back by itself. Its criteria are in the table below.
+- **SEC-AUTH** (Edu, #182): login and registration resist abuse. Its criteria and evidence are in the [traceability matrix](TRACEABILITY.md#outside-the-catalogue-selection) and in [SEC-AUTH.md](security/SEC-AUTH.md).
+
+| Feature | Where Observed | Acceptance Criteria (Definition of Done) | Owner |
+|---|---|---|---|
 | SYS-RELEASE | GitHub Releases and Actions; `GET /version`; docs/RELEASE.md | (1) Every integration into main builds the server and web images once, tags them with their commit and publishes them, and the evaluator pulls one by its tag. (2) A version tag produces a release by automation, with its images, the installable Android application and a changelog since the previous release. (3) The deployment runs published images, never builds on its target, and the running version matches a release and its commit. (4) A deployment whose check fails is stopped and the previous release is put back without human action. (5) One documented command or action redeploys any earlier release, done by the evaluator. (6) A live badge in the README shows the state of main and leads to its latest run. | Pol |
 
 ## 5. Priority 3: Should Have & Priority 4: Could Have / Won't Have
 
-| Item | Priority Tier | Concrete Scope & Rationale | Owner |
-|---|---|---|---|
-| Webhook Signature Verification | Priority 3: Should Have | Validate HMAC signatures and replay timestamps on incoming webhooks to prevent spoofed trigger invocations. | Pol |
-| Ready-to-Use Workflow Presets | Priority 3: Should Have | Curated gallery of one-click starter workflow templates in React to accelerate live demonstrations. | Keigan |
-| Per-User Scoped API Tokens | Priority 4: Could Have (Bonus) | Revocable SHA-256 hashed personal access tokens for authenticating external automation scripts. | Achille |
-| Failure Alert Notifications & Dark Mode | Priority 4: Could Have (Bonus) | In-app banner on repeated workflow failure and persistent light/dark theme toggle in React. | Keigan |
-| Declarative User-Uploaded JSON Connectors | Won't Have (Out of Scope) | Replaced by native Go connectors via ENG-EXT to avoid building a custom HTTP/OAuth DSL and complex SSRF defenses. | N/A |
-| Visual Drag-and-Drop Node Graph Canvas | Won't Have (Out of Scope) | Replaced by a clean, WCAG AA-compliant step-by-step form wizard in React. | N/A |
-| iOS Mobile Client & Heavy AI Guardrails | Won't Have (Out of Scope) | iOS is an optional side quest; mobile scope is React Native Android. Heavy AI-NODE/EVAL excluded to protect core schedule. | N/A |
+| Item | Priority Tier | Concrete Scope & Rationale (November plan) | Owner | Delivered |
+|---|---|---|---|---|
+| Webhook Signature Verification | Priority 3: Should Have | Validate HMAC signatures and replay timestamps on incoming webhooks to prevent spoofed trigger invocations. | Pol | No: there is no webhook receiver, every trigger is polled |
+| Ready-to-Use Workflow Presets | Priority 3: Should Have | Curated gallery of one-click starter workflow templates in React to accelerate live demonstrations. | Keigan | No |
+| Per-User Scoped API Tokens | Priority 4: Could Have (Bonus) | Revocable SHA-256 hashed personal access tokens for authenticating external automation scripts. | Achille | No |
+| Failure Alert Notifications & Dark Mode | Priority 4: Could Have (Bonus) | In-app banner on repeated workflow failure and persistent light/dark theme toggle in React. | Keigan | Light/dark theme: yes. Banner: no, the runs that used up their retries have their own page (`/runs/dead`) |
+| Declarative User-Uploaded JSON Connectors | Won't Have (Out of Scope) | Replaced by native Go connectors via ENG-EXT to avoid building a custom HTTP/OAuth DSL and complex SSRF defenses. | N/A | — |
+| Visual Drag-and-Drop Node Graph Canvas | Won't Have (Out of Scope) | Replaced by a clean, WCAG AA-compliant step-by-step form wizard in React. | N/A | — |
+| iOS Mobile Client & Heavy AI Guardrails | Won't Have (Out of Scope) | iOS is an optional side quest; mobile scope is React Native Android. Heavy AI-NODE/EVAL excluded to protect core schedule. | N/A | — |

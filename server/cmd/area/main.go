@@ -1,7 +1,7 @@
 // Command area is the single AREA server binary. It runs in one of three
 // roles, chosen with the ROLE environment variable (or the -role flag):
 //
-//   - api:       REST API, OAuth/OIDC callbacks and webhooks
+//   - api:       REST API and OAuth/OIDC callbacks
 //   - scheduler: single-leader polling loop
 //   - worker:    workflow run executor
 //

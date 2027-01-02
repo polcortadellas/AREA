@@ -49,7 +49,7 @@ A trailing slash, one extra letter, another port and another name for the same m
 - a binding value, set in the `area_sso_binding` cookie (HttpOnly, 10 minutes);
 - a nonce, placed inside the ID token by Google.
 
-Redis keeps only hashes of the state and the binding, for 10 minutes (`server/internal/sso/state.go`). A callback is accepted only if:
+For 10 minutes, Redis keeps a hash of the state, a hash of the binding, and the nonce and the PKCE verifier (section 3) in clear (`server/internal/sso/state.go`). A callback is accepted only if:
 
 1. its state is in Redis. The state is deleted as soon as it is read (`GETDEL`), so it works once;
 2. the browser sends the binding cookie that matches it, so only the browser that started the sign-in can finish it;

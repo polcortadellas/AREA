@@ -63,7 +63,7 @@ So with the defaults a step that always answers 503 is tried 5 times and fails a
 ## Evidence
 
 - [`engine/retry_db_test.go`](../../server/internal/engine/retry_db_test.go): with a fake Discord, 503 twice then 200 succeeds on attempt 3; 429 once succeeds on attempt 2; always 503 makes exactly `MaxAttempts` calls then `FAILED`; 400 and 404 make one call. The reaction before the failing one is called once in every case.
-- [`engine/retry_test.go`](../../server/internal/engine/retry_test.go): `TestRetryDelaysGrow`: each wait is at least as long as the one before, also at the cap. Every delay stays between the maximum before it and its own, maximums double and stop at the cap, `Retry-After` wins.
+- [`engine/retry_test.go`](../../server/internal/engine/retry_test.go): `TestRetryDelaysGrow`: each wait is longer than the one before, until the cap, where it stays the same. Every delay stays between the maximum before it and its own, maximums double and stop at the cap, `Retry-After` wins.
 - [`node/retry_test.go`](../../server/internal/node/retry_test.go): which statuses and errors are transient, both `Retry-After` formats.
 - [`worker/worker_test.go`](../../server/internal/worker/worker_test.go) `TestRetryLaterRunsAgainWhenDue`: a run postponed twice is executed three times, never before its retry time. `TestExhaustedRunsAreDeadLettered`: exhausted → `DEAD`, permanent → `FAILED`. `TestSweepFailsRunsWhoseWorkerDied`: a run left `RUNNING` by a dead worker becomes `FAILED`.
 - [`engine/replay_db_test.go`](../../server/internal/engine/replay_db_test.go) `TestReplayResumesAtTheFailedStep`: 4 reactions, reaction 2 dead-lettered, cause removed, replay → reaction 1 executed once in total and 2 to 4 `SUCCEEDED`. Replaying again answers 409, another user gets 404.

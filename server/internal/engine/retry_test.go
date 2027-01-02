@@ -38,8 +38,8 @@ func TestRetryDelaysGrow(t *testing.T) {
 			var previous time.Duration
 			for attempt := 1; attempt < p.MaxAttempts; attempt++ {
 				d := p.delay(attempt, 0)
-				if d < previous {
-					t.Fatalf("%+v: the wait after attempt %d is %v, shorter than the %v before it", p, attempt, d, previous)
+				if d < previous || (d == previous && d < p.MaxDelay) {
+					t.Fatalf("%+v: the wait after attempt %d is %v, not longer than the %v before it", p, attempt, d, previous)
 				}
 				previous = d
 			}

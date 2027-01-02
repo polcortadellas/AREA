@@ -125,6 +125,8 @@ Both apps are in testing mode, so only the accounts listed in them can link the 
 - Google: Google Cloud console > Google Auth Platform > Audience > Test users > Add users (up to 100).
 - Spotify: developer.spotify.com/dashboard > the app > User Management (up to 5).
 
+> **Link Google again every 7 days.** While the app is in testing mode, [Google ends each authorization 7 days after the consent](https://support.google.com/cloud/answer/15549945). From then on the Gmail and Drive steps and triggers fail until the user links Google again on the **Services** page. Do it the day before a demo.
+
 ## Usage
 
 | What | Where |
@@ -145,7 +147,30 @@ make up-back   # server roles and infrastructure only, skips the Android APK bui
 make up-front  # up-back plus the web client
 make logs      # follow the logs of every container
 make down      # stop the stack (data volumes are kept)
-docker compose down -v # if you have previous runs of the project to avoid problems witn enviroments variables
+```
+
+> **`docker compose down -v` deletes the data.** It removes the volumes, so every user, linked service, workflow and run is lost. Use it only to start from zero, for example when a new `.env` does not match the password of the old database. The files in `backups/` stay, see [Backup and restore](#backup-and-restore).
+
+### Use the API from a terminal
+
+The web and Android clients use this same API. You need `curl`, `jq`, a confirmed account and a saved workflow. Every endpoint is in the [Swagger UI](http://localhost:8080/docs).
+
+```bash
+API=http://localhost:8080
+
+# Log in. The token lasts JWT_TTL, 12 hours with .env.example
+TOKEN=$(curl -fsS "$API/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email": "you@example.com", "password": "your-password"}' | jq -r .access_token)
+
+# List your workflows
+curl -fsS "$API/workflows" -H "Authorization: Bearer $TOKEN" | jq '.[] | {id, name, enabled}'
+
+# Run the newest one now. The answer is 202 with the run ID, and a worker does the work
+WORKFLOW=$(curl -fsS "$API/workflows" -H "Authorization: Bearer $TOKEN" | jq -r '.[0].id')
+RUN=$(curl -fsS -X POST "$API/workflows/$WORKFLOW/trigger" -H "Authorization: Bearer $TOKEN" | jq -r .id)
+
+# See how it went
+curl -fsS "$API/runs/$RUN" -H "Authorization: Bearer $TOKEN" | jq '{status, error}'
 ```
 
 ## Releases
@@ -230,6 +255,13 @@ There is no limit on the number of steps: `TestLongChainOfReactions` saves and r
 cd server && DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=disable \
   REDIS_URL=redis://localhost:6379/0 go test -race ./...
 make lint   # lint of the server, web, mobile and the OpenAPI contract
+```
+
+To check the project against the rubric, `make check-features` runs the tests that the [traceability matrix](docs/TRACEABILITY.md) names, on a throwaway PostgreSQL and Redis, and prints `PASS`, `FAIL` or `MANUAL` for each criterion, with the test that fails. `MANUAL` means that the matrix names no test for it. It needs Docker, Go, Python 3 and `make install`, and it includes `make test-backup` and `make test-deploy`, which take minutes.
+
+```bash
+make check-features                    # every feature
+make check-features FEATURE=ENG-RETRY  # only one (BASE is the common base)
 ```
 
 The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.

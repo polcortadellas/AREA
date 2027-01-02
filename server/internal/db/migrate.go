@@ -1,3 +1,5 @@
+// Package db embeds the SQL migrations, which the api applies when it starts.
+// The queries are in sqlc.
 package db
 
 import (

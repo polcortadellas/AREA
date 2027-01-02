@@ -1,3 +1,5 @@
+// Package httpjson writes JSON answers, so every handler reports errors in the
+// same {"error": code} form.
 package httpjson
 
 import (

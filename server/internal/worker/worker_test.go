@@ -363,3 +363,31 @@ func TestSweepFailsRunsWhoseWorkerDied(t *testing.T) {
 		t.Errorf("a run claimed just now = %s, want RUNNING", s)
 	}
 }
+
+// Redis restarted without its data, or flushed, takes the consumer group with it.
+func TestRecreatesTheGroupWhenRedisLosesItsData(t *testing.T) {
+	pool, rdb := environment(t)
+	// A database of its own: other packages' tests use the default one at the same time.
+	opt := *rdb.Options()
+	opt.DB = 15
+	rdb = redis.NewClient(&opt)
+	t.Cleanup(func() { _ = rdb.Close() })
+
+	exec := &counter{runs: map[uuid.UUID]int{}}
+	stop := startFast(t, pool, rdb, exec)
+	defer stop()
+	before := pendingRuns(t, pool, 1)
+	if err := queue.NewStreams(rdb).Enqueue(t.Context(), before[0]); err != nil {
+		t.Fatal(err)
+	}
+	waitSucceeded(t, pool, before) // the worker is reading, so the group exists
+
+	if err := rdb.FlushDB(t.Context()).Err(); err != nil {
+		t.Fatal(err)
+	}
+	after := pendingRuns(t, pool, 1) // never published by the test: the sweep must do it
+	waitSucceeded(t, pool, after)
+	if n := exec.count(after[0]); n != 1 {
+		t.Errorf("run executed %d times, want 1", n)
+	}
+}
