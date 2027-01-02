@@ -52,7 +52,7 @@ The api serves accounts and sessions, linked services, workflows, runs and `/abo
 | `worker` | Stream consumers, the claim, the recovery sweep |
 | `queue` | `Enqueue` on the Redis stream |
 | `db` | Migrations (run by the api at start) and sqlc queries |
-| `mail` | SMTP sender (Mailpit locally) |
+| `mail` | SMTP sender: Mailpit by default, or a real provider with a login over STARTTLS |
 | `ratelimit` | Attempt counters in Redis, for the login and registration limits |
 | `health` | `GET /healthz` |
 | `httpjson` | JSON answers and the `{"error": code}` form |

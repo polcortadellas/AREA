@@ -14,7 +14,6 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -104,8 +103,12 @@ func runWorker(ctx context.Context, keys *seal.Keyring) error {
 		return fmt.Errorf("WORKER_CONCURRENCY must be a positive integer")
 	}
 
+	sender, err := mail.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
 	registry := node.NewRegistry()
-	connectors.Register(registry, smtpSender())
+	connectors.Register(registry, sender)
 	exec := engine.New(pool, registry)
 	exec.Credentials = tokenSource(pool, redisClient, keys)
 	if exec.Retry.MaxAttempts, err = strconv.Atoi(envOr("RETRY_MAX_ATTEMPTS", "5")); err != nil || exec.Retry.MaxAttempts < 1 {
@@ -174,8 +177,12 @@ func runScheduler(ctx context.Context, keys *seal.Keyring) error {
 	redisClient := redis.NewClient(redisOpt)
 	defer func() { _ = redisClient.Close() }()
 
+	sender, err := mail.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
 	registry := node.NewRegistry()
-	connectors.Register(registry, smtpSender())
+	connectors.Register(registry, sender)
 
 	s := scheduler.New(pool, registry, queue.NewStreams(redisClient))
 	s.Credentials = tokenSource(pool, redisClient, keys)
@@ -213,7 +220,10 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 	if err != nil {
 		return err
 	}
-	sender := smtpSender()
+	sender, err := mail.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
 	webBaseURL := envOr("WEB_BASE_URL", "http://localhost:8081")
 	authSvc, err := auth.NewService(pool, tokens, sender, webBaseURL)
 	if err != nil {
@@ -302,13 +312,6 @@ func runAPI(ctx context.Context, addr string, keys *seal.Keyring) error {
 		return err
 	}
 	return nil
-}
-
-func smtpSender() mail.SMTP {
-	return mail.SMTP{
-		Addr: net.JoinHostPort(envOr("SMTP_HOST", "localhost"), envOr("SMTP_PORT", "1025")),
-		From: envOr("SMTP_FROM", "AREA <no-reply@area.local>"),
-	}
 }
 
 func envOr(key, fallback string) string {

@@ -151,6 +151,24 @@ The API limits logins per client address, which it reads from the proxy's `X-For
 - A GitHub OAuth app has only one callback URL, so staging needs its own app.
 - Google in testing mode only lets in the accounts under Audience > Test users, the owner included.
 
+### E-mail provider
+
+As it is, staging sends every e-mail to its own Mailpit, so a person who signs up does not receive the link. To send real e-mails, set these in `/opt/area/.env`:
+
+| Variable | Value |
+|---|---|
+| `SMTP_HOST` | SMTP server of the provider |
+| `SMTP_PORT` | `587` |
+| `SMTP_USERNAME` | SMTP username of the provider |
+| `SMTP_PASSWORD` | SMTP password or key, between single quotes if it has a `$` |
+| `SMTP_FROM` | `AREA <address>`, with an address or domain verified at the provider |
+
+The host must be able to reach port 587 of the provider: some hosting companies block it. The login needs STARTTLS, so port 465 does not work.
+
+Then start the release again as below, sign up with a real address and check that the link arrives. If it does not, look at the logs of `api`: `SMTP login refused with code 535` means a wrong username or password.
+
+### Apply a change in `.env`
+
 After changing `.env`, start the running release again. Do it only while no deployment is running, or the two collide:
 
 ```bash
