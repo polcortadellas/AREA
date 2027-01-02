@@ -48,6 +48,12 @@ adb install -r dist/AREA.apk   # emulator or USB device
 
 Or copy the file to the phone and open it (allow "Install unknown apps" for your file manager).
 
+If the phone or emulator has a version from before 2 January 2027, uninstall it first. The signing key changed, and Android refuses an update signed with another key. You will have to enter the server address and log in again.
+
+```bash
+adb uninstall com.areamobile
+```
+
 ## Server address
 
 On first launch the app asks for the server address; it is saved on the device and can be changed later from **Server settings**. **Test connection** calls `GET /ping` on that address and expects `pong`.
@@ -75,7 +81,7 @@ The server gives the same answer when the email already has an account, so that 
 The server needs `GOOGLE_ANDROID_CLIENT_ID`. Create that client in Google Cloud Console (APIs & Services → Credentials → Create credentials → OAuth client ID):
 
 1. Application type **Android**, package name `com.areamobile`.
-2. SHA-1 fingerprint `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`, from `android/app/debug.keystore`, which signs both debug and release builds (`keytool -list -v -keystore android/app/debug.keystore -storepass android`).
+2. SHA-1 fingerprint `DD:DE:2C:C0:22:FD:9A:C3:56:0F:E2:A1:3F:78:F9:1B:AC:08:FB:58`, from `android/app/debug.keystore`, which signs both debug and release builds (`keytool -list -v -keystore android/app/debug.keystore -storepass android`).
 3. In the client's **Advanced settings**, enable **Custom URI scheme**; it is off by default for new Android clients.
 
 The client ID is public, and an Android client has no secret.
