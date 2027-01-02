@@ -240,4 +240,11 @@ cd server && DATABASE_URL=postgres://user:pass@localhost:5432/postgres?sslmode=d
 make lint   # lint of the server, web, mobile and the OpenAPI contract
 ```
 
+To check the project against the rubric, `make check-features` runs the tests that the [traceability matrix](docs/TRACEABILITY.md) names, on a throwaway PostgreSQL and Redis, and prints `PASS`, `FAIL` or `MANUAL` for each criterion, with the test that fails. `MANUAL` means that the matrix names no test for it. It needs Docker, Go, Python 3 and `make install`, and it includes `make test-backup` and `make test-deploy`, which take minutes.
+
+```bash
+make check-features                    # every feature
+make check-features FEATURE=ENG-RETRY  # only one (BASE is the common base)
+```
+
 The contract test ([`server/cmd/area/contract_test.go`](server/cmd/area/contract_test.go)) runs the whole API against those databases, checks every response against [`openapi.yaml`](server/api/openapi.yaml), and fails if a route is served but not documented, documented but not served, or never called by the test. It runs in CI with the other server tests.
