@@ -58,7 +58,7 @@ One Go binary ([`server/cmd/area/main.go`](../server/cmd/area/main.go)) starts i
 | `worker` | Stream consumers, the claim, the recovery sweep |
 | `queue` | `Enqueue` on the Redis stream |
 | `db` | Migrations (run by the api at start) and sqlc queries |
-| `mail` | SMTP sender (Mailpit locally) |
+| `mail` | SMTP sender: Mailpit by default, or a real provider with a login over STARTTLS |
 
 Modules only meet through these packages' exported functions. `internal/` keeps them private to the server; boundaries between modules are kept by code review. Nothing outside `engine` knows how a run is walked.
 

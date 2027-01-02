@@ -101,6 +101,23 @@ docker compose up --build # add -d to run it in the background
 
 The first build takes a while: the Android APK is compiled inside Docker (on Apple Silicon it runs under x86_64 emulation).
 
+### Send real e-mails
+
+By default Mailpit catches every e-mail, so nothing leaves your machine. To use a real provider, set these in `.env` and run `docker compose up -d`:
+
+```bash
+SMTP_HOST=<SMTP_HOST>
+SMTP_PORT=587
+SMTP_USERNAME=<USERNAME>
+SMTP_PASSWORD=<PASSWORD>
+SMTP_FROM=AREA <SENDER_ADDRESS>
+```
+
+- The sender must be an address that the provider lets you use.
+- The password is only sent over TLS (STARTTLS). If the server does not offer it, the e-mail fails. Port 465 does not work.
+- With only the username or only the password, the server does not start and says which one is missing.
+- If the password has a `$`, put it between single quotes.
+
 ### Google and Spotify only work for listed accounts
 
 Both apps are in testing mode, so only the accounts listed in them can link the service. Google keeps the app in testing mode because `gmail.readonly` is a restricted scope, and publishing it needs Google's security review. Before the defense, add the evaluators' accounts:
